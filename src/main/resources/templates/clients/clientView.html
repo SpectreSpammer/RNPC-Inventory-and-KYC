@@ -37,7 +37,7 @@
     <main class="content">
         <div class="cd-wrap">
             <div class="pf-header">
-                <a class="pf-back" th:href="@{/client}"><i data-feather="chevron-left"></i>Back to customers</a>
+                <a class="pf-back" th:href="${archived} ? @{/client(view='archived')} : @{/client}"><i data-feather="chevron-left"></i>Back to customers</a>
                 <div class="cd-title-row">
                     <div class="cd-identity">
                         <span class="cd-avatar" th:text="${view.initials}"></span>

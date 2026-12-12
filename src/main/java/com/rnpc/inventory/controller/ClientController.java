@@ -26,6 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.text.SimpleDateFormat;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -61,20 +62,43 @@ public class ClientController {
     }
 
     @GetMapping({"", "/"})
-    public String showClientList(Authentication authentication, Model model) {
+    public String showClientList(@RequestParam(value = "view", required = false) String view,
+                                 Authentication authentication, Model model) {
+        // Two tabs, kept in the URL: Active (the default, and what any unknown value falls back to)
+        // and Archived. Both lists are read because each tab label carries its own total.
+        boolean archivedView = "archived".equals(view);
+        List<Client> active = service.getActiveClients();
+        List<Client> archived = service.getArchivedClients();
         // Display-ready rows, serialized into the page as ALL_CLIENTS - same approach as /laptop.
         // Clients are read first, then every repair record in ONE query and grouped by client,
         // rather than a count and a list per client.
-        // Active clients only: an archived one (customers batch D1) has left the list for good.
-        List<Client> clients = service.getActiveClients();
+        List<Client> clients = archivedView ? archived : active;
         Map<Long, List<RepairRecord>> repairsByClient = repairRecordService.getRepairRecordsGroupedByClient();
         model.addAttribute("clients", clients.stream()
                 .map(c -> ClientView.from(c, repairsByClient.get(c.getClientId())))
                 .collect(Collectors.toList()));
+        model.addAttribute("archivedView", archivedView);
+        model.addAttribute("activeCount", active.size());
+        model.addAttribute("archivedCount", archived.size());
+        // When each archived client was removed, serialized into the page as ARCHIVED.
+        model.addAttribute("archivedInfo", archivedView ? archivedInfo(archived) : Map.of());
         // What removing each client would do, serialized into the page as DELETE_INFO for the modal.
-        model.addAttribute("deleteInfo", service.deleteSummaries(clients, repairsByClient));
+        // Archived rows have no Delete, so there is nothing to work out on that tab.
+        model.addAttribute("deleteInfo",
+                archivedView ? Map.of() : service.deleteSummaries(clients, repairsByClient));
         addShellAttributes(authentication, model);
         return "clients/clientIndex";
+    }
+
+    // Display date and sort key for each archived client, by client id.
+    private static Map<Long, Map<String, Object>> archivedInfo(List<Client> archived) {
+        SimpleDateFormat day = new SimpleDateFormat("MMM d, yyyy", Locale.ENGLISH);
+        Map<Long, Map<String, Object>> out = new HashMap<>();
+        for (Client c : archived) {
+            out.put(c.getClientId(),
+                    Map.of("date", day.format(c.getArchivedAt()), "epoch", c.getArchivedAt().getTime()));
+        }
+        return out;
     }
 
     /**

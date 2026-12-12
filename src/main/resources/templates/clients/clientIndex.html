@@ -28,6 +28,10 @@
   Search covers name, contact number, email and job order number. A query that looks like a phone
   number is also compared on digits alone against ClientView.contactDigits, so 09991234567 finds
   0999 123 4567 and +639991234567 finds it too (phone-format.js supplies the +63 rule).
+
+  Two tabs (customers batch C2), kept in the URL as ?view=archived so a refresh or Back keeps them.
+  The server sends only the open tab's rows. Archived rows are read-only: "Removed" contact and
+  address, the archived date (ARCHIVED, by client id) and only the View icon.
 -->
 
 <div th:replace="~{fragments/layout-app :: sidebar(active='customers', currentUsername=${currentUsername}, currentRole=${currentRole})}"></div>
@@ -53,6 +57,13 @@
         <div class="clients-flash clients-flash-ok" role="status" th:if="${removedMessage != null}" th:text="${removedMessage}"></div>
         <div class="clients-flash clients-flash-error" role="alert" th:if="${removeError != null}" th:text="${removeError}"></div>
 
+        <nav class="clients-tabs" aria-label="Customer lists">
+            <a class="clients-tab" th:href="@{/client}" th:classappend="${archivedView ? '' : 'is-active'}"
+               th:attr="aria-current=${archivedView ? null : 'page'}" th:text="'Active (' + ${activeCount} + ')'"></a>
+            <a class="clients-tab" th:href="@{/client(view='archived')}" th:classappend="${archivedView ? 'is-active' : ''}"
+               th:attr="aria-current=${archivedView ? 'page' : null}" th:text="'Archived (' + ${archivedCount} + ')'"></a>
+        </nav>
+
         <section class="card">
             <div class="parts-toolbar">
                 <div class="parts-search">
@@ -62,8 +73,8 @@
                 </div>
                 <label class="parts-sort-label" for="clientsSort">Sort</label>
                 <select id="clientsSort">
-                    <option value="newest">Newest added</option>
-                    <option value="oldest">Oldest</option>
+                    <option value="newest" th:text="${archivedView ? 'Newest archived' : 'Newest added'}">Newest added</option>
+                    <option value="oldest" th:text="${archivedView ? 'Oldest archived' : 'Oldest'}">Oldest</option>
                     <option value="name">Name (A-Z)</option>
                     <option value="jobs">Most job orders</option>
                 </select>
@@ -77,7 +88,7 @@
                         <th scope="col">Contact</th>
                         <th scope="col">Address</th>
                         <th scope="col">Job orders</th>
-                        <th scope="col">Added</th>
+                        <th scope="col" th:text="${archivedView ? 'Archived' : 'Added'}">Added</th>
                         <th scope="col" class="act">Actions</th>
                     </tr>
                     </thead>
@@ -85,8 +96,14 @@
                 </table>
             </div>
 
-            <!-- No clients at all. -->
-            <div class="parts-empty parts-empty-state" id="clientsEmptyAll" hidden>
+            <!-- Nothing archived yet (Archived tab). -->
+            <div class="parts-empty parts-empty-state" id="clientsEmptyAll" th:if="${archivedView}" hidden>
+                <span class="parts-empty-icon"><i data-feather="archive"></i></span>
+                <p class="parts-empty-title">No archived customers.</p>
+            </div>
+
+            <!-- No clients at all (Active tab). -->
+            <div class="parts-empty parts-empty-state" id="clientsEmptyAll" th:unless="${archivedView}" hidden>
                 <span class="parts-empty-icon"><i data-feather="users"></i></span>
                 <p class="parts-empty-title">No clients yet</p>
                 <p class="parts-empty-text">Add walk-in customers here so tickets and orders can be attached to them.</p>
@@ -143,6 +160,9 @@
 var ALL_CLIENTS = /*[[${clients}]]*/ [];
 // What removing each client does, by client id (ClientDeleteSummary): the confirmation text.
 var DELETE_INFO = /*[[${deleteInfo}]]*/ {};
+// Which tab is open, and on the Archived tab each client's archived date: {date, epoch} by id.
+var ARCHIVED_VIEW = /*[[${archivedView}]]*/ false;
+var ARCHIVED = /*[[${archivedInfo}]]*/ {};
 /*]]>*/</script>
 
 <script th:inline="none">
@@ -179,8 +199,10 @@ var DELETE_INFO = /*[[${deleteInfo}]]*/ {};
 
     // ---- Sort ----------------------------------------------------------------------------------
 
-    function byNewest(a, b) { return (b.addedEpoch - a.addedEpoch) || (b.id - a.id); }
-    function byOldest(a, b) { return (a.addedEpoch - b.addedEpoch) || (a.id - b.id); }
+    // "Newest" and "Oldest" go by the date the open tab shows: added, or archived.
+    function dateOf(c) { return ARCHIVED_VIEW ? ((ARCHIVED[c.id] || {}).epoch || 0) : c.addedEpoch; }
+    function byNewest(a, b) { return (dateOf(b) - dateOf(a)) || (b.id - a.id); }
+    function byOldest(a, b) { return (dateOf(a) - dateOf(b)) || (a.id - b.id); }
     function byName(a, b) {
         return (a.fullName || '').localeCompare(b.fullName || '', undefined, { sensitivity: 'base' }) || (a.id - b.id);
     }
@@ -209,6 +231,8 @@ var DELETE_INFO = /*[[${deleteInfo}]]*/ {};
         var td = node('td', value ? extraClass || null : 'parts-unset', value || 'Not set');
         return td;
     }
+    // An archived client's contact number and address were cleared when they were removed.
+    function removedCell() { return node('td', 'parts-unset', 'Removed'); }
 
     function renderRow(c) {
         var tr = document.createElement('tr');
@@ -223,13 +247,17 @@ var DELETE_INFO = /*[[${deleteInfo}]]*/ {};
         nameTd.append(name);
         tr.append(nameTd);
 
-        tr.append(textCell(c.contactNumber, 'clients-nowrap'));
+        tr.append(ARCHIVED_VIEW ? removedCell() : textCell(c.contactNumber, 'clients-nowrap'));
 
-        var addrTd = node('td', c.address ? null : 'parts-unset');
-        var addr = node('span', 'clients-address', c.address || 'Not set');
-        if (c.address) addr.title = c.address;
-        addrTd.append(addr);
-        tr.append(addrTd);
+        if (ARCHIVED_VIEW) {
+            tr.append(removedCell());
+        } else {
+            var addrTd = node('td', c.address ? null : 'parts-unset');
+            var addr = node('span', 'clients-address', c.address || 'Not set');
+            if (c.address) addr.title = c.address;
+            addrTd.append(addr);
+            tr.append(addrTd);
+        }
 
         var jobsTd = node('td');
         if (c.jobOrderCount === 0) {
@@ -247,7 +275,7 @@ var DELETE_INFO = /*[[${deleteInfo}]]*/ {};
         }
         tr.append(jobsTd);
 
-        tr.append(textCell(c.added));
+        tr.append(textCell(ARCHIVED_VIEW ? (ARCHIVED[c.id] || {}).date : c.added));
 
         var actTd = node('td', 'act');
         var acts = node('div', 'parts-actions');
@@ -257,6 +285,14 @@ var DELETE_INFO = /*[[${deleteInfo}]]*/ {};
         view.title = 'View customer';
         view.setAttribute('aria-label', 'View customer ' + c.fullName);
         view.append(icon('eye'));
+
+        // Archived rows are read-only: View only, no Edit or Delete.
+        if (ARCHIVED_VIEW) {
+            acts.append(view);
+            actTd.append(acts);
+            tr.append(actTd);
+            return tr;
+        }
 
         var edit = node('a', 'parts-icon-btn');
         edit.href = '/client/edit/' + c.id;

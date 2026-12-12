@@ -10,4 +10,7 @@ import java.util.List;
 public interface ClientRepository extends JpaRepository<Client, Long> {
     /** Every client that has not been archived, newest first - the Customers list and the pickers. */
     List<Client> findByArchivedAtIsNullOrderByClientIdDesc();
+
+    /** The archived clients, newest archived first - the Customers list's Archived tab. */
+    List<Client> findByArchivedAtIsNotNullOrderByArchivedAtDesc();
 }

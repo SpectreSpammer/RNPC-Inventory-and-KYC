@@ -67,6 +67,11 @@ public class ClientService {
         return repo.findByArchivedAtIsNullOrderByClientIdDesc();
     }
 
+    /** The archived clients, newest archived first. Only the Customers list's Archived tab reads this. */
+    public List<Client> getArchivedClients() {
+        return repo.findByArchivedAtIsNotNullOrderByArchivedAtDesc();
+    }
+
     public Client getClientById(Long id) {
         return repo.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Invalid client Id: " + id));

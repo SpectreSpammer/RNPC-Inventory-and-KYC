@@ -404,6 +404,16 @@ class ClientRemovalServiceTest {
     }
 
     @Test
+    void theArchivedListIsTheArchivedClientsNewestArchivedFirst() {
+        Client newest = new Client();
+        Client older = new Client();
+        when(repo.findByArchivedAtIsNotNullOrderByArchivedAtDesc()).thenReturn(List.of(newest, older));
+
+        assertEquals(List.of(newest, older), service.getArchivedClients());
+        verify(repo, never()).findAll();
+    }
+
+    @Test
     void aNewBookingTicketOrCheckoutNeverMatchesAnArchivedClient() {
         // even if an archived row somehow still held its number, it must not be found
         nami.setArchivedAt(new Date());

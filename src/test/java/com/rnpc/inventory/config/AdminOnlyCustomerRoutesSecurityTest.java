@@ -169,6 +169,11 @@ class AdminOnlyCustomerRoutesSecurityTest {
     }
 
     @Test
+    void clientArchivedTabIsAdminOnly() throws Exception {
+        assertAdminOnly(() -> get("/client?view=archived"));
+    }
+
+    @Test
     void clientDetailsPageIsAdminOnly() throws Exception {
         assertAdminOnly(() -> get("/client/view/5"));
     }

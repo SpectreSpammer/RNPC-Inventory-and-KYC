@@ -1030,6 +1030,8 @@ chips and "+N more" note, the address truncation, and letting the email wrap und
 Tests (context-free, run by name): `ClientViewTest`, plus `ClientServiceTest`, `ClientControllerTest`
 and `PhoneNumbersTest` from customers batch 2.
 
+**Archived tab** (customers batch C2): `/client` has Active (N) and Archived (N) tabs, plain links with `?view=archived` (any other value is Active); archived rows come from `ClientService.getArchivedClients()` (newest archived first), show "Removed" contact and address and only the View icon, and an archived client's details page links back to that tab. Tests: `ClientTabsControllerTest` and `ClientTabsRenderTest`.
+
 **Customer details** (customers batch C1): `GET /client/view/{id}` renders `clients/clientView.html`, a
 read-only page (contact details, the photo or ID from the same `/images/` URL as the edit form, the
 linked sign-in account or "Walk-in client", and the client's job orders as `AdminRepairView` rows

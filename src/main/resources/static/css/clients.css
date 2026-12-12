@@ -91,3 +91,10 @@
 .clients-page .modal-footer .table-action{cursor:pointer;font-family:inherit}
 .clients-page .btn-accent-sm.clients-btn-danger{background:var(--red)}
 .clients-page .btn-accent-sm.clients-btn-danger:hover{background:var(--red);filter:brightness(.9)}
+
+/* Active / Archived tabs above the Customers table (customers batch C2). Plain links: the tab is
+   part of the URL. */
+.clients-tabs{display:flex;gap:var(--space-2);margin-bottom:var(--space-4);border-bottom:1px solid var(--border)}
+.clients-tab{padding:var(--space-2) var(--space-3);margin-bottom:-1px;border-bottom:2px solid transparent;color:var(--text-muted);font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+.clients-tab:hover{color:var(--accent)}
+.clients-tab.is-active{color:var(--accent);border-bottom-color:var(--accent)}
