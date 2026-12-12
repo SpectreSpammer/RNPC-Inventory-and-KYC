@@ -22,6 +22,11 @@ public class Client {
     private Date createdAt;
     private String imageFileName;
 
+    // Set when the customer was removed but had sales to keep (customers batch D1): the row stays so
+    // those orders, repairs and appointments keep their name, and the contact details, address and
+    // photo are cleared. Null for every active client. See ClientService.removeClient.
+    private Date archivedAt;
+
     // Set when this client record was created (or first re-used) while someone was logged in -
     // it's how a customer's own appointments/repair history get scoped to their account, since
     // Client rows are otherwise looked up anonymously by contact number. Null for walk-ins that
@@ -84,6 +89,18 @@ public class Client {
 
     public void setImageFileName(String imageFileName) {
         this.imageFileName = imageFileName;
+    }
+
+    public Date getArchivedAt() {
+        return archivedAt;
+    }
+
+    public void setArchivedAt(Date archivedAt) {
+        this.archivedAt = archivedAt;
+    }
+
+    public boolean isArchived() {
+        return archivedAt != null;
     }
 
     public User getUser() {

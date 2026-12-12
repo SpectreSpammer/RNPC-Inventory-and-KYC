@@ -121,6 +121,16 @@ ALTER TABLE rnpc_repair_records
     ADD COLUMN received_by_employee_id VARCHAR(255) NULL;
 ```
 
+**One column added to the existing `rnpc_clients`** (customers batch D1; `Client.archivedAt`, a
+`java.util.Date`, so Hibernate's default `DATETIME(6)`, nullable - set only when a customer with sales
+is removed, see Removing a customer). `ddl-auto=update` adds it at the next start; for a managed
+database it is safe to run before the new build, because the old build ignores the column:
+
+```sql
+ALTER TABLE rnpc_clients
+    ADD COLUMN archived_at DATETIME(6) NULL;
+```
+
 **Three new tables for support tickets.** `data` is `LONGBLOB` - set explicitly via
 `columnDefinition`, and also what Hibernate would infer for a `@Lob byte[]` on MySQL:
 
@@ -455,8 +465,9 @@ their old spelling), so a clash never blocks the other clients, but until you me
   client" - so they cannot be fixed by editing, only merged.
 
 Merge by hand, one group at a time: pick the client to keep, repoint the history, then delete the
-other. **Do not delete the extra client from the Customers page first** - `deleteClient` also
-deletes that client's repair records. After merging, re-run steps 1-3.
+other. **Do not delete the extra client from the Customers page first** - removing a customer
+deletes its unfinished repairs, unpaid orders and appointments (and archives, rather than deletes, a
+client that has sales; see Removing a customer). After merging, re-run steps 1-3.
 
 ```sql
 -- keep = the client to keep, drop = the duplicate (values from step 2).
@@ -990,8 +1001,8 @@ per client.
   so a chip never names a job order the admin cannot open from it. Beyond the cap, `moreLabel` is
   `"+N more"` and `allJobOrders` (the tooltip, and part of search) lists every visible job order.
 - **`repairCount` vs `jobOrderCount`** are deliberately different numbers. `jobOrderCount` is the
-  visible count shown as chips; `repairCount` is every repair record including hidden ones, because
-  deleting the client deletes all of them, and the delete-confirmation warning has to say so.
+  visible count shown as chips; `repairCount` is every repair record including hidden ones. The
+  delete confirmation no longer reads it (it reads `ClientDeleteSummary`, see Removing a customer).
 - **`added` / `addedEpoch`** - a formatted date for display and the raw epoch millis for sorting.
 
 **The list page itself is client-side**, like `/computer` and `/laptop`: `ALL_CLIENTS` is the
@@ -1024,7 +1035,51 @@ read-only page (contact details, the photo or ID from the same `/images/` URL as
 linked sign-in account or "Walk-in client", and the client's job orders as `AdminRepairView` rows
 without their remarks). It is **admin-only** through the existing `/client/**` rule in
 `ADMIN_ONLY_CUSTOMER_PATHS`, so `SecurityConfig` did not change, and an unknown id is a 404 (the edit
-route still throws). Tests: `ClientControllerTest` and `ClientPagesRenderTest`.
+route still throws). An **archived** client (see Removing a customer) stays reachable here, read-only:
+an "Archived customer" banner with the archived date, the name, contact fields and photo reading
+"Removed", the kept job orders, and no Edit, Add repair or Delete buttons. An active client gets a
+red outline **Delete customer** button at the right end of the header row, set apart from the others,
+which opens the same confirmation as the Customers list. Tests: `ClientControllerTest`,
+`ClientDetailsControllerTest` and `ClientPagesRenderTest`.
+
+**Removing a customer** (customers batch D1). "Delete customer" keeps every sale and removes
+everything else. The route is unchanged - `DELETE /client/delete/{id}`, POSTed with `_method=delete`
+from the list's modal or the details page's, CSRF off as everywhere - and the work is
+`ClientService.removeClient`, one `@Transactional` method.
+
+- **Sales (always kept).** Repairs: COMPLETED, RELEASED, or CANCELLED with cost above zero. Orders:
+  PAID, CANCELLATION_REQUESTED, refund PENDING, or AWAITING_PAYMENT with an uploaded receipt.
+  Appointments: CONFIRMED, refund NOT_REFUNDABLE or PENDING, or PENDING with an uploaded receipt. A
+  record that also matches a non-sale rule is still a sale, and an appointment that a kept repair
+  points at (`appointment_id`) is kept too, or the foreign key would fail. A record with no status is
+  treated as a sale.
+- **Everything else is deleted, with its stored files**, in foreign-key order: PENDING, IN_PROGRESS
+  and zero-cost CANCELLED repairs (hidden appointment repairs included), then AWAITING_PAYMENT orders
+  without a receipt and CANCELLED orders (their items go with them), then PENDING appointments
+  without a receipt and CANCELLED ones, then the client row.
+- **The customer entry.** No sales: the client row is deleted. Sales: it is **archived** -
+  `archived_at` set, contact number, email, address and photo cleared, the full name kept, and
+  **`user_id` kept**. The sign-in account is never deleted or unlinked, so the customer still sees
+  their kept orders, repairs, appointments and receipts on their own pages (those scope by
+  `client.user`). Saved builds and support tickets are never touched.
+- **Files** (client photo, repair photos, order and appointment receipts, all under `public/images/`)
+  are deleted only in a `TransactionSynchronization.afterCommit`, so a failed or rolled-back removal
+  loses none.
+- **Archived clients are hidden.** `ClientService.getActiveClients()` feeds the Customers list and the
+  repair client pickers (the repair edit picker also offers the repair's own client when archived,
+  so a kept sale can still be saved), and `findAllByContactNumber` skips archived clients, so a new
+  booking, ticket or checkout is filed under a fresh client (a returning customer ends up linked to
+  both). `/client/edit`, `/client/update` and `/client/delete` return 404 for an archived client.
+- **Messages.** `ClientDeleteSummary` decides the confirmation sentence for both the list (serialized
+  into `DELETE_INFO`) and the details page; success redirects to `/client` with a `removedMessage`
+  flash ("nami san was removed. 8 sale records were kept."), and any failure with a `removeError` flash
+  - never a 500, because the removal is one transaction.
+- **Known gap.** Notifications about a deleted order, repair or appointment are not cleaned up, and
+  opening one still 500s (its modal looks the record up by id). Existing behaviour, left for its own
+  batch.
+
+Tests (context-free, run by name): `ClientRemovalServiceTest`, `ClientDeleteSummaryTest`,
+`ClientRemovalControllerTest`, `RepairClientPickerTest` and `ClientRemovalRenderTest`.
 
 ### Walk-in tickets (`/ticket/create`)
 

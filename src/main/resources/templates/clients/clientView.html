@@ -8,6 +8,7 @@
     <th:block th:replace="~{fragments/layout-app :: app-styles}"></th:block>
     <th:block th:replace="~{fragments/parts-form :: assets}"></th:block>
     <th:block th:replace="~{fragments/status-badge :: badge-styles}"></th:block>
+    <th:block th:replace="~{fragments/table-card :: table-card-styles}"></th:block>
     <link rel="stylesheet" th:href="@{/css/clients.css}"/>
 </head>
 <body class="pf-page clients-page">
@@ -46,17 +47,29 @@
                         </div>
                     </div>
                     <div class="cd-actions">
-                        <a class="cd-btn" th:href="@{/client/edit/{id}(id=${view.id})}">
+                        <a class="cd-btn" th:unless="${archived}" th:href="@{/client/edit/{id}(id=${view.id})}">
                             <i data-feather="edit-2"></i>Edit
                         </a>
-                        <a class="cd-btn cd-btn-primary" th:href="@{/repair/create(clientId=${view.id})}">
+                        <a class="cd-btn cd-btn-primary" th:unless="${archived}" th:href="@{/repair/create(clientId=${view.id})}">
                             <i data-feather="plus"></i>Add repair
                         </a>
                         <a class="cd-btn" th:href="@{/repair(clientId=${view.id})}">
                             <i data-feather="tool"></i>View repairs
                         </a>
+                        <!-- Delete sits apart at the right end of the row; it opens the confirmation first. -->
+                        <th:block th:unless="${archived}">
+                            <span class="cd-actions-sep" aria-hidden="true"></span>
+                            <button type="button" class="cd-btn cd-btn-danger" data-bs-toggle="modal" data-bs-target="#cdDeleteModal">
+                                <i data-feather="trash-2"></i>Delete customer
+                            </button>
+                        </th:block>
                     </div>
                 </div>
+            </div>
+
+            <div class="cd-banner" role="status" th:if="${archived}">
+                <strong>Archived customer</strong>
+                <span th:text="'Removed on ' + ${archivedOn} + '. Their contact details and photo ID were removed; their sales are kept below.'"></span>
             </div>
 
             <div class="cd-layout">
@@ -66,15 +79,15 @@
                         <dl class="cd-rows">
                             <div class="cd-row">
                                 <dt>Contact number</dt>
-                                <dd th:class="${#strings.isEmpty(view.contactNumber)} ? 'cd-unset'" th:text="${#strings.isEmpty(view.contactNumber) ? 'Not set' : view.contactNumber}"></dd>
+                                <dd th:class="${#strings.isEmpty(view.contactNumber)} ? 'cd-unset'" th:text="${#strings.isEmpty(view.contactNumber) ? (archived ? 'Removed' : 'Not set') : view.contactNumber}"></dd>
                             </div>
                             <div class="cd-row">
                                 <dt>Email</dt>
-                                <dd th:class="${#strings.isEmpty(view.email)} ? 'cd-unset'" th:text="${#strings.isEmpty(view.email) ? 'Not set' : view.email}"></dd>
+                                <dd th:class="${#strings.isEmpty(view.email)} ? 'cd-unset'" th:text="${#strings.isEmpty(view.email) ? (archived ? 'Removed' : 'Not set') : view.email}"></dd>
                             </div>
                             <div class="cd-row">
                                 <dt>Address</dt>
-                                <dd class="cd-address" th:classappend="${#strings.isEmpty(view.address)} ? 'cd-unset'" th:text="${#strings.isEmpty(view.address) ? 'Not set' : view.address}"></dd>
+                                <dd class="cd-address" th:classappend="${#strings.isEmpty(view.address)} ? 'cd-unset'" th:text="${#strings.isEmpty(view.address) ? (archived ? 'Removed' : 'Not set') : view.address}"></dd>
                             </div>
                         </dl>
                     </div>
@@ -96,7 +109,7 @@
                             <img class="cd-photo" th:src="@{/images/{imageFileName}(imageFileName=${photoFile})}"
                                  th:alt="'Photo or ID for ' + ${#strings.isEmpty(view.fullName) ? 'this client' : view.fullName}"/>
                         </th:block>
-                        <p th:if="${photoFile == null}" class="cd-unset cd-no-photo">No photo yet</p>
+                        <p th:if="${photoFile == null}" class="cd-unset cd-no-photo" th:text="${archived ? 'Removed' : 'No photo yet'}"></p>
                     </div>
                 </section>
             </div>
@@ -148,6 +161,32 @@
             </section>
         </div>
     </main>
+</div>
+
+<!-- Delete confirmation: the same markup and request as the Customers list's modal (POST with
+     _method=delete to /client/delete/{id}; CSRF is off app-wide). The text is the same
+     ClientDeleteSummary message the list uses. Not rendered for an archived client. -->
+<div class="modal fade" id="cdDeleteModal" tabindex="-1" aria-hidden="true" aria-labelledby="cdDeleteTitle" th:unless="${archived}">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="cdDeleteTitle">Delete customer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Delete <strong th:text="${#strings.isEmpty(view.fullName) ? 'this customer' : view.fullName}"></strong>?
+                <p class="cd-delete-note" th:text="${deleteSummary != null ? deleteSummary.message : ''}"></p>
+                This cannot be undone.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="table-action" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" th:action="@{/client/delete/{id}(id=${view.id})}">
+                    <input type="hidden" name="_method" value="delete"/>
+                    <button type="submit" class="btn-accent-sm clients-btn-danger">Yes, delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
 </div>
 
 <th:block th:replace="~{fragments/layout-app :: scripts}"></th:block>

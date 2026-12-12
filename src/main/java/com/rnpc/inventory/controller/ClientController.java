@@ -2,6 +2,7 @@ package com.rnpc.inventory.controller;
 
 import com.rnpc.inventory.dto.ClientDto;
 import com.rnpc.inventory.dto.AdminRepairView;
+import com.rnpc.inventory.dto.ClientDeleteSummary;
 import com.rnpc.inventory.dto.ClientView;
 import com.rnpc.inventory.entity.Client;
 import com.rnpc.inventory.entity.RepairRecord;
@@ -11,6 +12,8 @@ import com.rnpc.inventory.service.NotificationService;
 import com.rnpc.inventory.service.RepairRecordService;
 import com.rnpc.inventory.util.Redirects;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,14 +23,19 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.text.SimpleDateFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("client")
 public class ClientController {
+
+    private static final Logger log = LoggerFactory.getLogger(ClientController.class);
 
     private final ClientService service;
     private final RepairRecordService repairRecordService;
@@ -57,11 +65,14 @@ public class ClientController {
         // Display-ready rows, serialized into the page as ALL_CLIENTS - same approach as /laptop.
         // Clients are read first, then every repair record in ONE query and grouped by client,
         // rather than a count and a list per client.
-        List<Client> clients = service.getAllClients();
+        // Active clients only: an archived one (customers batch D1) has left the list for good.
+        List<Client> clients = service.getActiveClients();
         Map<Long, List<RepairRecord>> repairsByClient = repairRecordService.getRepairRecordsGroupedByClient();
         model.addAttribute("clients", clients.stream()
                 .map(c -> ClientView.from(c, repairsByClient.get(c.getClientId())))
                 .collect(Collectors.toList()));
+        // What removing each client would do, serialized into the page as DELETE_INFO for the modal.
+        model.addAttribute("deleteInfo", service.deleteSummaries(clients, repairsByClient));
         addShellAttributes(authentication, model);
         return "clients/clientIndex";
     }
@@ -83,6 +94,15 @@ public class ClientController {
         List<RepairRecord> repairs = repairRecordService.getRepairRecordsByClient(id);
 
         model.addAttribute("view", ClientView.from(client, repairs));
+        // An archived client stays reachable here, read-only: the page shows a banner, "Removed"
+        // contact fields and the kept job orders, and none of the Edit, Add repair or Delete buttons.
+        boolean archived = client.isArchived();
+        model.addAttribute("archived", archived);
+        model.addAttribute("archivedOn", archived
+                ? new SimpleDateFormat("MMM d, yyyy", Locale.ENGLISH).format(client.getArchivedAt()) : "");
+        if (!archived) {
+            model.addAttribute("deleteSummary", service.deleteSummaryFor(client));
+        }
         model.addAttribute("walkIn", client.getUser() == null);
         model.addAttribute("account", accountLabel(client.getUser()));
         // The same bare filename the edit form renders under /images/ - no route of its own.
@@ -133,6 +153,9 @@ public class ClientController {
     @GetMapping("/edit/{id}")
     public String showEditClientForm(@PathVariable("id") Long id, Authentication authentication, Model model) {
         Client client = service.getClientById(id);
+        if (client.isArchived()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Client not found");
+        }
 
         ClientDto clientDto = new ClientDto();
         clientDto.setFullName(client.getFullName());
@@ -153,6 +176,9 @@ public class ClientController {
                                 BindingResult result,
                                 Authentication authentication,
                                 Model model) {
+        if (service.isArchived(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Client not found");
+        }
         rejectDuplicateNumber(clientDto, result, id);
         if (!result.hasErrors()) {
             try {
@@ -189,9 +215,37 @@ public class ClientController {
         return Redirects.seeOther("/client/edit/" + id);
     }
 
+    /**
+     * Removes a customer, keeping every sale (see ClientService.removeClient). An unknown or already
+     * archived id is a 404; any other failure comes back to the list as a message, never a 500 - the
+     * removal is one transaction, so a failure has deleted nothing.
+     */
     @DeleteMapping("/delete/{id}")
-    public String deleteClient(@PathVariable("id") Long id) {
-        service.deleteClient(id);
+    public String deleteClient(@PathVariable("id") Long id, RedirectAttributes redirect) {
+        Client client;
+        try {
+            client = service.getActiveClientById(id);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Client not found");
+        }
+        String name = client.getFullName() == null || client.getFullName().isBlank()
+                ? "The customer" : client.getFullName().trim();
+        try {
+            ClientDeleteSummary done = service.removeClient(id);
+            redirect.addFlashAttribute("removedMessage", removedMessage(name, done.keptCount()));
+        } catch (RuntimeException ex) {
+            log.warn("Could not remove client {}", id, ex);
+            redirect.addFlashAttribute("removeError",
+                    name + " could not be removed, so nothing was deleted. Please try again.");
+        }
         return "redirect:/client";
+    }
+
+    private static String removedMessage(String name, int salesKept) {
+        if (salesKept == 0) {
+            return name + " was removed.";
+        }
+        return name + " was removed. " + salesKept
+                + (salesKept == 1 ? " sale record was kept." : " sale records were kept.");
     }
 }

@@ -1,16 +1,26 @@
 package com.rnpc.inventory.service;
 
+import com.rnpc.inventory.dto.ClientDeleteSummary;
 import com.rnpc.inventory.dto.ClientDto;
+import com.rnpc.inventory.entity.Appointment;
 import com.rnpc.inventory.entity.Client;
+import com.rnpc.inventory.entity.Order;
 import com.rnpc.inventory.entity.RepairRecord;
 import com.rnpc.inventory.entity.User;
+import com.rnpc.inventory.repository.AppointmentRepository;
 import com.rnpc.inventory.repository.ClientRepository;
+import com.rnpc.inventory.repository.OrderRepository;
+import com.rnpc.inventory.repository.RepairRecordRepository;
 import com.rnpc.inventory.util.ImageUploadValidator;
 import com.rnpc.inventory.util.PhoneNumbers;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
@@ -18,28 +28,62 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class ClientService {
+    private static final Logger log = LoggerFactory.getLogger(ClientService.class);
+
     private final ClientRepository repo;
-    private final RepairRecordService repairRecordService;
+    private final RepairRecordRepository repairRepo;
+    private final OrderRepository orderRepo;
+    private final AppointmentRepository appointmentRepo;
+
+    // Where uploaded files live (see WebConfig). Not final so a test can point it at a temp folder.
+    Path imageDirectory = Paths.get("public/images");
 
     @Autowired
-    public ClientService(ClientRepository repo, RepairRecordService repairRecordService) {
+    public ClientService(ClientRepository repo, RepairRecordRepository repairRepo,
+                         OrderRepository orderRepo, AppointmentRepository appointmentRepo) {
         this.repo = repo;
-        this.repairRecordService = repairRecordService;
+        this.repairRepo = repairRepo;
+        this.orderRepo = orderRepo;
+        this.appointmentRepo = appointmentRepo;
     }
 
-    public List<Client> getAllClients() {
-        return repo.findAll(Sort.by(Sort.Direction.DESC, "clientId"));
+    /**
+     * Every client that has not been archived, newest first. This is the one list the Customers page
+     * and the repair client pickers read, so an archived client (customers batch D1) never appears
+     * in either.
+     */
+    public List<Client> getActiveClients() {
+        return repo.findByArchivedAtIsNullOrderByClientIdDesc();
     }
 
     public Client getClientById(Long id) {
         return repo.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Invalid client Id: " + id));
+    }
+
+    /** An existing client that has not been archived; unknown and archived ids both throw. */
+    public Client getActiveClientById(Long id) {
+        Client client = getClientById(id);
+        if (client.isArchived()) {
+            throw new IllegalArgumentException("Client is archived: " + id);
+        }
+        return client;
+    }
+
+    /** True for an existing archived client. An unknown id throws, like {@link #getClientById}. */
+    public boolean isArchived(Long id) {
+        return getClientById(id).isArchived();
     }
 
     /**
@@ -53,7 +97,10 @@ public class ClientService {
         if (key.isEmpty()) {
             return List.of();
         }
+        // An archived client has no contact number left, so it cannot match; the explicit filter keeps
+        // a new booking, ticket or checkout from ever being filed under one.
         return repo.findAll(Sort.by(Sort.Direction.ASC, "clientId")).stream()
+                .filter(c -> !c.isArchived())
                 .filter(c -> key.equals(PhoneNumbers.matchKey(c.getContactNumber())))
                 .toList();
     }
@@ -140,14 +187,229 @@ public class ClientService {
         repo.save(client);
     }
 
-    @Transactional
-    public void deleteClient(Long id) {
-        Client client = getClientById(id);
-        for (RepairRecord repairRecord : repairRecordService.getRepairRecordsByClient(id)) {
-            repairRecordService.deleteRepairRecord(repairRecord.getRepairId());
+    // ---- Removing a customer (customers batch D1) ---------------------------------------------------
+    //
+    // "Delete customer" keeps every sale and removes everything else. A SALE is a record money
+    // changed hands for (or is still owed on); everything else is deleted with its stored files. A
+    // client with at least one kept record is ARCHIVED - the row stays so those records keep the
+    // name - and one with none is deleted. The linked sign-in account is never touched.
+
+    /** A repair is a sale once it is finished, or cancelled after a fee (cost above zero) was kept. */
+    static boolean isSale(RepairRecord r) {
+        RepairRecord.RepairStatus status = r.getStatus();
+        if (status == null) {
+            return true; // unclassifiable: never delete what cannot be recognised as a non-sale
         }
-        deleteImageFile(client.getImageFileName());
-        repo.delete(client);
+        return switch (status) {
+            case COMPLETED, RELEASED -> true;
+            case CANCELLED -> r.getCost() > 0;
+            case PENDING, IN_PROGRESS -> false;
+        };
+    }
+
+    /** An order is a sale when paid, being cancelled, owing a refund, or awaiting payment with a receipt. */
+    static boolean isSale(Order o) {
+        Order.OrderStatus status = o.getStatus();
+        if (status == null) {
+            return true;
+        }
+        if (o.getRefundStatus() == Order.RefundStatus.PENDING) {
+            return true;
+        }
+        return switch (status) {
+            case PAID, CANCELLATION_REQUESTED -> true;
+            case AWAITING_PAYMENT -> hasText(o.getReceiptFileName());
+            case CANCELLED -> false;
+        };
+    }
+
+    /**
+     * An appointment is a sale when confirmed, when the reservation fee is kept (NOT_REFUNDABLE) or
+     * owed back (refund PENDING), or while pending with a receipt uploaded.
+     */
+    static boolean isSale(Appointment a) {
+        Appointment.Status status = a.getStatus();
+        if (status == null) {
+            return true;
+        }
+        Appointment.RefundStatus refund = a.getRefundStatus();
+        if (refund == Appointment.RefundStatus.NOT_REFUNDABLE || refund == Appointment.RefundStatus.PENDING) {
+            return true;
+        }
+        return switch (status) {
+            case CONFIRMED -> true;
+            case PENDING -> hasText(a.getReceiptFileName());
+            case CANCELLED -> false;
+        };
+    }
+
+    /** Which of a client's records are kept and which are deleted. */
+    static final class RemovalPlan {
+        final List<RepairRecord> keepRepairs = new ArrayList<>();
+        final List<RepairRecord> deleteRepairs = new ArrayList<>();
+        final List<Order> keepOrders = new ArrayList<>();
+        final List<Order> deleteOrders = new ArrayList<>();
+        final List<Appointment> keepAppointments = new ArrayList<>();
+        final List<Appointment> deleteAppointments = new ArrayList<>();
+
+        static RemovalPlan of(List<RepairRecord> repairs, List<Order> orders, List<Appointment> appointments) {
+            RemovalPlan plan = new RemovalPlan();
+            Set<Long> pointedAtByKeptRepairs = new HashSet<>();
+            for (RepairRecord r : repairs) {
+                if (isSale(r)) {
+                    plan.keepRepairs.add(r);
+                    if (r.getAppointment() != null) {
+                        pointedAtByKeptRepairs.add(r.getAppointment().getAppointmentId());
+                    }
+                } else {
+                    plan.deleteRepairs.add(r);
+                }
+            }
+            for (Order o : orders) {
+                (isSale(o) ? plan.keepOrders : plan.deleteOrders).add(o);
+            }
+            // An appointment a kept repair points at stays too, or the repair's foreign key would fail.
+            for (Appointment a : appointments) {
+                boolean keep = isSale(a) || pointedAtByKeptRepairs.contains(a.getAppointmentId());
+                (keep ? plan.keepAppointments : plan.deleteAppointments).add(a);
+            }
+            return plan;
+        }
+
+        boolean hasSales() {
+            return !(keepRepairs.isEmpty() && keepOrders.isEmpty() && keepAppointments.isEmpty());
+        }
+    }
+
+    private static ClientDeleteSummary summarise(Client client, RemovalPlan plan) {
+        return new ClientDeleteSummary(client.getFullName(), client.getUser() != null,
+                plan.keepRepairs.size(), plan.keepOrders.size(), plan.keepAppointments.size(),
+                plan.deleteRepairs.size(), plan.deleteOrders.size(), plan.deleteAppointments.size());
+    }
+
+    /** What removing this one client would do - for the details page's confirmation. */
+    public ClientDeleteSummary deleteSummaryFor(Client client) {
+        Long id = client.getClientId();
+        return summarise(client, RemovalPlan.of(
+                repairRepo.findByClient_ClientIdOrderByRepairDateDesc(id),
+                orderRepo.findByClient_ClientIdOrderByOrderIdDesc(id),
+                appointmentRepo.findByClient_ClientId(id)));
+    }
+
+    /**
+     * The same for a whole list, for the Customers page: orders and appointments are read once and
+     * grouped by client (the caller already has every repair grouped), not queried per client.
+     */
+    public Map<Long, ClientDeleteSummary> deleteSummaries(List<Client> clients,
+                                                          Map<Long, List<RepairRecord>> repairsByClient) {
+        Map<Long, List<Order>> ordersByClient = new HashMap<>();
+        for (Order o : orderRepo.findAll()) {
+            ordersByClient.computeIfAbsent(o.getClient().getClientId(), k -> new ArrayList<>()).add(o);
+        }
+        Map<Long, List<Appointment>> appointmentsByClient = new HashMap<>();
+        for (Appointment a : appointmentRepo.findAll()) {
+            appointmentsByClient.computeIfAbsent(a.getClient().getClientId(), k -> new ArrayList<>()).add(a);
+        }
+        Map<Long, ClientDeleteSummary> out = new HashMap<>();
+        for (Client c : clients) {
+            Long id = c.getClientId();
+            out.put(id, summarise(c, RemovalPlan.of(
+                    repairsByClient.getOrDefault(id, List.of()),
+                    ordersByClient.getOrDefault(id, List.of()),
+                    appointmentsByClient.getOrDefault(id, List.of()))));
+        }
+        return out;
+    }
+
+    /**
+     * Removes a customer, keeping every sale. One transaction, in foreign-key order: non-sale
+     * repairs, then orders (their items go with them), then appointments, then the client row is
+     * either deleted (no sales) or archived (sales kept: archived_at set, contact details, address
+     * and photo cleared, name and sign-in link kept). Stored files are deleted only after the
+     * transaction commits, so a failed removal never loses a photo or receipt.
+     *
+     * @throws IllegalArgumentException for an unknown or already archived id
+     */
+    @Transactional
+    public ClientDeleteSummary removeClient(Long id) {
+        Client client = getActiveClientById(id);
+        RemovalPlan plan = RemovalPlan.of(
+                repairRepo.findByClient_ClientIdOrderByRepairDateDesc(id),
+                orderRepo.findByClient_ClientIdOrderByOrderIdDesc(id),
+                appointmentRepo.findByClient_ClientId(id));
+        ClientDeleteSummary done = summarise(client, plan);
+
+        List<String> files = new ArrayList<>();
+        plan.deleteRepairs.forEach(r -> addFile(files, r.getImageFileName()));
+        plan.deleteOrders.forEach(o -> addFile(files, o.getReceiptFileName()));
+        plan.deleteAppointments.forEach(a -> addFile(files, a.getReceiptFileName()));
+        addFile(files, client.getImageFileName());
+
+        repairRepo.deleteAll(plan.deleteRepairs);
+        repairRepo.flush();
+        orderRepo.deleteAll(plan.deleteOrders);
+        orderRepo.flush();
+        appointmentRepo.deleteAll(plan.deleteAppointments);
+        appointmentRepo.flush();
+
+        if (plan.hasSales()) {
+            client.setArchivedAt(new Date());
+            client.setContactNumber(null);
+            client.setEmail(null);
+            client.setAddress(null);
+            client.setImageFileName(null);
+            repo.save(client);
+        } else {
+            repo.delete(client);
+        }
+
+        deleteFilesAfterCommit(files);
+        return done;
+    }
+
+    private static void addFile(List<String> files, String name) {
+        if (hasText(name)) {
+            files.add(name);
+        }
+    }
+
+    private static boolean hasText(String s) {
+        return s != null && !s.isBlank();
+    }
+
+    /**
+     * Registered last, after every database step has succeeded, and run only from afterCommit - a
+     * rollback (or an exception before this line) leaves every file where it is. Outside a
+     * transaction there is nothing to wait for, so the files go straight away.
+     */
+    private void deleteFilesAfterCommit(List<String> names) {
+        if (names.isEmpty()) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    names.forEach(ClientService.this::deleteStoredFile);
+                }
+            });
+        } else {
+            names.forEach(this::deleteStoredFile);
+        }
+    }
+
+    private void deleteStoredFile(String name) {
+        try {
+            Path base = imageDirectory.toAbsolutePath().normalize();
+            Path target = base.resolve(name).normalize();
+            if (target.startsWith(base)) {
+                Files.deleteIfExists(target);
+            }
+        } catch (Exception ex) {
+            // The rows are already gone; a leftover file is harmless and must not turn a successful
+            // removal into an error.
+            log.warn("Could not delete stored file {}: {}", name, ex.getMessage());
+        }
     }
 
     /**

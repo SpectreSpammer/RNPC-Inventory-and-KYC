@@ -77,7 +77,7 @@ class RepairFormsRenderTest {
 
         Client nand = client(1L, "Nand Test");
         Client robin = client(2L, "robin");
-        when(clientService.getAllClients()).thenReturn(List.of(nand, robin));
+        when(clientService.getActiveClients()).thenReturn(List.of(nand, robin));
     }
 
     // ---- Fixtures ---------------------------------------------------------------------------------

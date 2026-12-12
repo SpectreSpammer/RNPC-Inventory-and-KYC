@@ -2,7 +2,10 @@ package com.rnpc.inventory.service;
 
 import com.rnpc.inventory.dto.ClientDto;
 import com.rnpc.inventory.entity.Client;
+import com.rnpc.inventory.repository.AppointmentRepository;
 import com.rnpc.inventory.repository.ClientRepository;
+import com.rnpc.inventory.repository.OrderRepository;
+import com.rnpc.inventory.repository.RepairRecordRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Sort;
 import org.springframework.mock.web.MockMultipartFile;
@@ -31,7 +34,8 @@ import static org.mockito.Mockito.when;
 class ClientServiceTest {
 
     private final ClientRepository repo = mock(ClientRepository.class);
-    private final ClientService service = new ClientService(repo, mock(RepairRecordService.class));
+    private final ClientService service = new ClientService(repo, mock(RepairRecordRepository.class),
+            mock(OrderRepository.class), mock(AppointmentRepository.class));
 
     private static Client client(long id, String name, String number) {
         Client c = new Client();

@@ -63,3 +63,31 @@
 @media (max-width:800px){
     .cd-layout{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Customer removal (customers batch D1). */
+
+/* Result of a removal, above the Customers table. */
+.clients-flash{border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);margin-bottom:var(--space-4);font-size:13px;font-weight:600}
+.clients-flash-ok{background:var(--green-subtle);border-color:var(--green);color:var(--green)}
+.clients-flash-error{background:var(--red-subtle);border-color:var(--red);color:var(--red)}
+
+/* What the delete does, inside either confirmation. */
+.clients-delete-note,.cd-delete-note{margin:var(--space-3) 0;font-size:13px;color:var(--text)}
+
+/* Delete customer on the details page: a red outline button, set apart from the other three. */
+.cd-actions-sep{align-self:stretch;width:1px;margin:0 var(--space-2);background:var(--border)}
+.cd-btn-danger{background:transparent;border-color:var(--red);color:var(--red);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.cd-btn-danger:hover{background:var(--red-subtle);border-color:var(--red);color:var(--red)}
+
+/* An archived customer: the details page is read-only and says so. */
+.cd-banner{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:baseline;background:var(--amber-subtle);border:1px solid var(--amber);border-radius:var(--radius-sm);color:var(--text);padding:var(--space-3) var(--space-4);margin-bottom:var(--space-5);font-size:13px}
+.cd-banner strong{color:var(--amber)}
+
+/* The delete confirmation's buttons (both pages): Cancel is the bordered .table-action and the
+   confirm is .btn-accent-sm, both from table-card-styles - the same pair the order modals use - with
+   the confirm turned red. btn-accent-sm carries a top margin meant for use under text, which in a
+   modal footer would push it below Cancel. */
+.clients-page .modal-footer .btn-accent-sm{margin-top:0;cursor:pointer}
+.clients-page .modal-footer .table-action{cursor:pointer;font-family:inherit}
+.clients-page .btn-accent-sm.clients-btn-danger{background:var(--red)}
+.clients-page .btn-accent-sm.clients-btn-danger:hover{background:var(--red);filter:brightness(.9)}

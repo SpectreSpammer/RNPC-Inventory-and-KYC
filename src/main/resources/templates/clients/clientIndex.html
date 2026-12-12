@@ -8,6 +8,7 @@
     <th:block th:replace="~{fragments/layout-app :: app-styles}"></th:block>
     <th:block th:replace="~{fragments/card :: card-styles}"></th:block>
     <th:block th:replace="~{fragments/page-header :: page-header-styles}"></th:block>
+    <th:block th:replace="~{fragments/table-card :: table-card-styles}"></th:block>
     <link rel="stylesheet" th:href="@{/css/parts.css}"/>
     <link rel="stylesheet" th:href="@{/css/clients.css}"/>
 </head>
@@ -47,6 +48,10 @@
                 </a>
             </div>
         </div>
+
+        <!-- Result of a removal (ClientController.deleteClient), passed as flash attributes. -->
+        <div class="clients-flash clients-flash-ok" role="status" th:if="${removedMessage != null}" th:text="${removedMessage}"></div>
+        <div class="clients-flash clients-flash-error" role="alert" th:if="${removeError != null}" th:text="${removeError}"></div>
 
         <section class="card">
             <div class="parts-toolbar">
@@ -116,14 +121,14 @@
             </div>
             <div class="modal-body">
                 Delete <strong id="clientsDeleteName"></strong>?
-                <span id="clientsDeleteNote"></span>
+                <p class="clients-delete-note" id="clientsDeleteNote"></p>
                 This cannot be undone.
             </div>
             <div class="modal-footer">
                 <button type="button" class="table-action" data-bs-dismiss="modal">Cancel</button>
                 <form method="post" id="clientsDeleteForm">
                     <input type="hidden" name="_method" value="delete"/>
-                    <button type="submit" class="btn-accent-sm">Yes, delete</button>
+                    <button type="submit" class="btn-accent-sm clients-btn-danger">Yes, delete</button>
                 </form>
             </div>
         </div>
@@ -136,6 +141,8 @@
 
 <script th:inline="javascript">/*<![CDATA[*/
 var ALL_CLIENTS = /*[[${clients}]]*/ [];
+// What removing each client does, by client id (ClientDeleteSummary): the confirmation text.
+var DELETE_INFO = /*[[${deleteInfo}]]*/ {};
 /*]]>*/</script>
 
 <script th:inline="none">
@@ -337,9 +344,8 @@ var ALL_CLIENTS = /*[[${clients}]]*/ [];
 
     function openDelete(c) {
         el('clientsDeleteName').textContent = c.fullName || 'this client';
-        el('clientsDeleteNote').textContent = c.repairCount > 0
-            ? 'This also permanently deletes their ' + c.repairCount + ' repair record' + (c.repairCount === 1 ? '' : 's') + '.'
-            : '';
+        var info = DELETE_INFO[c.id];
+        el('clientsDeleteNote').textContent = info ? info.message : '';
         el('clientsDeleteForm').action = '/client/delete/' + c.id;
         bootstrap.Modal.getOrCreateInstance(el('clientsDeleteModal')).show();
     }

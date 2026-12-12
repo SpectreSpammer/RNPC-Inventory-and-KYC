@@ -3,6 +3,7 @@ package com.rnpc.inventory.controller;
 import com.rnpc.inventory.dto.AdminRepairView;
 import com.rnpc.inventory.dto.RepairRecordDto;
 import com.rnpc.inventory.dto.RepairView;
+import com.rnpc.inventory.entity.Client;
 import com.rnpc.inventory.entity.Notification;
 import com.rnpc.inventory.entity.RepairRecord;
 import com.rnpc.inventory.service.ClientService;
@@ -23,6 +24,7 @@ import org.springframework.validation.SmartValidator;
 import org.springframework.web.bind.annotation.*;
 
 import java.beans.PropertyEditorSupport;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -187,7 +189,7 @@ public class RepairRecordController {
             repairRecordDto.setClientId(clientId);
         }
         model.addAttribute("repairRecordDto", repairRecordDto);
-        model.addAttribute("clients", clientService.getAllClients());
+        model.addAttribute("clients", clientService.getActiveClients());
         addShellAttributes(authentication, model);
         return "repairs/repairCreate";
     }
@@ -209,7 +211,7 @@ public class RepairRecordController {
                 result.rejectValue("imageFile", "invalid", ex.getMessage());
             }
         }
-        model.addAttribute("clients", clientService.getAllClients());
+        model.addAttribute("clients", clientService.getActiveClients());
         addShellAttributes(authentication, model);
         return "repairs/repairCreate";
     }
@@ -241,11 +243,26 @@ public class RepairRecordController {
         model.addAttribute("repairId", id);
         model.addAttribute("jobOrderNumber", repairRecord.getJobOrderNumber());
         model.addAttribute("currentImage", repairRecord.getImageFileName());
-        model.addAttribute("clients", clientService.getAllClients());
+        model.addAttribute("clients", pickerClients(repairRecord));
         // The saved record, for the header pill and the Record card - never the posted values.
         model.addAttribute("repair", repairRecord);
         addShellAttributes(authentication, model);
         return "repairs/repairEdit";
+    }
+
+    // The edit form's client select: the active clients, plus this repair's own client when that one
+    // has been archived (customers batch D1) - a kept sale still belongs to it, and without the
+    // option the form could not be saved without moving the repair to someone else.
+    private List<Client> pickerClients(RepairRecord repair) {
+        List<Client> clients = clientService.getActiveClients();
+        Client own = repair.getClient();
+        if (own != null && own.isArchived()
+                && clients.stream().noneMatch(c -> own.getClientId().equals(c.getClientId()))) {
+            List<Client> withOwn = new ArrayList<>(clients);
+            withOwn.add(own);
+            return withOwn;
+        }
+        return clients;
     }
 
     @PutMapping("/update/{id}")
@@ -270,7 +287,7 @@ public class RepairRecordController {
         model.addAttribute("repairId", id);
         model.addAttribute("jobOrderNumber", existing.getJobOrderNumber());
         model.addAttribute("currentImage", existing.getImageFileName());
-        model.addAttribute("clients", clientService.getAllClients());
+        model.addAttribute("clients", pickerClients(existing));
         model.addAttribute("repair", existing);
         addShellAttributes(authentication, model);
         return "repairs/repairEdit";
