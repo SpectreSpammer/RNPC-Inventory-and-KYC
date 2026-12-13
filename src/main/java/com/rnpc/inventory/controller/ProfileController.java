@@ -2,6 +2,7 @@ package com.rnpc.inventory.controller;
 
 import com.rnpc.inventory.dto.ProfileDto;
 import com.rnpc.inventory.entity.User;
+import com.rnpc.inventory.util.DisplayNames;
 import com.rnpc.inventory.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -134,7 +135,7 @@ public class ProfileController {
         boolean admin = user.getRole() == User.Role.ADMIN;
         model.addAttribute("isAdmin", admin);
         model.addAttribute("employeeId", user.getEmployeeId());
-        model.addAttribute("currentUsername", user.getFullName() != null && !user.getFullName().isBlank() ? user.getFullName() : user.getUsername());
+        model.addAttribute("currentUsername", DisplayNames.of(user, auth));
         model.addAttribute("currentRole", admin ? "Admin" : "Customer");
         model.addAttribute("hasProfilePhoto", photos.exists(user.getId()));
         model.addAttribute("unreadNotifications", admin ? notifications.getUnreadCountForAdmin() : notifications.getUnreadCountForUser(auth.getName()));

@@ -17,9 +17,9 @@
 <div class="profile-grid">
 <aside class="profile-card profile-summary">
 <div class="profile-avatar"><img id="profilePhoto" alt="Your profile picture" th:src="${hasProfilePhoto} ? @{/profile/photo} : null" th:hidden="${!hasProfilePhoto}"/>
-<span id="profileInitial" th:hidden="${hasProfilePhoto}" th:text="${#strings.isEmpty(profileDto.fullName) ? 'U' : #strings.substring(profileDto.fullName,0,1)}">U</span>
+<span id="profileInitial" th:hidden="${hasProfilePhoto}" th:text="${navDisplayName != null ? #strings.substring(navDisplayName,0,1) : (#strings.isEmpty(profileDto.fullName) ? 'U' : #strings.substring(profileDto.fullName,0,1))}">U</span>
 <label for="photo" class="profile-camera" title="Choose a profile picture"><i data-feather="camera"></i><span class="profile-sr">Choose a profile picture</span></label></div>
-<h2 th:text="${profileDto.fullName}"></h2><p th:text="${currentRole}"></p>
+<h2 th:text="${navDisplayName != null ? navDisplayName : profileDto.fullName}"></h2><p th:text="${currentRole}"></p>
 <ul class="profile-contact"><li><i data-feather="phone"></i><span id="contactNumberSummary">Not provided</span></li><li><i data-feather="mail"></i><span id="emailSummary">Not provided</span></li><li><i data-feather="map-pin"></i><span th:text="${#strings.isEmpty(profileDto.address) ? 'Not provided' : profileDto.address}"></span></li></ul>
 <div class="profile-note"><i data-feather="info"></i><p>Keep your information up to date to receive important updates about your orders, appointments, and repairs.</p></div>
 </aside>

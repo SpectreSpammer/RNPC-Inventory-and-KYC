@@ -159,7 +159,7 @@ class AdminRepairTemplatesTest {
         assertTrue(html.contains("0999 123 4567"), html);
         assertTrue(html.contains("Juan Dela Cruz"), html);
         assertTrue(html.contains("Php 2,000.00"), html);
-        assertTrue(html.contains("/images/fixed.png"), html);
+        assertTrue(html.contains("/files/repair/14/photo"), html);
         assertTrue(html.contains("Photo from the technician"), html);
         assertTrue(html.contains("href=\"/repair/edit/14\""), html);
         assertTrue(html.contains("Edit repair"), html);

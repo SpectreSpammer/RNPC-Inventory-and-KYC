@@ -5,7 +5,7 @@ import com.rnpc.inventory.entity.Appointment;
 import com.rnpc.inventory.entity.Order;
 import com.rnpc.inventory.entity.RepairRecord;
 import com.rnpc.inventory.entity.SavedBuild;
-import com.rnpc.inventory.entity.User;
+import com.rnpc.inventory.util.DisplayNames;
 import com.rnpc.inventory.service.AppointmentService;
 import com.rnpc.inventory.service.NotificationService;
 import com.rnpc.inventory.service.OrderService;
@@ -15,7 +15,6 @@ import com.rnpc.inventory.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -315,18 +314,7 @@ public class DashboardController {
     // raw username) - replicated here rather than calling into LoginController, since touching
     // an existing controller for a different page is out of scope for this pass.
     private String resolveDisplayName(Authentication authentication, String username) {
-        String displayName = username;
-        if (authentication.getPrincipal() instanceof OAuth2User oAuth2User) {
-            String givenName = oAuth2User.getAttribute("given_name");
-            if (givenName != null && !givenName.isBlank()) {
-                displayName = givenName;
-            }
-        }
-        String profileName = userService.findByUsername(username).map(User::getFullName).orElse(null);
-        if (profileName != null && !profileName.isBlank()) {
-            displayName = profileName;
-        }
-        return displayName;
+        return DisplayNames.of(userService.findByUsername(username).orElse(null), authentication);
     }
 
     private boolean isAdmin(Authentication authentication) {

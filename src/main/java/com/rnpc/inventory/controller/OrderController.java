@@ -7,6 +7,11 @@ import com.rnpc.inventory.entity.Client;
 import com.rnpc.inventory.entity.Notification;
 import com.rnpc.inventory.entity.Order;
 import com.rnpc.inventory.entity.User;
+import com.rnpc.inventory.util.DisplayNames;
+import com.rnpc.inventory.util.RecordAccess;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import com.rnpc.inventory.service.ClientService;
 import com.rnpc.inventory.service.NotificationService;
 import com.rnpc.inventory.service.OrderService;
@@ -209,6 +214,7 @@ public class OrderController {
                               @RequestParam(required = false) Integer caseId,
                               @RequestParam(required = false) Integer coolerId,
                               Authentication authentication,
+                              HttpServletRequest request,
                               Model model) {
         Map<String, Integer> selections = buildSelections(cpuId, gpuId, motherboardId, ramId,
                 storageSsdId, storageHddId, psuId, caseId, coolerId);
@@ -233,6 +239,8 @@ public class OrderController {
         }
 
         Order order = placeOrderInternal(checkoutDto, selections, authentication);
+        // This session may see the confirmation page and receipt, signed in or not.
+        RecordAccess.rememberPlacedOrder(request.getSession(), order.getOrderId());
         return "redirect:/order/" + order.getOrderId();
     }
 
@@ -267,9 +275,21 @@ public class OrderController {
         return order;
     }
 
+    // Admin, the owning customer, or the session that just placed it (batch S1). Anyone else gets a
+    // 404, the same answer as for an id that does not exist.
     @GetMapping("/{id}")
-    public String showOrder(@PathVariable("id") Long id, Authentication authentication, Model model) {
-        model.addAttribute("order", orderService.getOrderById(id));
+    public String showOrder(@PathVariable("id") Long id, Authentication authentication,
+                            HttpServletRequest request, Model model) {
+        Order order;
+        try {
+            order = orderService.getOrderById(id);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        if (!RecordAccess.canViewOrder(order, authentication, request.getSession(false))) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        model.addAttribute("order", order);
         model.addAttribute("currentUsername", isSignedIn(authentication) ? authentication.getName() : null);
         return "orders/orderConfirmation";
     }
@@ -294,7 +314,7 @@ public class OrderController {
     public String markPaid(@PathVariable("id") Long id, Authentication authentication) {
         if (isAdmin(authentication)) {
             String verifiedByEmployeeId = userService.findByUsername(authentication.getName())
-                    .map(User::getEmployeeLabel)
+                    .map(u -> u.getEmployeeLabel(DisplayNames.googleFirstName(authentication)))
                     .orElse(null);
             orderService.markAsPaid(id, verifiedByEmployeeId);
             Order order = orderService.getOrderById(id);
@@ -424,7 +444,7 @@ public class OrderController {
     public String markRefunded(@PathVariable("id") Long id, Authentication authentication) {
         if (isAdmin(authentication)) {
             String refundedByEmployeeId = userService.findByUsername(authentication.getName())
-                    .map(User::getEmployeeLabel)
+                    .map(u -> u.getEmployeeLabel(DisplayNames.googleFirstName(authentication)))
                     .orElse(null);
             orderService.markRefunded(id, refundedByEmployeeId);
             Order order = orderService.getOrderById(id);

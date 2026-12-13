@@ -8,7 +8,7 @@
 <section class="support-ticket-detail card" th:fragment="ticketDetail">
 <link rel="stylesheet" th:href="@{/css/support.css}"/>
 <div class="card-head"><h2 th:text="${ticket.reference + ' · ' + ticket.topic.label}"></h2><span class="support-status" th:classappend="${ticket.status.name()}" th:text="${ticket.status.label}"></span></div>
-<p class="support-meta"><span th:if="${navIsAdmin}" th:text="${ticket.user.username + ' · '}"></span><span th:text="${#temporals.format(ticket.createdAt,'MMM d, yyyy · h:mm a')}"></span></p>
+<p class="support-meta"><span th:if="${navIsAdmin}" th:text="${ticket.user.displayName + ' · '}"></span><span th:text="${#temporals.format(ticket.createdAt,'MMM d, yyyy · h:mm a')}"></span></p>
 <p class="support-message" th:text="${ticket.message}"></p>
 <th:block th:unless="${#lists.isEmpty(attachments)}"><h3>Attachments</h3><ul class="support-files"><li th:each="file : ${attachments}"><a th:href="@{/support/tickets/{ticketId}/attachments/{id}(ticketId=${ticket.id},id=${file.id})}" th:text="${file.filename}"></a></li></ul></th:block>
 <h3>Replies</h3><p class="support-meta" th:if="${#lists.isEmpty(replies)}">No reply yet. The shop will review your ticket.</p>

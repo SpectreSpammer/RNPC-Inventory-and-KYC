@@ -209,8 +209,8 @@ class ClientPagesRenderTest {
         assertTrue(text.contains("Added Sep 18, 2026"), text);
         assertFalse(text.contains("Walk-in client"), text);
         assertFalse(text.contains("No photo yet"), text);
-        // the photo is served from the same /images/ URL as the edit form
-        assertTrue(html.contains("src=\"/images/1793000000000_id.png\""), html);
+        // the photo comes from the admin-only file route, the same URL the edit form uses
+        assertTrue(html.contains("src=\"/files/client/12/photo\""), html);
         // the linked account's email, not the username
         assertTrue(text.contains("nand.account@example.com"), text);
         assertFalse(text.contains("nand-user"), text);

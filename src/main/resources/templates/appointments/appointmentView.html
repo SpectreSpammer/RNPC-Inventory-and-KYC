@@ -149,7 +149,7 @@
 
                     <div th:if="${appointment.receiptFileName}" class="appointment-detail-payment">
                         <div class="fw-bold mb-2">Uploaded Receipt</div>
-                        <img th:src="@{/images/{f}(f=${appointment.receiptFileName})}" alt="Uploaded receipt"
+                        <img th:src="@{/files/appointment/{id}/receipt(id=${appointment.appointmentId})}" alt="Uploaded receipt"
                              class="img-fluid appointment-receipt-image"/>
                     </div>
 

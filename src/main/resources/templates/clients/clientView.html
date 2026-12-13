@@ -19,8 +19,8 @@
   list. Everything shown comes from ClientController.showClientDetails: `view` (ClientView - initials,
   formatted number, added date), `account`, `walkIn`, `photoFile` and `repairs` (AdminRepairView rows).
 
-  Blank values read "Not set", never the word null. The photo is the same /images/ URL the edit form
-  uses - no route of its own.
+  Blank values read "Not set", never the word null. The photo comes from /files/client/{id}/photo,
+  which only an admin may load (the edit form uses the same URL).
 
   Job orders reuse AdminRepairView for the status label and the cost text (money fragment, suffix and
   placeholder, exactly as repairs/repairIndex.html does). AdminRepairView also carries the shop
@@ -106,7 +106,7 @@
                     <div class="pf-section">
                         <h2>Photo or ID</h2>
                         <th:block th:if="${photoFile != null}">
-                            <img class="cd-photo" th:src="@{/images/{imageFileName}(imageFileName=${photoFile})}"
+                            <img class="cd-photo" th:src="@{/files/client/{id}/photo(id=${view.id})}"
                                  th:alt="'Photo or ID for ' + ${#strings.isEmpty(view.fullName) ? 'this client' : view.fullName}"/>
                         </th:block>
                         <p th:if="${photoFile == null}" class="cd-unset cd-no-photo" th:text="${archived ? 'Removed' : 'No photo yet'}"></p>

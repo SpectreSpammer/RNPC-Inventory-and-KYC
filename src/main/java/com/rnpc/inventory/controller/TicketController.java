@@ -7,6 +7,7 @@ import com.rnpc.inventory.entity.Client;
 import com.rnpc.inventory.entity.Notification;
 import com.rnpc.inventory.entity.RepairRecord;
 import com.rnpc.inventory.entity.User;
+import com.rnpc.inventory.util.DisplayNames;
 import com.rnpc.inventory.service.ClientCopyPdfService;
 import com.rnpc.inventory.service.ClientService;
 import com.rnpc.inventory.service.NotificationService;
@@ -105,7 +106,7 @@ public class TicketController {
         // never null in practice (the filter chain requires an admin on this route), but every
         // other handler here still checks before dereferencing it - see addShellAttributes.
         String receivedByEmployeeId = authentication == null ? null
-                : userService.findByUsername(authentication.getName()).map(User::getEmployeeLabel).orElse(null);
+                : userService.findByUsername(authentication.getName()).map(u -> u.getEmployeeLabel(DisplayNames.googleFirstName(authentication))).orElse(null);
         RepairRecord repairRecord = repairRecordService.createFromTicket(client, ticketDto, receivedByEmployeeId);
         notificationService.notifyAdmin(
                 "New ticket " + repairRecord.getJobOrderNumber() + " created for " + client.getFullName()

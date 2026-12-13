@@ -52,11 +52,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *   admin              -> reaches the controller
  *
  * plus the scripted-request carve-out (X-Requested-With: XMLHttpRequest gets 401 / 403 instead of a
- * redirect), and that /ticket/view - the customer's own Repair History - is NOT locked.
+ * redirect), and that /ticket/view - the customer's own Repair History - is NOT locked. The
+ * appointment calendar is locked with them; the customer's other appointment pages are not.
  */
 class AdminOnlyCustomerRoutesSecurityTest {
 
-    /** Stands in for ClientController and TicketController; only the mappings matter. */
+    /** Stands in for ClientController, TicketController and AppointmentController; only the mappings matter. */
     @Controller
     static class StubController {
         @GetMapping({"/client", "/client/"})
@@ -91,6 +92,12 @@ class AdminOnlyCustomerRoutesSecurityTest {
 
         @GetMapping("/ticket/view")
         @ResponseBody String view() { return "ok"; }
+
+        @GetMapping("/appointment/calendar")
+        @ResponseBody String appointmentCalendar() { return "ok"; }
+
+        @GetMapping({"/appointment", "/appointment/create"})
+        @ResponseBody String appointmentPages() { return "ok"; }
     }
 
     @Configuration
@@ -200,6 +207,20 @@ class AdminOnlyCustomerRoutesSecurityTest {
     @Test
     void ticketSlipPdfIsAdminOnly() throws Exception {
         assertAdminOnly(() -> get("/ticket/7/pdf"));
+    }
+
+    @Test
+    void appointmentCalendarIsAdminOnly() throws Exception {
+        assertAdminOnly(() -> get("/appointment/calendar"));
+        assertAdminOnly(() -> get("/appointment/calendar?year=2026&month=12"));
+    }
+
+    @Test
+    void theRestOfTheAppointmentPagesStayOpen() throws Exception {
+        for (String path : List.of("/appointment", "/appointment/create")) {
+            mvc.perform(get(path)).andExpect(status().isOk());
+            mvc.perform(asCustomer(get(path))).andExpect(status().isOk());
+        }
     }
 
     @Test

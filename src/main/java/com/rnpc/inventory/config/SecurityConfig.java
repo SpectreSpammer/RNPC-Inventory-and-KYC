@@ -30,7 +30,9 @@ import java.util.Locale;
  * ClientController and TicketController's create/slip routes had no admin check, so anyone could
  * list every client's name, phone, email and address, create or delete clients, and open any job
  * order slip by id. /ticket/view is deliberately NOT locked: it is the customer's own Repair
- * History, and TicketController scopes it per user itself.
+ * History, and TicketController scopes it per user itself. /appointment/calendar is in the same
+ * list because it names every customer with their appointment time; the rest of /appointment is
+ * the customer's own and stays open.
  *
  * The repair record's write routes (create, edit, update, removePhoto, delete) are the third
  * exception - see ADMIN_ONLY_REPAIR_PATHS. Reads stay open for the customer's own history.
@@ -59,11 +61,13 @@ public class SecurityConfig {
      * The slip routes are matched on a numeric id so that /ticket/view, which customers use, is not
      * caught by a bare /ticket/{id}. A numeric {id} is one path segment, so the slip rule does not
      * reach /ticket/{id}/modal or /ticket/{id}/pdf (the client copy as a PDF) - each has its own entry.
+     * The appointment calendar is listed by its exact path, so no other /appointment route is caught.
      */
     private static final String[] ADMIN_ONLY_CUSTOMER_PATHS = {
             "/client", "/client/**",
             "/ticket/create",
-            "/ticket/{id:[0-9]+}", "/ticket/{id:[0-9]+}/modal", "/ticket/{id:[0-9]+}/pdf"
+            "/ticket/{id:[0-9]+}", "/ticket/{id:[0-9]+}/modal", "/ticket/{id:[0-9]+}/pdf",
+            "/appointment/calendar"
     };
 
     /**

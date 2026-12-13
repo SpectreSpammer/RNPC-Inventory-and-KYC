@@ -143,7 +143,7 @@ class CustomerRepairTemplatesTest {
         assertTrue(html.contains("JO-00001"), html);
         assertTrue(html.contains("Juan Dela Cruz"), html);
         assertTrue(html.contains("Replaced the display cable"), html);
-        assertTrue(html.contains("/images/fixed.png"), html);
+        assertTrue(html.contains("/files/repair/1/photo"), html);
         // ...and none of what must stay internal.
         assertFalse(html.contains("INTERNAL-NOTE-XYZ"), html);
         assertFalse(html.contains("Nand Test"), html);

@@ -245,6 +245,9 @@
 </nav>
 
 <!--
+  The name and avatar letter shown are navDisplayName (GlobalNavAttributes), never the username;
+  currentUsername only decides whether the menu appears, and is what a page without that advice shows.
+
   Params: currentUsername (String), currentRole (String, nullable - shown under the name in the
           topbar user menu, e.g. "User"/"Admin"), unreadNotifications (Integer, nullable),
           recentNotifications (List<Notification>, nullable - the last few for this account, most
@@ -304,9 +307,9 @@
 
     <div class="dropdown" th:if="${currentUsername != null and !#strings.isEmpty(currentUsername)}">
         <button class="user-menu" type="button" data-bs-toggle="dropdown">
-            <span class="user-avatar"><img th:if="${hasProfilePhoto == true}" th:src="@{/profile/photo}" alt=""/><span th:unless="${hasProfilePhoto == true}" th:text="${#strings.substring(currentUsername,0,1)}"></span></span>
+            <span class="user-avatar"><img th:if="${hasProfilePhoto == true}" th:src="@{/profile/photo}" alt=""/><span th:unless="${hasProfilePhoto == true}" th:text="${#strings.substring(navDisplayName != null ? navDisplayName : currentUsername,0,1)}"></span></span>
             <span class="user-text">
-                <span class="user-name" th:text="${currentUsername}"></span>
+                <span class="user-name" th:text="${navDisplayName != null ? navDisplayName : currentUsername}"></span>
                 <span class="user-role" th:text="${currentRole != null} ? ${currentRole} : 'User'"></span>
             </span>
             <i data-feather="chevron-down"></i>

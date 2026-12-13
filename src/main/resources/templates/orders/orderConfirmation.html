@@ -106,7 +106,7 @@
 
                     <div th:if="${order.receiptFileName}" class="text-center border rounded p-3 mb-3">
                         <div class="fw-bold mb-2">Uploaded Receipt</div>
-                        <img th:src="@{/images/{f}(f=${order.receiptFileName})}" alt="Uploaded receipt"
+                        <img th:src="@{/files/order/{id}/receipt(id=${order.orderId})}" alt="Uploaded receipt"
                              class="img-fluid" style="max-width:280px; max-height:150px; object-fit:contain;"/>
                     </div>
 

@@ -75,6 +75,20 @@
     </div>
 </div>
 
+<!--
+  The same block for a private file (batch S1), which has its own URL instead of /images/{name}:
+  the client edit and repair edit forms use it. The parts forms keep current-photo above.
+-->
+<div th:fragment="current-photo-at(imageUrl, removeUrl)" class="pf-current">
+    <img th:src="${imageUrl}" alt="Current photo"/>
+    <div class="pf-current-text">
+        <strong>Current photo</strong>
+        <button type="button" class="pf-remove remove-photo-btn" th:attr="data-remove-url=${removeUrl}">
+            <i data-feather="trash-2"></i>Remove photo
+        </button>
+    </div>
+</div>
+
 <!-- Footer actions. saveLabel is "Save part" on create and "Save changes" on edit. -->
 <div th:fragment="actions(cancelUrl, saveLabel)" class="pf-actions">
     <a class="pf-cancel" th:href="${cancelUrl}">Cancel</a>

@@ -3,7 +3,7 @@ package com.rnpc.inventory.controller;
 import com.rnpc.inventory.service.AdminDashboardService;
 import com.rnpc.inventory.service.NotificationService;
 import com.rnpc.inventory.service.UserService;
-import com.rnpc.inventory.entity.User;
+import com.rnpc.inventory.util.DisplayNames;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -33,8 +33,7 @@ public class AdminDashboardController {
         }
         LocalDateTime now = LocalDateTime.now();
         model.addAllAttributes(dashboard.load(now, days));
-        String name = users.findByUsername(authentication.getName()).map(User::getFullName)
-                .filter(n -> !n.isBlank()).orElse(authentication.getName());
+        String name = DisplayNames.of(users.findByUsername(authentication.getName()).orElse(null), authentication);
         model.addAttribute("currentUsername", name);
         model.addAttribute("currentRole", "Admin");
         model.addAttribute("navIsAdmin", true);

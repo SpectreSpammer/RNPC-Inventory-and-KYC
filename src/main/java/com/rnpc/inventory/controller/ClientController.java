@@ -129,7 +129,7 @@ public class ClientController {
         }
         model.addAttribute("walkIn", client.getUser() == null);
         model.addAttribute("account", accountLabel(client.getUser()));
-        // The same bare filename the edit form renders under /images/ - no route of its own.
+        // Only used to decide whether there is a photo; the page loads it from /files/client/{id}/photo.
         String photo = client.getImageFileName();
         model.addAttribute("photoFile", photo == null || photo.isBlank() ? null : photo);
         model.addAttribute("repairs", repairs.stream().map(AdminRepairView::from).collect(Collectors.toList()));

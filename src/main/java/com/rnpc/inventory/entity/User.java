@@ -128,15 +128,39 @@ public class User {
         return googleId != null ? googleId : String.valueOf(id);
     }
 
+    // The name shown for a person (batch S1), in one place: full name, then the Google first name
+    // when the caller has one (it is only known for the signed-in person - see util/DisplayNames),
+    // then the username.
+    @Transient
+    public String getDisplayName(String googleFirstName) {
+        if (fullName != null && !fullName.isBlank()) {
+            return fullName;
+        }
+        if (googleFirstName != null && !googleFirstName.isBlank()) {
+            return googleFirstName;
+        }
+        return username;
+    }
+
+    /** For someone else's account, where no Google first name is known. */
+    @Transient
+    public String getDisplayName() {
+        return getDisplayName(null);
+    }
+
     // A human-readable "signed by" label for admin-action attribution (Mark Paid, Mark Refunded,
     // etc.) - the admin's display name plus the last 5 digits of their employee id, e.g.
     // "Test Admin-12345", rather than the raw (and for a Google id, very long) id on its own.
     @Transient
     public String getEmployeeLabel() {
+        return getEmployeeLabel(null);
+    }
+
+    @Transient
+    public String getEmployeeLabel(String googleFirstName) {
         String id = getEmployeeId();
         String last5 = id.length() > 5 ? id.substring(id.length() - 5) : id;
-        String name = (fullName != null && !fullName.isBlank()) ? fullName : username;
-        return name + "-" + last5;
+        return getDisplayName(googleFirstName) + "-" + last5;
     }
 
     // Role enum

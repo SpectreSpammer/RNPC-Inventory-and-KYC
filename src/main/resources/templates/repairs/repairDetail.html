@@ -79,7 +79,7 @@
         <!--/* Only when the repair has a photo; with none, the whole block is left out. */-->
         <div class="ra-photo" th:if="${adminView.hasPhoto}">
             <p class="ra-label">Photo from the technician</p>
-            <img th:src="@{/images/{f}(f=${adminView.photoFile})}" alt="Photo of the device from the technician"/>
+            <img th:src="@{/files/repair/{id}/photo(id=${adminView.id})}" alt="Photo of the device from the technician"/>
         </div>
     </div>
 
@@ -147,7 +147,7 @@
         <!--/* Only when the repair has a photo; with none, the whole block is left out. */-->
         <div class="rd-photo" th:if="${view.hasPhoto}">
             <p class="rd-label">Photo from the technician</p>
-            <img th:src="@{/images/{f}(f=${view.photoFile})}" alt="Photo of the device from the technician"/>
+            <img th:src="@{/files/repair/{id}/photo(id=${view.id})}" alt="Photo of the device from the technician"/>
         </div>
     </div>
 

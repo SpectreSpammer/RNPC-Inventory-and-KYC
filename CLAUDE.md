@@ -541,7 +541,8 @@ after the parts rule and before the catch-all `permitAll`:
 
 ```
 /client, /client/**, /ticket/create,
-/ticket/{id:[0-9]+}, /ticket/{id:[0-9]+}/modal, /ticket/{id:[0-9]+}/pdf -> hasRole("ADMIN")
+/ticket/{id:[0-9]+}, /ticket/{id:[0-9]+}/modal, /ticket/{id:[0-9]+}/pdf,
+/appointment/calendar                                                    -> hasRole("ADMIN")
 ```
 
 Blocked requests behave exactly as for the parts routes below: anonymous -> `/login`, signed-in
@@ -557,6 +558,10 @@ notification dropdown's repair links go to `/repair/{id}/modal`, not `/ticket/..
 As with the parts controllers, `ClientController` and `TicketController` still have **no** `isAdmin`
 check of their own for these routes - the filter chain is the only thing protecting them. Add new
 admin-only client or ticket routes to `ADMIN_ONLY_CUSTOMER_PATHS`.
+
+`/appointment/calendar` is in the same list because it names every customer with their appointment
+time, and anyone could open it. Only that exact path: the rest of `/appointment` is used by customers
+and stays open. `AppointmentController.showCalendar` has no check of its own.
 
 Tested by `AdminOnlyCustomerRoutesSecurityTest`, which runs the real `SecurityConfig` in a minimal
 web context (stub controllers, mocked user services, no Spring Boot app and no database) for a list,
@@ -679,7 +684,8 @@ sharing a generic CRUD layer.
 
 ⚠️ **A new category also needs its path added to `ADMIN_ONLY_PARTS_PATHS` in `SecurityConfig`.**
 These controllers carry no admin check of their own, so a new one is world-writable until that
-entry exists - see the filter-chain exception under Sign-in and authorization.
+entry exists - see the filter-chain exception under Sign-in and authorization. It also needs a query
+in `PublicImages.PART_QUERIES`, or its photos will not load (see Who may load an uploaded file).
 
 DTOs carry the Bean Validation (`@NotEmpty`, `@Pattern` allow-lists for dropdowns, `@Min`, `@Size`)
 plus a `MultipartFile imageFile`. Controllers validate with `@Valid` + `BindingResult` (Laptop and
@@ -1033,7 +1039,7 @@ and `PhoneNumbersTest` from customers batch 2.
 **Archived tab** (customers batch C2): `/client` has Active (N) and Archived (N) tabs, plain links with `?view=archived` (any other value is Active); archived rows come from `ClientService.getArchivedClients()` (newest archived first), show "Removed" contact and address and only the View icon, and an archived client's details page links back to that tab. Tests: `ClientTabsControllerTest` and `ClientTabsRenderTest`.
 
 **Customer details** (customers batch C1): `GET /client/view/{id}` renders `clients/clientView.html`, a
-read-only page (contact details, the photo or ID from the same `/images/` URL as the edit form, the
+read-only page (contact details, the photo or ID from the admin-only `/files/client/{id}/photo`, the
 linked sign-in account or "Walk-in client", and the client's job orders as `AdminRepairView` rows
 without their remarks). It is **admin-only** through the existing `/client/**` rule in
 `ADMIN_ONLY_CUSTOMER_PATHS`, so `SecurityConfig` did not change, and an unknown id is a 404 (the edit
@@ -1543,7 +1549,8 @@ provides the `assets`, `scripts`, `sidebar(active, currentUsername, currentRole)
 
 The brand mark is the image at `static/img/rn-pc-logo.png` (it used to be the letters "RN"), and
 the shop name reads "RN PC", not "RNPC". The topbar avatar shows the uploaded profile photo when
-`${hasProfilePhoto}` is true and otherwise the first letter of the username; `GlobalNavAttributes`
+`${hasProfilePhoto}` is true and otherwise the first letter of the shown name (see The name shown
+for a person); `GlobalNavAttributes`
 sets that flag for every page - see Profile photos.
 
 Current nav layout, which is not symmetric between the two menus:
@@ -1618,14 +1625,62 @@ Approve/Deny Cancellation). Keep both in sync when changing shared behaviour.
 Product, repair, order and appointment images are written by the services directly (no storage
 abstraction) to `public/images/`, resolved **relative to the process working directory** - i.e. the
 project root, not `src/main/resources/static`. Filenames are timestamp-prefixed
-(`System.currentTimeMillis() + "_" + originalFilename`). `WebConfig.addResourceHandlers` maps
-`/images/**` to `file:public/images/`, which is what makes them load in the browser.
+(`System.currentTimeMillis() + "_" + originalFilename`).
 
 Two deliberate exceptions: support-ticket attachments live in the database (above), and profile
 photos, below.
 
 `spring.servlet.multipart.max-file-size=10MB`, `max-request-size=51MB` (five support attachments
 plus overhead).
+
+### Who may load an uploaded file
+
+**Nothing under `public/images/` is a static resource** (batch S1). `WebConfig` has no resource
+mapping for it, and `files/FileController` serves every file and decides who may have it.
+
+| Route | Who | What |
+|---|---|---|
+| `GET /images/{name}` | anyone | parts photos and the shop's own files only |
+| `GET /files/client/{id}/photo` | admin | client photo or ID |
+| `GET /files/repair/{id}/photo` | admin, or the owning customer | repair photo |
+| `GET /files/order/{id}/receipt` | admin, the owning customer, or the session that placed it | order receipt |
+| `GET /files/appointment/{id}/receipt` | the same, for the booking | appointment receipt |
+
+- **A refused file is a 404, never a 403**, the same as an unknown one.
+- **`/images/` is an allow-list** (`files/PublicImages`), because every kind of upload shares one
+  folder and the name does not say which kind it is: a name is public only if a parts record uses it
+  or it is in `SHOP_FILES` (`maribank.jpg`, the payment QR code), and no client, repair, order or
+  appointment uses it. A leftover file no record points at is refused. No file was moved or renamed.
+  ⚠️ **A new parts category must be added to `PublicImages.PART_QUERIES`** or its photos will not
+  load, and a new kind of private upload to `PRIVATE_QUERIES`; `PublicImagesTest` fails if an entity
+  with an `imageFileName` / `receiptFileName` field is in neither list.
+- **Templates** link a private file by record id (`/files/...`), never by file name. The client and
+  repair edit forms use `parts-form :: current-photo-at`; parts forms keep `current-photo`.
+- **Content type** comes from the file's bytes (`files/StoredFiles`). Receipts are not validated on
+  upload, so only pictures are shown inline; anything else is sent as a download. Private files carry
+  `Cache-Control: private, no-store`.
+- **Who owns what** is one class, `util/RecordAccess`, used by these routes and by the record pages:
+  **`GET /order/{id}` and `GET /appointment/{id}` are admin-or-owner too**, with a 404 for everyone
+  else. A guest has no account, so placing an order or booking remembers the id in the HTTP session
+  and that session can see the page and its receipt. A repair photo is refused to its owner while the
+  repair is still hidden from them (`RepairRecord.isVisible()`).
+- ⚠️ `public/images/` is **not** gitignored and some uploads are tracked in git.
+
+Tests (context-free): `FileControllerTest`, `FilesSecurityTest`, `PublicImagesTest` and
+`PlacedRecordAccessTest`.
+
+### The name shown for a person
+
+One order everywhere (batch S1): **full name, then the Google first name, then the username**. It
+lives in `User.getDisplayName(googleFirstName)`; `util/DisplayNames.of(user, authentication)` supplies
+the Google first name of the signed-in person. For someone else's account (the support inbox) use
+`user.getDisplayName()` - their Google first name is not stored. The topbar prints
+`navDisplayName` from `GlobalNavAttributes`, never the username. **`currentUsername` still holds the
+username on most pages, on purpose**: the order and appointment templates compare it to decide what a
+customer owns, so do not put a display name in it there. "Signed by" labels
+(`User.getEmployeeLabel(googleFirstName)`) follow the same order and are stored when the action
+happens. The Customer details "Sign-in account" row deliberately shows the email.
+Tests: `DisplayNamesTest`, `DisplayNameControllersTest` and `DisplayNameRenderTest`.
 
 ### Profile photos
 

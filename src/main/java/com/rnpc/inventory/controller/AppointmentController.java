@@ -7,6 +7,11 @@ import com.rnpc.inventory.entity.Appointment;
 import com.rnpc.inventory.entity.Client;
 import com.rnpc.inventory.entity.Notification;
 import com.rnpc.inventory.entity.User;
+import com.rnpc.inventory.util.DisplayNames;
+import com.rnpc.inventory.util.RecordAccess;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import com.rnpc.inventory.service.AppointmentService;
 import com.rnpc.inventory.service.ClientService;
 import com.rnpc.inventory.service.NotificationService;
@@ -84,7 +89,7 @@ public class AppointmentController {
 
     @PostMapping("/create")
     public String createAppointment(@Valid @ModelAttribute AppointmentDto appointmentDto, BindingResult result,
-                                     Authentication authentication, Model model) {
+                                     Authentication authentication, HttpServletRequest request, Model model) {
         if (result.hasErrors()) {
             addLayoutAttributes(authentication, model);
             return "appointments/appointmentCreate";
@@ -106,6 +111,8 @@ public class AppointmentController {
         }
 
         Appointment appointment = appointmentService.createAppointment(client, appointmentDto);
+        // This session may see the confirmation page and receipt, signed in or not.
+        RecordAccess.rememberPlacedAppointment(request.getSession(), appointment.getAppointmentId());
         repairRecordService.createFromAppointment(client, appointmentDto, appointment);
         notificationService.notifyAdmin(
                 client.getFullName() + " requested " + appointment.getServiceLabel() + " for "
@@ -114,9 +121,21 @@ public class AppointmentController {
         return "redirect:/appointment/" + appointment.getAppointmentId();
     }
 
+    // Admin, the owning customer, or the session that just booked it (batch S1). Anyone else gets a
+    // 404, the same answer as for an id that does not exist.
     @GetMapping("/{id}")
-    public String showAppointment(@PathVariable("id") Long id, Authentication authentication, Model model) {
-        model.addAttribute("appointment", appointmentService.getAppointmentById(id));
+    public String showAppointment(@PathVariable("id") Long id, Authentication authentication,
+                                  HttpServletRequest request, Model model) {
+        Appointment appointment;
+        try {
+            appointment = appointmentService.getAppointmentById(id);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        if (!RecordAccess.canViewAppointment(appointment, authentication, request.getSession(false))) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        model.addAttribute("appointment", appointment);
         model.addAttribute("currentUsername", isSignedIn(authentication) ? authentication.getName() : null);
         addLayoutAttributes(authentication, model);
         return "appointments/appointmentView";
@@ -179,7 +198,7 @@ public class AppointmentController {
     public String confirmAppointment(@PathVariable("id") Long id, Authentication authentication) {
         if (isAdmin(authentication)) {
             String verifiedByEmployeeId = userService.findByUsername(authentication.getName())
-                    .map(User::getEmployeeLabel)
+                    .map(u -> u.getEmployeeLabel(DisplayNames.googleFirstName(authentication)))
                     .orElse(null);
             appointmentService.confirmAppointment(id, verifiedByEmployeeId);
             Appointment appointment = appointmentService.getAppointmentById(id);
@@ -269,7 +288,7 @@ public class AppointmentController {
     public String markRefunded(@PathVariable("id") Long id, Authentication authentication) {
         if (isAdmin(authentication)) {
             String refundedByEmployeeId = userService.findByUsername(authentication.getName())
-                    .map(User::getEmployeeLabel)
+                    .map(u -> u.getEmployeeLabel(DisplayNames.googleFirstName(authentication)))
                     .orElse(null);
             appointmentService.markRefunded(id, refundedByEmployeeId);
             Appointment appointment = appointmentService.getAppointmentById(id);

@@ -286,7 +286,7 @@ class RepairFormsRenderTest {
 
         String html = editForm(r);
 
-        assertTrue(html.contains("/images/fixed.png"), html);
+        assertTrue(html.contains("/files/repair/5/photo"), html);
         assertTrue(Pattern.compile("class=\"pf-remove remove-photo-btn\"[^>]*data-remove-url=\"/repair/removePhoto/5\"")
                 .matcher(html).find(), html);
         assertFalse(readable(html).contains("No photo yet"), readable(html));

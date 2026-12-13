@@ -1,12 +1,12 @@
 package com.rnpc.inventory.controller;
 
 import com.rnpc.inventory.entity.User;
+import com.rnpc.inventory.util.DisplayNames;
 import com.rnpc.inventory.service.NotificationService;
 import com.rnpc.inventory.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -54,23 +54,9 @@ public class LoginController {
         if (authenticated) {
             body.put("username", authentication.getName());
 
-            // Priority: the name the account owner explicitly set via Edit Profile, then
-            // Google's own first name (friendlier than the email used as username), then the
-            // raw username as a last resort for local accounts with neither.
-            String displayName = authentication.getName();
-            if (authentication.getPrincipal() instanceof OAuth2User oAuth2User) {
-                String givenName = oAuth2User.getAttribute("given_name");
-                if (givenName != null && !givenName.isBlank()) {
-                    displayName = givenName;
-                }
-            }
-            String profileName = userService.findByUsername(authentication.getName())
-                    .map(User::getFullName)
-                    .orElse(null);
-            if (profileName != null && !profileName.isBlank()) {
-                displayName = profileName;
-            }
-            body.put("displayName", displayName);
+            // Full name, then the Google first name, then the username - see User.getDisplayName.
+            body.put("displayName", DisplayNames.of(
+                    userService.findByUsername(authentication.getName()).orElse(null), authentication));
 
             String role = authentication.getAuthorities().stream()
                     .findFirst()

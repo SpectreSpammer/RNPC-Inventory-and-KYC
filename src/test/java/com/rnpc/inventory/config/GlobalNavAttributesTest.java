@@ -86,4 +86,36 @@ class GlobalNavAttributesTest {
         assertFalse(attrs.navAuthenticated(null));
         assertFalse(attrs.navIsAdmin(null));
     }
+
+    // ---- navDisplayName: what the topbar prints (batch S1) ---------------------------------------
+
+    private static User named(String username, String fullName) {
+        User u = user(7L);
+        u.setUsername(username);
+        u.setFullName(fullName);
+        return u;
+    }
+
+    @Test
+    void theDisplayNameIsTheFullNameAndTheUsernameOnlyWhenThereIsNone() {
+        when(userService.findByUsername("nand@example.com"))
+                .thenReturn(Optional.of(named("nand@example.com", "Nand Test")))
+                .thenReturn(Optional.of(named("nand@example.com", " ")));
+
+        org.junit.jupiter.api.Assertions.assertEquals("Nand Test", attrs.navDisplayName(signedIn("nand@example.com")));
+        org.junit.jupiter.api.Assertions.assertEquals("nand@example.com",
+                attrs.navDisplayName(signedIn("nand@example.com")));
+    }
+
+    @Test
+    void anAnonymousVisitorHasNoDisplayName() {
+        org.junit.jupiter.api.Assertions.assertNull(attrs.navDisplayName(null));
+    }
+
+    @Test
+    void theAdviceIsLimitedToThePageControllersSoFileRequestsDoNoLookups() {
+        var advice = GlobalNavAttributes.class.getAnnotation(org.springframework.web.bind.annotation.ControllerAdvice.class);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new String[]{"com.rnpc.inventory.controller"},
+                advice.basePackages());
+    }
 }

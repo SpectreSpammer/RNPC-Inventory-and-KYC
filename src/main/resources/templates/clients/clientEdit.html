@@ -87,7 +87,7 @@
                         </div>
                         <span class="pf-error" th:if="${#fields.hasErrors('imageFile')}" th:errors="*{imageFile}"></span>
                         <th:block th:if="${currentImage}">
-                            <div th:replace="~{fragments/parts-form :: current-photo(currentImage=${currentImage}, removeUrl=@{/client/removePhoto/{id}(id=${clientId})})}"></div>
+                            <div th:replace="~{fragments/parts-form :: current-photo-at(imageUrl=@{/files/client/{id}/photo(id=${clientId})}, removeUrl=@{/client/removePhoto/{id}(id=${clientId})})}"></div>
                         </th:block>
                     </section>
 
