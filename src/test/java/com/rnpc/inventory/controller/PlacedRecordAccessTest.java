@@ -79,7 +79,7 @@ class PlacedRecordAccessTest {
         order.setStatus(Order.OrderStatus.AWAITING_PAYMENT);
         when(orderService.getOrderById(40L)).thenReturn(order);
         when(orderService.getOrderById(99L)).thenThrow(new IllegalArgumentException("Invalid order Id: 99"));
-        when(orderService.createOrder(any(), any(), any(), any(), any(), any())).thenReturn(order);
+        when(orderService.createOrder(any(), any(), any(), any(), any(), any(), any())).thenReturn(order);
 
         Appointment appointment = new Appointment();
         appointment.setAppointmentId(50L);

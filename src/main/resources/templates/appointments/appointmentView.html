@@ -90,9 +90,10 @@
                         <section class="appointment-detail-section">
                             <h3><i data-feather="user"></i>Customer Details</h3>
                             <dl>
-                                <div><dt>Name</dt><dd th:text="${appointment.client.fullName}"></dd></div>
-                                <div><dt>Contact Number</dt><dd th:text="${appointment.client.contactNumber}"></dd></div>
-                                <div th:if="${appointment.client.email != null and !#strings.isEmpty(appointment.client.email)}"><dt>Email Address</dt><dd th:text="${appointment.client.email}"></dd></div>
+                                <div><dt>Name</dt><dd th:text="${appointment.contact.name}"></dd></div>
+                                <div><dt>Contact Number</dt><dd th:text="${appointment.contact.number}"></dd></div>
+                                <div th:if="${appointment.contact.email != null and !#strings.isEmpty(appointment.contact.email)}"><dt>Email Address</dt><dd th:text="${appointment.contact.email}"></dd></div>
+                                <div th:if="${navIsAdmin and appointment.recordNameIfDifferent != null}"><dt>Customer record</dt><dd th:text="${appointment.recordNameIfDifferent}"></dd></div>
                             </dl>
                         </section>
                         <section class="appointment-detail-section">

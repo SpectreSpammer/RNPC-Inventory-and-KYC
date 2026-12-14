@@ -330,7 +330,8 @@ public class ClientService {
      * Removes a customer, keeping every sale. One transaction, in foreign-key order: non-sale
      * repairs, then orders (their items go with them), then appointments, then the client row is
      * either deleted (no sales) or archived (sales kept: archived_at set, contact details, address
-     * and photo cleared, name and sign-in link kept). Stored files are deleted only after the
+     * and photo cleared, along with the typed copies on kept orders and appointments; name and
+     * sign-in link kept). Stored files are deleted only after the
      * transaction commits, so a failed removal never loses a photo or receipt.
      *
      * @throws IllegalArgumentException for an unknown or already archived id
@@ -364,6 +365,12 @@ public class ClientService {
             client.setAddress(null);
             client.setImageFileName(null);
             repo.save(client);
+            // The kept sales carry their own copies of those details; clear them too, so these
+            // records fall back to the archived one, which has only the name.
+            plan.keepOrders.forEach(o -> o.setTypedContact(null));
+            orderRepo.saveAll(plan.keepOrders);
+            plan.keepAppointments.forEach(a -> a.setTypedContact(null));
+            appointmentRepo.saveAll(plan.keepAppointments);
         } else {
             repo.delete(client);
         }

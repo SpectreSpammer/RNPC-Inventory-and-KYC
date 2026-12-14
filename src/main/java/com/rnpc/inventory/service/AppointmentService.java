@@ -4,6 +4,7 @@ import com.rnpc.inventory.dto.AppointmentDto;
 import com.rnpc.inventory.dto.CalendarDay;
 import com.rnpc.inventory.entity.Appointment;
 import com.rnpc.inventory.entity.Client;
+import com.rnpc.inventory.entity.TypedContact;
 import com.rnpc.inventory.repository.AppointmentRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
@@ -47,6 +48,8 @@ public class AppointmentService {
     public Appointment createAppointment(Client client, AppointmentDto dto) {
         Appointment appointment = new Appointment();
         appointment.setClient(client);
+        appointment.setTypedContact(TypedContact.of(dto.getFullName(), dto.getContactNumber(),
+                dto.getEmail(), dto.getAddress()));
         appointment.setDeviceType(dto.getDeviceType());
         appointment.setServiceType(dto.getServiceType());
         appointment.setDeviceCategory(dto.getDeviceCategory());

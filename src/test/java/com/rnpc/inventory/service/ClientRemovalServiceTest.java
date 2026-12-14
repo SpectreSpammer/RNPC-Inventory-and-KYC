@@ -8,6 +8,7 @@ import com.rnpc.inventory.entity.Order;
 import com.rnpc.inventory.entity.Order.OrderStatus;
 import com.rnpc.inventory.entity.RepairRecord;
 import com.rnpc.inventory.entity.RepairRecord.RepairStatus;
+import com.rnpc.inventory.entity.TypedContact;
 import com.rnpc.inventory.entity.User;
 import com.rnpc.inventory.repository.AppointmentRepository;
 import com.rnpc.inventory.repository.ClientRepository;
@@ -188,6 +189,30 @@ class ClientRemovalServiceTest {
         assertEquals(List.of(pullOut), deleted(repairs));
         assertEquals(List.of(unpaid), deleted(orders));
         assertEquals(List.of(cancelled), deleted(appointments));
+    }
+
+    @Test
+    void keptSalesLoseTheirTypedCopiesSoTheArchiveRuleStillHolds() {
+        Order paid = order(OrderStatus.PAID);
+        paid.setClient(nami);
+        paid.setTypedContact(TypedContact.of("Nami", "09172345678", "nami@example.com", "2 Delivery Road"));
+        Appointment confirmed = appointment(Appointment.Status.CONFIRMED);
+        confirmed.setClient(nami);
+        confirmed.setTypedContact(TypedContact.of("Nami", "09172345678", "nami@example.com", "1 Grand Line"));
+        records(List.of(), List.of(paid), List.of(confirmed));
+
+        service.removeClient(12L);
+
+        assertNull(paid.getTypedContact());
+        assertNull(confirmed.getTypedContact());
+        verify(orders).saveAll(List.of(paid));
+        verify(appointments).saveAll(List.of(confirmed));
+        // what a page then shows is the archived record: the name and nothing else
+        assertEquals("nami san", paid.getContact().getName());
+        assertNull(paid.getContact().getNumber());
+        assertNull(paid.getContact().getEmail());
+        assertNull(paid.getContact().getAddress());
+        assertNull(confirmed.getContact().getNumber());
     }
 
     @Test

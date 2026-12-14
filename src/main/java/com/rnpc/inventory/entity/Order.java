@@ -21,6 +21,11 @@ public class Order {
     @JoinColumn(name = "client_id", nullable = false)
     private Client client;
 
+    // What was typed at checkout. Null on records made before this was kept, and cleared when the
+    // customer is removed - see TypedContact.
+    @Embedded
+    private TypedContact typedContact;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private PaymentMethod paymentMethod;
@@ -122,6 +127,31 @@ public class Order {
 
     public void setClient(Client client) {
         this.client = client;
+    }
+
+    public TypedContact getTypedContact() {
+        return typedContact;
+    }
+
+    public void setTypedContact(TypedContact typedContact) {
+        this.typedContact = typedContact;
+    }
+
+    // What pages and lists show for the person - the typed copy, else the customer record.
+    @Transient
+    public TypedContact getContact() {
+        return TypedContact.shown(typedContact, client);
+    }
+
+    // Admin screens only: the record it is filed under, when that carries a different name.
+    @Transient
+    public String getRecordNameIfDifferent() {
+        return TypedContact.otherRecordName(typedContact, client);
+    }
+
+    @Transient
+    public String getNoticeName() {
+        return TypedContact.noticeName(typedContact, client);
     }
 
     public PaymentMethod getPaymentMethod() {

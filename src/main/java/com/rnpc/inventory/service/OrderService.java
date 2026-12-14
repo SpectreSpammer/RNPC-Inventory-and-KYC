@@ -4,6 +4,7 @@ import com.rnpc.inventory.dto.BuildPartView;
 import com.rnpc.inventory.entity.Client;
 import com.rnpc.inventory.entity.Order;
 import com.rnpc.inventory.entity.OrderItem;
+import com.rnpc.inventory.entity.TypedContact;
 import com.rnpc.inventory.repository.OrderRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
@@ -105,12 +106,14 @@ public class OrderService {
         return resolved;
     }
 
-    public Order createOrder(Client client, Map<String, Integer> selections, Order.PaymentMethod paymentMethod,
+    public Order createOrder(Client client, TypedContact typedContact, Map<String, Integer> selections,
+                              Order.PaymentMethod paymentMethod,
                               Order.FulfilmentMethod fulfilmentMethod, String referenceNumber, MultipartFile receiptFile) {
         LinkedHashMap<String, BuildPartView> parts = resolveSelections(selections);
 
         Order order = new Order();
         order.setClient(client);
+        order.setTypedContact(typedContact);
         order.setPaymentMethod(paymentMethod);
         order.setFulfilmentMethod(fulfilmentMethod);
         order.setReferenceNumber(referenceNumber);

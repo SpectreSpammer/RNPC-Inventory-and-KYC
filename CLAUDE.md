@@ -131,6 +131,25 @@ ALTER TABLE rnpc_clients
     ADD COLUMN archived_at DATETIME(6) NULL;
 ```
 
+**Four columns added to each of the existing `rnpc_orders` and `rnpc_appointments`** (phone matching
+step 1; the embedded `TypedContact`, all nullable, null on every record made before it - **not yet
+applied to either database**). `ddl-auto=update` adds them at the next start; for a managed database
+they are safe to run before the new build, because the old build ignores them:
+
+```sql
+ALTER TABLE rnpc_orders
+    ADD COLUMN contact_name    VARCHAR(255) NULL,
+    ADD COLUMN contact_number  VARCHAR(255) NULL,
+    ADD COLUMN contact_email   VARCHAR(255) NULL,
+    ADD COLUMN contact_address TEXT NULL;
+
+ALTER TABLE rnpc_appointments
+    ADD COLUMN contact_name    VARCHAR(255) NULL,
+    ADD COLUMN contact_number  VARCHAR(255) NULL,
+    ADD COLUMN contact_email   VARCHAR(255) NULL,
+    ADD COLUMN contact_address TEXT NULL;
+```
+
 **Three new tables for support tickets.** `data` is `LONGBLOB` - set explicitly via
 `columnDefinition`, and also what Hibernate would infer for a `@Lob byte[]` on MySQL:
 
@@ -1069,7 +1088,9 @@ from the list's modal or the details page's, CSRF off as everywhere - and the wo
   `archived_at` set, contact number, email, address and photo cleared, the full name kept, and
   **`user_id` kept**. The sign-in account is never deleted or unlinked, so the customer still sees
   their kept orders, repairs, appointments and receipts on their own pages (those scope by
-  `client.user`). Saved builds and support tickets are never touched.
+  `client.user`). Saved builds and support tickets are never touched. The typed contact
+  copies on every kept order and appointment are cleared in the same transaction (see Typed contact
+  details).
 - **Files** (client photo, repair photos, order and appointment receipts, all under `public/images/`)
   are deleted only in a `TransactionSynchronization.afterCommit`, so a failed or rolled-back removal
   loses none.
@@ -1446,6 +1467,15 @@ have no test and are checked by hand.
   "10-digit 9... gains its 0" rule is skipped while deleting so the leading 0 can still be edited. It
   leaves a `readOnly` field alone, because the profile page shows a masked value in one; that page's
   `maskPhone` hides digits 5-9 by digit position, since the stored number now contains spaces.
+- **Typed contact details** - an order or appointment keeps the name, number, email and address the
+  person typed (`entity/TypedContact`, embedded in `Order` and `Appointment`). Pages, lists and
+  notifications read `getContact()`, **never `record.getClient()`'s details**: a booking is filed
+  under whichever client its number matches, so the record can belong to someone else. A typed copy
+  is used whole, blanks included, so a stored address never fills a gap; the client record is used
+  only where there is no copy (older records, and after a removal). Admin screens add
+  "Customer record: {name}" when the names differ (`getRecordNameIfDifferent()`) - never show that
+  line to anyone else. Repairs carry no copy. Booking names and emails are limited to 255
+  characters. Tests: `TypedContactTest`, `TypedContactRenderTest` and `BookingTypedContactTest`.
 - **Legacy tickets** - `TicketController` (`/ticket`) is a separate, older print-a-ticket feature,
   unrelated to the support tickets above. Its create and print pages are covered under Walk-in
   tickets.
@@ -1711,6 +1741,19 @@ already did `navAuthenticated`/`navIsAdmin`: look up the `User` by username, the
 `ProfileController` still sets its own copy in `profileModel(...)` (it already has the `User` loaded
 there), and that value wins - Spring keeps the last write to a `Model` key - but no other controller
 has to.
+
+## Open items (not yet fixed)
+
+Found and deliberately left for their own batches. Do not fix one as a side effect of other work.
+
+- **No CSRF protection.** Disabled app-wide and no form carries a token, so another site can submit
+  any of this app's forms with a signed-in person's session.
+- **Anyone can cancel an unpaid order by id.** `OrderController.cancelOrder` checks ownership only for
+  PAID orders, so `PUT /order/cancel/{id}` cancels any AWAITING_PAYMENT order, signed out included.
+  The guest who placed one needs this; `RecordAccess` could limit it to admin, owner or that session.
+- **A signed-in booking can claim a walk-in's record.** Checkout and appointment booking file by
+  phone number and `linkToUser` links an unlinked record to whoever is signed in, which shows that
+  account the record's whole history. Planned as step 3 of the phone matching work.
 
 ## Known dead code
 

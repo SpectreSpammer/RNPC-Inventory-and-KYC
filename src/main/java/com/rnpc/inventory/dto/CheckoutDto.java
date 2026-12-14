@@ -10,6 +10,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class CheckoutDto {
 
     @NotEmpty(message = "The full name is required!")
+    @Size(max = 255, message = "The full name cannot exceed 255 characters")
     private String fullName;
 
     @NotEmpty(message = "The contact number is required!")
@@ -18,6 +19,7 @@ public class CheckoutDto {
 
     @NotEmpty(message = "The email is required!")
     @Email(message = "Invalid email address")
+    @Size(max = 255, message = "The email cannot exceed 255 characters")
     private String email;
 
     // Required only for DELIVERY, optional for PICKUP - enforced in OrderController.placeOrder

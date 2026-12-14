@@ -115,7 +115,7 @@ public class AppointmentController {
         RecordAccess.rememberPlacedAppointment(request.getSession(), appointment.getAppointmentId());
         repairRecordService.createFromAppointment(client, appointmentDto, appointment);
         notificationService.notifyAdmin(
-                client.getFullName() + " requested " + appointment.getServiceLabel() + " for "
+                appointment.getNoticeName() + " requested " + appointment.getServiceLabel() + " for "
                         + appointmentDto.getPreferredDate() + " " + appointmentDto.getPreferredTime(),
                 Notification.EntityType.APPOINTMENT, appointment.getAppointmentId());
         return "redirect:/appointment/" + appointment.getAppointmentId();
@@ -171,7 +171,7 @@ public class AppointmentController {
         if (owns) {
             appointmentService.updateReceipt(id, receiptFile);
             notificationService.notifyAdmin(
-                    appointment.getClient().getFullName() + " uploaded a receipt for the appointment on "
+                    appointment.getNoticeName() + " uploaded a receipt for the appointment on "
                             + appointment.getPreferredDate() + " " + appointment.getPreferredTime() + ".",
                     Notification.EntityType.APPOINTMENT, appointment.getAppointmentId());
         }
@@ -276,7 +276,7 @@ public class AppointmentController {
                         Notification.EntityType.APPOINTMENT, appointment.getAppointmentId());
             } else {
                 notificationService.notifyAdmin(
-                        appointment.getClient().getFullName() + " requested to reschedule their appointment to "
+                        appointment.getNoticeName() + " requested to reschedule their appointment to "
                                 + preferredDate + " " + preferredTime + " - please re-confirm.",
                         Notification.EntityType.APPOINTMENT, appointment.getAppointmentId());
             }

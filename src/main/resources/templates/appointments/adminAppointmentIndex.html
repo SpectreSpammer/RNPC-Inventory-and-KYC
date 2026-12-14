@@ -49,7 +49,7 @@
         <tbody>
         <tr th:each="appointment : ${appointments}" th:attr="data-device=${appointment.deviceType}, data-date=${appointment.preferredDate + 'T' + appointment.preferredTime}">
             <td th:text="${appointment.appointmentId}"></td>
-            <td><strong th:text="${appointment.client.fullName}"></strong><div class="appointment-muted" th:text="${appointment.client.contactNumber}"></div></td>
+            <td><strong th:text="${appointment.contact.name}"></strong><div class="appointment-muted" th:text="${appointment.contact.number}"></div><div class="appointment-muted" th:if="${appointment.recordNameIfDifferent != null}" th:text="${'Customer record: ' + appointment.recordNameIfDifferent}"></div></td>
             <td th:text="${appointment.serviceLabel}"></td>
             <td th:text="${appointment.deviceLabel}"></td>
             <td><div th:text="${#temporals.format(appointment.preferredDate, 'MMM dd, yyyy')}"></div><span class="appointment-muted" th:text="${#temporals.format(appointment.preferredTime, 'hh:mm a')}"></span></td>
@@ -92,7 +92,7 @@
                     </div>
                     <div class="modal-body">
                         Mark the reservation payment for
-                        <strong th:text="${appointment.client.fullName}"></strong>'s appointment on
+                        <strong th:text="${appointment.contact.name}"></strong>'s appointment on
                         <strong th:text="${#temporals.format(appointment.preferredDate, 'MMM dd, yyyy')} + ' ' + ${#temporals.format(appointment.preferredTime, 'hh:mm a')}"></strong>
                         as <strong>REFUNDED</strong>? Only confirm this once the money has actually been sent back to the customer.
                     </div>

@@ -18,6 +18,7 @@ import java.time.LocalTime;
 public class AppointmentDto {
 
     @NotEmpty(message = "The full name is required!")
+    @Size(max = 255, message = "The full name cannot exceed 255 characters")
     private String fullName;
 
     @NotEmpty(message = "The contact number is required!")
@@ -26,6 +27,7 @@ public class AppointmentDto {
 
     @NotEmpty(message = "The email is required!")
     @Email(message = "Invalid email address")
+    @Size(max = 255, message = "The email cannot exceed 255 characters")
     private String email;
 
     @NotEmpty(message = "The address is required!")

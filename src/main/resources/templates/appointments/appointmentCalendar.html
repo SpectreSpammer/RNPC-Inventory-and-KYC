@@ -88,7 +88,8 @@
                             th:if="${iter.index < 3}"
                             th:classappend="'status-' + ${appt.status.name().toLowerCase()}"
                             th:attr="data-entity-type='APPOINTMENT', data-entity-id=${appt.appointmentId}"
-                            th:text="${#temporals.format(appt.preferredTime, 'hh:mm a') + ' ' + appt.client.fullName}">
+                            th:title="${appt.recordNameIfDifferent != null ? 'Customer record: ' + appt.recordNameIfDifferent : null}"
+                            th:text="${#temporals.format(appt.preferredTime, 'hh:mm a') + ' ' + appt.contact.name}">
                     </button>
 
                     <div class="appt-more" th:if="${#lists.size(day.appointments) > 3}"

@@ -140,7 +140,9 @@
                 <tr th:each="order : ${orders}" class="order-row"
                     th:attr="data-status=${order.buildStage != null ? order.buildStage.name() : order.status.name()}">
                     <td th:text="${order.orderNumber}"></td>
-                    <td th:text="${order.client.fullName}"></td>
+                    <td><span th:text="${order.contact.name}"></span>
+                        <div class="text-muted-sm" th:if="${order.recordNameIfDifferent != null}"
+                             th:text="${'Customer record: ' + order.recordNameIfDifferent}"></div></td>
                     <td>
                         <span th:if="${not #lists.isEmpty(order.items)}"
                               th:text="${order.items[0].brand} + ' ' + ${order.items[0].modelName}"></span>

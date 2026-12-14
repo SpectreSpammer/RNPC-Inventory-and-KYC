@@ -6,6 +6,7 @@ import com.rnpc.inventory.dto.ClientDto;
 import com.rnpc.inventory.entity.Client;
 import com.rnpc.inventory.entity.Notification;
 import com.rnpc.inventory.entity.Order;
+import com.rnpc.inventory.entity.TypedContact;
 import com.rnpc.inventory.entity.User;
 import com.rnpc.inventory.util.DisplayNames;
 import com.rnpc.inventory.util.RecordAccess;
@@ -267,10 +268,12 @@ public class OrderController {
 
         Order.PaymentMethod paymentMethod = Order.PaymentMethod.valueOf(checkoutDto.getPaymentMethod());
         Order.FulfilmentMethod fulfilmentMethod = Order.FulfilmentMethod.valueOf(checkoutDto.getFulfilmentMethod());
-        Order order = orderService.createOrder(client, selections, paymentMethod, fulfilmentMethod,
+        TypedContact typedContact = TypedContact.of(checkoutDto.getFullName(), checkoutDto.getContactNumber(),
+                checkoutDto.getEmail(), checkoutDto.getAddress());
+        Order order = orderService.createOrder(client, typedContact, selections, paymentMethod, fulfilmentMethod,
                 checkoutDto.getReferenceNumber(), checkoutDto.getReceiptFile());
         notificationService.notifyAdmin(
-                client.getFullName() + " placed order " + order.getOrderNumber() + " (Php " + order.getTotalAmount() + ")",
+                order.getNoticeName() + " placed order " + order.getOrderNumber() + " (Php " + order.getTotalAmount() + ")",
                 Notification.EntityType.ORDER, order.getOrderId());
         return order;
     }
@@ -370,7 +373,7 @@ public class OrderController {
         if (order.getStatus() == Order.OrderStatus.PAID && !admin && owns) {
             orderService.requestCancellation(id);
             notificationService.notifyAdmin(
-                    order.getClient().getFullName() + " requested cancellation of order " + order.getOrderNumber()
+                    order.getNoticeName() + " requested cancellation of order " + order.getOrderNumber()
                             + " (Php " + order.getTotalAmount() + ") - a refund approval is needed.",
                     Notification.EntityType.ORDER, order.getOrderId());
             notificationService.notifyCustomer(order.getClient().getUser(),
@@ -468,7 +471,7 @@ public class OrderController {
         if (owns) {
             orderService.updateReceipt(id, receiptFile);
             notificationService.notifyAdmin(
-                    order.getClient().getFullName() + " uploaded a receipt for order " + order.getOrderNumber() + ".",
+                    order.getNoticeName() + " uploaded a receipt for order " + order.getOrderNumber() + ".",
                     Notification.EntityType.ORDER, order.getOrderId());
         }
         return "redirect:/order";
