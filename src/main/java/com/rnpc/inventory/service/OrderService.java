@@ -171,16 +171,20 @@ public class OrderService {
         repo.save(order);
     }
 
-    // A refund only becomes relevant if the order had actually been verified PAID before this
-    // cancellation - cancelling one still AWAITING_PAYMENT never took real money, so nothing is
-    // owed back. There's no payment gateway to auto-refund through; this only tracks that a
-    // manual refund is owed (see markRefunded). This immediate path is only for an admin cancelling
-    // directly (the admin's own action already is the approval) or for an AWAITING_PAYMENT order
-    // (no money was ever taken, so there's nothing to approve) - a customer cancelling a PAID order
-    // themselves goes through requestCancellation/approveCancellation/denyCancellation instead.
+    // A refund is owed whenever the order had been verified PAID - including one whose cancellation
+    // request is still pending, which is a paid order waiting on an answer. One still
+    // AWAITING_PAYMENT was never marked paid, so nothing is recorded as owed. There's no payment
+    // gateway to auto-refund through; this only tracks that a manual refund is owed (see
+    // markRefunded). An already cancelled order is left exactly as it is. This immediate path is for
+    // an admin cancelling directly (their action already is the approval) or for an unpaid order - a
+    // customer cancelling a PAID order goes through requestCancellation/approveCancellation instead.
     public boolean cancelOrder(Long id) {
         Order order = getOrderById(id);
-        boolean refundOwed = order.getStatus() == Order.OrderStatus.PAID;
+        if (order.getStatus() == Order.OrderStatus.CANCELLED) {
+            return false;
+        }
+        boolean refundOwed = order.getStatus() == Order.OrderStatus.PAID
+                || order.getStatus() == Order.OrderStatus.CANCELLATION_REQUESTED;
         order.setStatus(Order.OrderStatus.CANCELLED);
         if (refundOwed) {
             order.setRefundStatus(Order.RefundStatus.PENDING);

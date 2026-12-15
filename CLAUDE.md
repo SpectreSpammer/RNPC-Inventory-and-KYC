@@ -1353,6 +1353,13 @@ have no test and are checked by hand.
   persisted. Xendit is **out of the flow**: a checkout submit is the customer's payment claim
   (bank + reference number + optional receipt image), and an admin verifies it manually and marks
   the order PAID. `XenditService` exists but nothing calls it.
+  **Cancelling** (`PUT /order/cancel/{id}`): admin, the owning customer or the session that placed it
+  (`RecordAccess.canViewOrder`), anyone else 404; within 7 days of placing. A refund is recorded as
+  owed (`RefundStatus.PENDING`) whenever a **paid** order is cancelled - by an admin, or by an admin
+  approving or cancelling one with a request pending. An order never marked PAID records none. The
+  owner's cancel on a paid order only files a request, and **while it is pending only an admin can
+  act** - a repeat cancel does nothing, so it never skips the approval. Cancelling a cancelled order
+  changes nothing and notifies nobody. Tests: `OrderCancelAccessTest`, `OrderServiceCancelTest`.
 - **Appointments** - `AppointmentController` (`/appointment`), with a customer view, an admin view
   and a calendar. `Appointment.ServiceType` (`DESKTOP_REPAIR`, `LAPTOP_REPAIR`, `CELLPHONE_REPAIR`,
   `PC_LAPTOP_CLEANING`, `GENERAL_CONSULTATION`) is the app's richest service taxonomy, and
@@ -1748,9 +1755,11 @@ Found and deliberately left for their own batches. Do not fix one as a side effe
 
 - **No CSRF protection.** Disabled app-wide and no form carries a token, so another site can submit
   any of this app's forms with a signed-in person's session.
-- **Anyone can cancel an unpaid order by id.** `OrderController.cancelOrder` checks ownership only for
-  PAID orders, so `PUT /order/cancel/{id}` cancels any AWAITING_PAYMENT order, signed out included.
-  The guest who placed one needs this; `RecordAccess` could limit it to admin, owner or that session.
+- **Repeating an admin cancel on an appointment recalculates its refund.** `applyCancellation` has no
+  already-cancelled check, so a REFUNDED booking can go back to owed (and NOT_REFUNDABLE can become
+  owed). The buttons hide once cancelled, so it takes an old tab or a direct request.
+- **Mark Paid doesn't check the order's status.** `OrderService.markAsPaid` will set any order PAID, so
+  an old tab can revive a cancelled order, or silently drop a pending cancellation request.
 - **A signed-in booking can claim a walk-in's record.** Checkout and appointment booking file by
   phone number and `linkToUser` links an unlinked record to whoever is signed in, which shows that
   account the record's whole history. Planned as step 3 of the phone matching work.

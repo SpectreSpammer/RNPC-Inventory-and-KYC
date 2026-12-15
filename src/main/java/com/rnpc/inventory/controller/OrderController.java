@@ -283,15 +283,7 @@ public class OrderController {
     @GetMapping("/{id}")
     public String showOrder(@PathVariable("id") Long id, Authentication authentication,
                             HttpServletRequest request, Model model) {
-        Order order;
-        try {
-            order = orderService.getOrderById(id);
-        } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
-        if (!RecordAccess.canViewOrder(order, authentication, request.getSession(false))) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
+        Order order = accessibleOrder(id, authentication, request);
         model.addAttribute("order", order);
         model.addAttribute("currentUsername", isSignedIn(authentication) ? authentication.getName() : null);
         return "orders/orderConfirmation";
@@ -351,24 +343,32 @@ public class OrderController {
         return "redirect:/order";
     }
 
-// Cancelling an order still AWAITING_PAYMENT is open to anyone (guest checkout never creates a
-    // User account to check ownership against - see placeOrderInternal) and takes effect right away,
-    // since no money was ever taken. Once an order is PAID, an admin cancelling it directly is itself
-    // the approval and still takes effect right away; but the order's own customer cancelling it
-    // themselves only files a request (see requestCancellation) that an admin must approve or deny
-    // before any refund is owed - real money was already taken, so a customer can't unilaterally
-    // finalize that. Either way, cancellation acts as the warranty-claim window, so it's only allowed
-    // within 7 days of the order being placed (see Order.isWithinCancellationWindow) - both for admin
-    // and for the customer.
+    // Only an admin, the owning customer or the session that placed the order may cancel it (the same
+    // rule as opening it - a guest has no account, so their session is what identifies them). For an
+    // order still AWAITING_PAYMENT it takes effect right away, since no money was ever taken. Once an
+    // order is PAID, an admin cancelling it directly is itself the approval and still takes effect
+    // right away; but the order's own customer cancelling it themselves only files a request (see
+    // requestCancellation) that an admin must approve or deny before any refund is owed - real money
+    // was already taken, so a customer can't unilaterally finalize that. Either way, cancellation acts
+    // as the warranty-claim window, so it's only allowed within 7 days of the order being placed (see
+    // Order.isWithinCancellationWindow) - both for admin and for the customer. Cancelling a cancelled
+    // order does nothing, and while a request is pending only an admin's cancel acts: the customer's
+    // repeat must not skip the approval.
     @PutMapping("/cancel/{id}")
-    public String cancelOrder(@PathVariable("id") Long id, Authentication authentication) {
-        Order order = orderService.getOrderById(id);
+    public String cancelOrder(@PathVariable("id") Long id, Authentication authentication,
+                              HttpServletRequest request) {
+        Order order = accessibleOrder(id, authentication, request);
         if (!order.isWithinCancellationWindow()) {
             return "redirect:/order";
         }
         boolean admin = isAdmin(authentication);
         boolean owns = isSignedIn(authentication) && order.getClient().getUser() != null
                 && order.getClient().getUser().getUsername().equals(authentication.getName());
+
+        if (order.getStatus() == Order.OrderStatus.CANCELLED
+                || (order.getStatus() == Order.OrderStatus.CANCELLATION_REQUESTED && !admin)) {
+            return "redirect:/order";
+        }
 
         if (order.getStatus() == Order.OrderStatus.PAID && !admin && owns) {
             orderService.requestCancellation(id);
@@ -475,6 +475,21 @@ public class OrderController {
                     Notification.EntityType.ORDER, order.getOrderId());
         }
         return "redirect:/order";
+    }
+
+    // Admin, the owning customer, or the session that placed it. Anyone else gets a 404, the same
+    // answer as for an id that does not exist.
+    private Order accessibleOrder(Long id, Authentication authentication, HttpServletRequest request) {
+        Order order;
+        try {
+            order = orderService.getOrderById(id);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        if (!RecordAccess.canViewOrder(order, authentication, request.getSession(false))) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return order;
     }
 
     private void loadCheckoutModel(Model model, Map<String, Integer> selections) {
