@@ -10,6 +10,7 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
@@ -71,11 +72,16 @@ public class AppointmentDto {
     @Size(max = 1000, message = "The history cannot exceed 1000 characters")
     private String history;
 
+    // The two formats below are what the form's date and time inputs can read. Without them Spring
+    // writes the slot back in a localised style ("1/15/27", "2:30 PM"), which those inputs show as
+    // empty, so the chosen slot was lost on any validation error.
     @NotNull(message = "The preferred date is required!")
     @FutureOrPresent(message = "The preferred date cannot be in the past")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate preferredDate;
 
     @NotNull(message = "The preferred time is required!")
+    @DateTimeFormat(pattern = "HH:mm", fallbackPatterns = "HH:mm:ss")
     private LocalTime preferredTime;
 
     @NotEmpty(message = "The issue description is required!")
