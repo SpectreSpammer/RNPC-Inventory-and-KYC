@@ -531,8 +531,8 @@ use `${navIsAdmin}`.
 ### The parts routes are the filter-chain exception
 
 The eleven parts controllers had no admin check of their own, which left every route on them open
-to anonymous users - not only the list pages but `POST /cpu/create`, `PUT /cpu/update/{id}` and
-`DELETE /cpu/delete/{id}`. They are now denied in the filter chain instead, via
+to anonymous users, `POST /cpu/create`, `PUT /cpu/update/{id}` and
+`DELETE /cpu/delete/{id}` included. They are now denied in the filter chain instead, via
 `ADMIN_ONLY_PARTS_PATHS` in `SecurityConfig`:
 
 ```
@@ -691,7 +691,8 @@ Controller (@Controller) → Service (business logic + file I/O) → Repository 
 controller over many part types (twelve and ten), with per-type forms and validation groups - see
 Laptop parts and Cellphone parts below. Everything else in this section describes the other eight.
 
-Each has the identical route set: `GET /` (list), `GET /create` + `POST /create`,
+Each has the identical route set: `GET /` (a redirect to `/computer?category=...`, the only list of
+these parts; the eight separate list pages were removed), `GET /create` + `POST /create`,
 `GET /edit/{id}` + `PUT /update/{id}`, `DELETE /delete/{id}`, and most also
 `DELETE /removePhoto/{id}`. PUT/DELETE from HTML forms work via
 `spring.mvc.hiddenmethod.filter.enabled=true` plus the `HiddenHttpMethodFilter` bean in `WebConfig`
@@ -750,7 +751,8 @@ What the page offers:
   current page) - 609 parts is 25 pages, and rendering them all wraps the footer.
 - **Empty state** with a Clear filters button resetting category, stock, search and facet.
 
-`?category=` is honoured on load, which is how the create and edit pages' Cancel buttons return to
+`?category=` is honoured on load, which is how the old list addresses and the create and edit pages'
+Cancel buttons return to
 a filtered view (`@{/computer(category='CPU Cooler')}`). Don't break it.
 
 #### The view modal
@@ -1609,22 +1611,19 @@ all five `appointments/`, both `orders/` index pages, `build/`, `repairs/repairI
 `repairs/customerRepairIndex.html`, `repairs/repairEdit.html`, `repairs/repairCreate.html`,
 `sales/salesReport.html`, `search/searchResults.html`,
 `profile/profileEdit.html`, all three
-`support/`, all three `clients/`, both `tickets/`, and **63 of the 71** `products/` templates
-(below). Still unconverted: the other 8 `products/` pages, `orders/orderCheckout.html` and
-`orderConfirmation.html`, `login/login.html`, and
+`support/`, all three `clients/`, both `tickets/`, and all 63 `products/` templates (below). Still
+unconverted: `orders/orderCheckout.html` and `orderConfirmation.html`, `login/login.html`, and
 `notifications/notificationIndex.html`.
 When converting a page, follow one that's already done rather than inventing a new structure.
 
-`products/` holds 71 templates: 27 at the top level, 24 in `products/laptop/` and 20 in
-`products/cellphone/`.
+`products/` holds 63 templates, all converted: 19 at the top level, 24 in `products/laptop/` and 20
+in `products/cellphone/`.
 
-- **Converted (63):** `allParts.html`; the 16 create and edit forms of the eight PC categories
+- `allParts.html`; the 16 create and edit forms of the eight PC categories
   (`cpuCreateParts.html` / `cpuEditParts.html` and so on, all on `fragments/parts-form.html`, CPU
   being the reference pair); `laptopParts.html` and the 24 per-type laptop forms in
   `products/laptop/`; `cellphoneParts.html` and the 20 per-type cellphone forms in
   `products/cellphone/`.
-- **Still old Bootstrap (8):** the eight PC list pages (`cpuParts.html` at `/cpu`, `gpuParts.html`
-  at `/gpu`, and so on), all on the old `fragments/nav.html` shell.
 
 Page-specific CSS goes in `static/css/<page>.css` (see `profile.css`, `sales-report.css`,
 `support.css`, `parts.css`); shared tokens live in `theme.css`. **No inline `style` attributes** -
@@ -1760,6 +1759,8 @@ has to.
 
 Found and deliberately left for their own batches. Do not fix one as a side effect of other work.
 
+- **`/computer` searches only brand and model**, while the removed list pages searched every column
+  (the socket on CPUs, the efficiency rating on PSUs). Worth adding to `/computer` later.
 - **No CSRF protection.** Disabled app-wide and no form carries a token, so another site can submit
   any of this app's forms with a signed-in person's session.
 - **Repeating an admin cancel on an appointment recalculates its refund.** `applyCancellation` has no

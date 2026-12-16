@@ -43,10 +43,10 @@ public class MotherboardPartsController {
                 notificationService.getForAdmin().stream().limit(15).collect(Collectors.toList()));
     }
 
+    // There is no list page here: /computer lists every category. Kept so an old bookmark still lands.
     @GetMapping({"", "/"})
-    public String showPartsList(Model model) {
-        model.addAttribute("parts", service.getAllParts());
-        return "products/motherboardParts";
+    public String redirectToAllParts() {
+        return "redirect:/computer?category=Motherboard";
     }
 
     @GetMapping("/create")
