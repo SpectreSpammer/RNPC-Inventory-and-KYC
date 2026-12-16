@@ -58,13 +58,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 /**
- * The eight separate PC parts list pages are gone. Their addresses redirect to /computer with the
- * category selected, /computer still lists all eight, and the create, edit and delete routes beside
- * them behave as before. Real controllers and templates over mocked services.
+ * The eight separate PC parts list pages are gone. Their addresses redirect to /computer's full list,
+ * /computer still lists all eight, and the create, edit and delete routes beside them behave as
+ * before. Real controllers and templates over mocked services.
  */
 class PcPartsListRemovalTest {
 
-    /** Old address -> the category /computer should open on. */
+    /** Old address -> that part type's category on /computer, where a delete returns to. */
     private static final Map<String, String> OLD_ADDRESSES = new LinkedHashMap<>();
 
     static {
@@ -120,13 +120,13 @@ class PcPartsListRemovalTest {
     }
 
     @Test
-    void everyOldListAddressRedirectsToItsCategory() throws Exception {
+    void everyOldListAddressRedirectsToTheFullList() throws Exception {
         for (Map.Entry<String, String> old : OLD_ADDRESSES.entrySet()) {
             for (String address : new String[]{"/" + old.getKey(), "/" + old.getKey() + "/"}) {
                 var response = mvc.perform(get(address)).andReturn().getResponse();
 
                 assertEquals(302, response.getStatus(), address);
-                assertEquals("/computer?category=" + old.getValue(), response.getRedirectedUrl(), address);
+                assertEquals("/computer", response.getRedirectedUrl(), address);
             }
         }
         // a redirect reads no parts
@@ -134,7 +134,7 @@ class PcPartsListRemovalTest {
     }
 
     @Test
-    void computerStillListsEveryPartTypeAndOffersEveryRedirectedCategory() throws Exception {
+    void computerStillListsEveryPartType() throws Exception {
         when(cpu.getAllAsBuildParts()).thenReturn(List.of(part("CPU", "Listed cpu")));
         when(gpu.getAllAsBuildParts()).thenReturn(List.of(part("GPU", "Listed gpu")));
         when(motherboard.getAllAsBuildParts()).thenReturn(List.of(part("MOTHERBOARD", "Listed motherboard")));

@@ -691,8 +691,8 @@ Controller (@Controller) → Service (business logic + file I/O) → Repository 
 controller over many part types (twelve and ten), with per-type forms and validation groups - see
 Laptop parts and Cellphone parts below. Everything else in this section describes the other eight.
 
-Each has the identical route set: `GET /` (a redirect to `/computer?category=...`, the only list of
-these parts; the eight separate list pages were removed), `GET /create` + `POST /create`,
+Each has the identical route set: `GET /` (a redirect to plain `/computer`, which opens on the full
+list; the eight separate list pages were removed), `GET /create` + `POST /create`,
 `GET /edit/{id}` + `PUT /update/{id}`, `DELETE /delete/{id}`, and most also
 `DELETE /removePhoto/{id}`. PUT/DELETE from HTML forms work via
 `spring.mvc.hiddenmethod.filter.enabled=true` plus the `HiddenHttpMethodFilter` bean in `WebConfig`
@@ -751,8 +751,7 @@ What the page offers:
   current page) - 609 parts is 25 pages, and rendering them all wraps the footer.
 - **Empty state** with a Clear filters button resetting category, stock, search and facet.
 
-`?category=` is honoured on load, which is how the old list addresses and the create and edit pages'
-Cancel buttons return to
+`?category=` is honoured on load, which is how the create and edit pages' Cancel buttons return to
 a filtered view (`@{/computer(category='CPU Cooler')}`). Don't break it.
 
 #### The view modal

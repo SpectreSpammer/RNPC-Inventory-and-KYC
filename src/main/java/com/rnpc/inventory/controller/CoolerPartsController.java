@@ -46,7 +46,7 @@ public class CoolerPartsController {
     // There is no list page here: /computer lists every category. Kept so an old bookmark still lands.
     @GetMapping({"", "/"})
     public String redirectToAllParts() {
-        return "redirect:/computer?category=CPU%20Cooler";
+        return "redirect:/computer";
     }
 
     @GetMapping("/create")

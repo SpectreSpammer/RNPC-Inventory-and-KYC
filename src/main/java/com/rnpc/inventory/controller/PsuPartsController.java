@@ -46,7 +46,7 @@ public class PsuPartsController {
     // There is no list page here: /computer lists every category. Kept so an old bookmark still lands.
     @GetMapping({"", "/"})
     public String redirectToAllParts() {
-        return "redirect:/computer?category=PSU";
+        return "redirect:/computer";
     }
 
     @GetMapping("/create")
