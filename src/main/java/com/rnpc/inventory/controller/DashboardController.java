@@ -1,5 +1,6 @@
 package com.rnpc.inventory.controller;
 
+import com.rnpc.inventory.dto.RepairView;
 import com.rnpc.inventory.dto.SavedBuildItemView;
 import com.rnpc.inventory.entity.Appointment;
 import com.rnpc.inventory.entity.Order;
@@ -142,6 +143,9 @@ public class DashboardController {
                 .limit(5)
                 .collect(Collectors.toList());
         model.addAttribute("myRepairs", myRepairs);
+        // The cost column's wording comes from RepairView, so it reads the same as the Repairs page.
+        model.addAttribute("myRepairViews", myRepairs.stream()
+                .collect(Collectors.toMap(RepairRecord::getRepairId, RepairView::from)));
 
         // Recent Orders: most recent 5 (getOrdersForUser already orders by orderId desc - see
         // OrderRepository.findByClient_User_UsernameOrderByOrderIdDesc).

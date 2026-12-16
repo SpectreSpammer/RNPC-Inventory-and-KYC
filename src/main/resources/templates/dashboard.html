@@ -89,6 +89,7 @@
         .spec-label{ color:var(--text-muted); font-weight:600; flex-shrink:0; }
         .spec-value{ color:var(--text); text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .spec-value.spec-empty{ color:var(--text-muted); font-style:italic; }
+        .repair-cost-muted{ color:var(--text-muted); font-style:italic; }
 
         .task-grid{ display:grid; grid-template-columns:1fr 1fr; gap:var(--space-3); }
         .task-tile{ display:flex; align-items:center; gap:var(--space-3); border-radius:var(--radius-sm); padding:var(--space-3); text-decoration:none; }
@@ -293,7 +294,13 @@
                         <tr th:each="repair : ${myRepairs}">
                             <td th:text="${repair.jobOrderNumber} + ' &mdash; ' + ${#strings.abbreviate(repair.issueDescription, 40)}"></td>
                             <td><span th:replace="~{fragments/status-badge :: badge(status=${repair.status})}"></span></td>
-                            <td th:insert="~{fragments/money :: amount(amount=${repair.cost})}"></td>
+                            <td th:with="shown=${myRepairViews[repair.repairId]}">
+                                <th:block th:if="${shown.costAssessed}">
+                                    <span th:replace="~{fragments/money :: amount(amount=${shown.cost})}"></span>
+                                    <small th:if="${!#strings.isEmpty(shown.costSuffix)}" class="repair-cost-muted" th:text="${shown.costSuffix}"></small>
+                                </th:block>
+                                <span th:unless="${shown.costAssessed}" class="repair-cost-muted" th:text="${shown.costPlaceholder}"></span>
+                            </td>
                             <td><a href="/repair" class="table-action search-result-link" data-entity-type="REPAIR" th:attr="data-entity-id=${repair.repairId}"><i data-feather="eye"></i>View</a></td>
                         </tr>
                         </tbody>
