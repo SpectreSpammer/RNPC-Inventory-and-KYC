@@ -9,6 +9,7 @@ import com.rnpc.inventory.repository.AppointmentRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import com.rnpc.inventory.util.ImageUploadValidator;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
@@ -46,6 +47,7 @@ public class AppointmentService {
     }
 
     public Appointment createAppointment(Client client, AppointmentDto dto) {
+        screenReceipt(dto.getReceiptFile());
         Appointment appointment = new Appointment();
         appointment.setClient(client);
         appointment.setTypedContact(TypedContact.of(dto.getFullName(), dto.getContactNumber(),
@@ -72,10 +74,20 @@ public class AppointmentService {
         if (receiptFile == null || receiptFile.isEmpty()) {
             return;
         }
+        screenReceipt(receiptFile);
         Appointment appointment = getAppointmentById(id);
         deleteImageFile(appointment.getReceiptFileName());
         appointment.setReceiptFileName(handleFileUpload(receiptFile));
         repo.save(appointment);
+    }
+
+    // A receipt is screened like a client or repair photo (ImageUploadValidator: 5 MB, PNG or JPEG by
+    // its bytes, 16 million pixels) before anything is saved, written or deleted. No receipt at all
+    // (null or empty) is not an error - it is optional. Throws InvalidPhotoException.
+    private void screenReceipt(MultipartFile file) {
+        if (file != null && !file.isEmpty()) {
+            ImageUploadValidator.validate(file);
+        }
     }
 
     private void deleteImageFile(String fileName) {

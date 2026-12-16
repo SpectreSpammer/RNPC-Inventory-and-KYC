@@ -9,6 +9,7 @@ import com.rnpc.inventory.repository.OrderRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import com.rnpc.inventory.util.ImageUploadValidator;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
@@ -109,6 +110,7 @@ public class OrderService {
     public Order createOrder(Client client, TypedContact typedContact, Map<String, Integer> selections,
                               Order.PaymentMethod paymentMethod,
                               Order.FulfilmentMethod fulfilmentMethod, String referenceNumber, MultipartFile receiptFile) {
+        screenReceipt(receiptFile);
         LinkedHashMap<String, BuildPartView> parts = resolveSelections(selections);
 
         Order order = new Order();
@@ -229,10 +231,20 @@ public class OrderService {
         if (receiptFile == null || receiptFile.isEmpty()) {
             return;
         }
+        screenReceipt(receiptFile);
         Order order = getOrderById(id);
         deleteImageFile(order.getReceiptFileName());
         order.setReceiptFileName(handleFileUpload(receiptFile));
         repo.save(order);
+    }
+
+    // A receipt is screened like a client or repair photo (ImageUploadValidator: 5 MB, PNG or JPEG by
+    // its bytes, 16 million pixels) before anything is saved, written or deleted. No receipt at all
+    // (null or empty) is not an error - it is optional. Throws InvalidPhotoException.
+    private void screenReceipt(MultipartFile file) {
+        if (file != null && !file.isEmpty()) {
+            ImageUploadValidator.validate(file);
+        }
     }
 
     private void deleteImageFile(String fileName) {

@@ -21,9 +21,9 @@ import java.nio.file.Paths;
  * Turns a stored file name into a response (batch S1). Reads the same public/images/ folder the
  * upload handlers write to; nothing is moved or renamed.
  *
- * The content type comes from the file's own first bytes. Receipts are not validated on upload, so
- * only pictures are ever shown inline: anything else is sent as a download, which stops an uploaded
- * HTML or SVG file running as a page of this site.
+ * The content type comes from the file's own first bytes. Receipts are screened on upload, but ones
+ * stored before that were not, so only pictures are ever shown inline: anything else is sent as a
+ * download, which stops an uploaded HTML or SVG file running as a page of this site.
  */
 @Component
 public class StoredFiles {

@@ -71,6 +71,8 @@
             </div>
         </div>
 
+        <div class="alert alert-danger" role="alert" th:if="${receiptError != null}" th:text="${receiptError}"></div>
+
         <section class="stat-grid">
             <div th:replace="~{fragments/stat-card :: stat(icon='clipboard', color='blue', label='Total Orders', value=${#lists.size(orders)}, footerIcon='package', footerText=${activeOrderCount + (activeOrderCount == 1 ? ' active order' : ' active orders')}, href=null)}"></div>
             <div th:replace="~{fragments/stat-card :: stat(icon='check-circle', color='green', label='Paid', value=${paidOrderCount}, footerIcon='clock', footerText=${'Awaiting payment: ' + awaitingPaymentCount}, href=null)}"></div>
@@ -195,6 +197,7 @@
                                 <label th:for="'receiptFile' + ${order.orderId}">Receipt image for order
                                     <strong th:text="${order.orderNumber}"></strong></label>
                                 <input type="file" name="receiptFile" th:id="'receiptFile' + ${order.orderId}" accept="image/*" required/>
+                                <div class="form-text">PNG or JPEG, up to 5 MB.</div>
                             </div>
                             <div class="modal-footer">
                                 <button type="button" class="table-action" data-bs-dismiss="modal">Cancel</button>

@@ -9,6 +9,7 @@ import com.rnpc.inventory.entity.Order;
 import com.rnpc.inventory.entity.TypedContact;
 import com.rnpc.inventory.entity.User;
 import com.rnpc.inventory.util.DisplayNames;
+import com.rnpc.inventory.util.ImageUploadValidator;
 import com.rnpc.inventory.util.RecordAccess;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -27,6 +28,7 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -233,6 +235,11 @@ public class OrderController {
                 && (checkoutDto.getAddress() == null || checkoutDto.getAddress().trim().isEmpty())) {
             result.rejectValue("address", "address.required.delivery", "The address is required for delivery orders!");
         }
+
+        // A receipt that is not a real PNG or JPEG within 5 MB is refused here, before the client is
+        // found or created, so a rejected upload leaves nothing behind - and the form comes back with
+        // every other entry and the reason under the receipt field.
+        rejectBadReceipt(checkoutDto.getReceiptFile(), result);
 
         if (result.hasErrors()) {
             loadCheckoutModel(model, selections);
@@ -464,17 +471,34 @@ public class OrderController {
     @PutMapping("/uploadReceipt/{id}")
     public String uploadReceipt(@PathVariable("id") Long id,
                                  @RequestParam("receiptFile") MultipartFile receiptFile,
-                                 Authentication authentication) {
+                                 Authentication authentication, RedirectAttributes redirectAttributes) {
         Order order = orderService.getOrderById(id);
         boolean owns = isSignedIn(authentication) && order.getClient().getUser() != null
                 && order.getClient().getUser().getUsername().equals(authentication.getName());
         if (owns) {
-            orderService.updateReceipt(id, receiptFile);
+            try {
+                orderService.updateReceipt(id, receiptFile);
+            } catch (ImageUploadValidator.InvalidPhotoException ex) {
+                // Screened before anything is saved or deleted, so the earlier receipt is untouched.
+                redirectAttributes.addFlashAttribute("receiptError", "Your receipt was not uploaded. " + ex.getMessage());
+                return "redirect:/order";
+            }
             notificationService.notifyAdmin(
                     order.getNoticeName() + " uploaded a receipt for order " + order.getOrderNumber() + ".",
                     Notification.EntityType.ORDER, order.getOrderId());
         }
         return "redirect:/order";
+    }
+
+    // Screens a checkout receipt and, if it is refused, attaches the reason to the receipt field.
+    private static void rejectBadReceipt(MultipartFile receiptFile, BindingResult result) {
+        if (receiptFile != null && !receiptFile.isEmpty()) {
+            try {
+                ImageUploadValidator.validate(receiptFile);
+            } catch (ImageUploadValidator.InvalidPhotoException ex) {
+                result.rejectValue("receiptFile", "invalid", ex.getMessage());
+            }
+        }
     }
 
     // Admin, the owning customer, or the session that placed it. Anyone else gets a 404, the same

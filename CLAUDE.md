@@ -1693,9 +1693,16 @@ mapping for it, and `files/FileController` serves every file and decides who may
   with an `imageFileName` / `receiptFileName` field is in neither list.
 - **Templates** link a private file by record id (`/files/...`), never by file name. The client and
   repair edit forms use `parts-form :: current-photo-at`; parts forms keep `current-photo`.
-- **Content type** comes from the file's bytes (`files/StoredFiles`). Receipts are not validated on
-  upload, so only pictures are shown inline; anything else is sent as a download. Private files carry
-  `Cache-Control: private, no-store`.
+- **Content type** comes from the file's bytes (`files/StoredFiles`). Only pictures are shown inline;
+  anything else is sent as a download (a receipt stored before receipts were screened may not be a
+  picture). Private files carry `Cache-Control: private, no-store`.
+- **Receipts are screened on upload** by the shared `util/ImageUploadValidator`, like client and repair
+  photos (5 MB, PNG or JPEG by the bytes, 16 million pixels), on checkout, booking and the later
+  "Upload Receipt". On the checkout and booking forms a refused one is an error on the receipt field
+  with every other entry kept, checked before the client is found or created; on the later upload it
+  is a `receiptError` banner on the list it returns to. Nothing is written and an earlier receipt is
+  kept; receipts already stored are not re-checked, and a file over the 10 MB multipart cap is the
+  container's 413. Tests: `ReceiptUploadValidationTest`, `ReceiptScreeningServiceTest`.
 - **Who owns what** is one class, `util/RecordAccess`, used by these routes and by the record pages:
   **`GET /order/{id}` and `GET /appointment/{id}` are admin-or-owner too**, with a 404 for everyone
   else. A guest has no account, so placing an order or booking remembers the id in the HTTP session

@@ -24,6 +24,7 @@
     <div th:replace="~{fragments/page-header :: header(title='My Appointment', subtitle='View and manage your repair appointments.', actions=null)}"></div>
     <a class="btn-accent-sm" href="/appointment/create"><i data-feather="plus"></i>Schedule an Appointment</a>
 </div>
+<div class="alert alert-danger" role="alert" th:if="${receiptError != null}" th:text="${receiptError}"></div>
 <section class="appointment-stats" aria-label="Appointment totals">
     <div th:replace="~{fragments/stat-card :: stat(icon='calendar', color='blue', label='Total Appointments', value=${#lists.size(appointments)}, footerIcon='calendar', footerText='Your appointments', href=null)}"></div>
     <div th:replace="~{fragments/stat-card :: stat(icon='check-circle', color='green', label='Confirmed', value=${confirmedCount}, footerIcon='check-circle', footerText='Accepted by the shop', href=null)}"></div>

@@ -133,6 +133,7 @@
                 <div class="mb-3">
                     <label for="receiptFile" class="form-label">Upload the Receipt <span class="text-muted">(optional)</span></label>
                     <input type="file" th:field="*{receiptFile}" class="form-control" id="receiptFile" accept="image/*">
+                    <div class="form-text">PNG or JPEG, up to 5 MB.</div>
                     <div class="text-danger" th:if="${#fields.hasErrors('receiptFile')}" th:errors="*{receiptFile}"></div>
                 </div>
 

@@ -8,6 +8,7 @@ import com.rnpc.inventory.entity.Client;
 import com.rnpc.inventory.entity.Notification;
 import com.rnpc.inventory.entity.User;
 import com.rnpc.inventory.util.DisplayNames;
+import com.rnpc.inventory.util.ImageUploadValidator;
 import com.rnpc.inventory.util.RecordAccess;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -27,6 +28,7 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -90,6 +92,11 @@ public class AppointmentController {
     @PostMapping("/create")
     public String createAppointment(@Valid @ModelAttribute AppointmentDto appointmentDto, BindingResult result,
                                      Authentication authentication, HttpServletRequest request, Model model) {
+        // A receipt that is not a real PNG or JPEG within 5 MB is refused here, before the client is
+        // found or created, so a rejected upload leaves nothing behind - and the form comes back with
+        // every other entry and the reason under the receipt field.
+        rejectBadReceipt(appointmentDto.getReceiptFile(), result);
+
         if (result.hasErrors()) {
             addLayoutAttributes(authentication, model);
             return "appointments/appointmentCreate";
@@ -164,18 +171,35 @@ public class AppointmentController {
     @PutMapping("/uploadReceipt/{id}")
     public String uploadReceipt(@PathVariable("id") Long id,
                                  @RequestParam("receiptFile") MultipartFile receiptFile,
-                                 Authentication authentication) {
+                                 Authentication authentication, RedirectAttributes redirectAttributes) {
         Appointment appointment = appointmentService.getAppointmentById(id);
         boolean owns = isSignedIn(authentication) && appointment.getClient().getUser() != null
                 && appointment.getClient().getUser().getUsername().equals(authentication.getName());
         if (owns) {
-            appointmentService.updateReceipt(id, receiptFile);
+            try {
+                appointmentService.updateReceipt(id, receiptFile);
+            } catch (ImageUploadValidator.InvalidPhotoException ex) {
+                // Screened before anything is saved or deleted, so the earlier receipt is untouched.
+                redirectAttributes.addFlashAttribute("receiptError", "Your receipt was not uploaded. " + ex.getMessage());
+                return "redirect:/appointment";
+            }
             notificationService.notifyAdmin(
                     appointment.getNoticeName() + " uploaded a receipt for the appointment on "
                             + appointment.getPreferredDate() + " " + appointment.getPreferredTime() + ".",
                     Notification.EntityType.APPOINTMENT, appointment.getAppointmentId());
         }
         return "redirect:/appointment";
+    }
+
+    // Screens a booking receipt and, if it is refused, attaches the reason to the receipt field.
+    private static void rejectBadReceipt(MultipartFile receiptFile, BindingResult result) {
+        if (receiptFile != null && !receiptFile.isEmpty()) {
+            try {
+                ImageUploadValidator.validate(receiptFile);
+            } catch (ImageUploadValidator.InvalidPhotoException ex) {
+                result.rejectValue("receiptFile", "invalid", ex.getMessage());
+            }
+        }
     }
 
     // Admin nudge for a customer who hasn't uploaded a receipt yet - just fires a notification,

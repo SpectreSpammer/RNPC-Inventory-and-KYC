@@ -214,6 +214,7 @@
                                         <label for="receiptFile" class="form-label">Receipt image for order
                                             <strong th:text="${order.orderNumber}"></strong></label>
                                         <input type="file" name="receiptFile" id="receiptFile" class="form-control" accept="image/*" required>
+                                        <div class="form-text">PNG or JPEG, up to 5 MB.</div>
                                     </div>
                                     <div class="modal-footer">
                                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
