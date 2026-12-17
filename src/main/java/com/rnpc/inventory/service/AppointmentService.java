@@ -9,6 +9,7 @@ import com.rnpc.inventory.repository.AppointmentRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.rnpc.inventory.util.ImageUploadValidator;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -32,10 +33,12 @@ import java.util.stream.Collectors;
 public class AppointmentService {
 
     private final AppointmentRepository repo;
+    private final RepairRecordService repairs;
 
     @Autowired
-    public AppointmentService(AppointmentRepository repo) {
+    public AppointmentService(AppointmentRepository repo, RepairRecordService repairs) {
         this.repo = repo;
+        this.repairs = repairs;
     }
 
     public List<Appointment> getAllAppointments() {
@@ -146,6 +149,7 @@ public class AppointmentService {
 
     // Returns false, changing nothing, for an EXPIRED appointment (its fee is already kept, and the
     // refund must not be recalculated). The caller must not announce a cancellation then.
+    @Transactional
     public boolean cancelAppointment(Long id) {
         Appointment appointment = getAppointmentById(id);
         if (appointment.getStatus() == Appointment.Status.EXPIRED) {
@@ -164,6 +168,7 @@ public class AppointmentService {
     // and only outside the 12-hour cutoff (see Appointment.isCancellableByCustomer) - anything
     // else is silently ignored rather than erroring, matching how the rest of this app handles
     // an ineligible action (the button simply isn't shown for it in the template either).
+    @Transactional
     public void cancelAppointmentAsCustomer(Long id, String username) {
         Appointment appointment = getAppointmentById(id);
         boolean owns = appointment.getClient().getUser() != null
@@ -179,6 +184,8 @@ public class AppointmentService {
     // appointment is never refundable regardless of how far out it still is. A PENDING appointment
     // (never confirmed) still follows the 5-hour timer: more than 5 hours out -> PENDING (owed a
     // manual refund - see markRefunded); 5 hours or less -> NOT_REFUNDABLE.
+    // The repair the booking created is closed with it (only if still PENDING - see
+    // RepairRecordService.closeForAppointment), in the same transaction as the cancellation.
     private void applyCancellation(Appointment appointment) {
         boolean hadPayment = appointment.getPaymentMethod() != null;
         boolean refundEligible = appointment.getStatus() != Appointment.Status.CONFIRMED
@@ -189,6 +196,7 @@ public class AppointmentService {
                     ? Appointment.RefundStatus.PENDING
                     : Appointment.RefundStatus.NOT_REFUNDABLE);
         }
+        repairs.closeForAppointment(appointment);
     }
 
     // How a reschedule ended: DONE, or the one reason it was refused, in words the person can act on. The

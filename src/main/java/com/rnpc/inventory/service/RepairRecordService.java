@@ -36,18 +36,20 @@ public class RepairRecordService {
         this.clientRepo = clientRepo;
     }
 
-    // Excludes an appointment-sourced record until an admin confirms that appointment - see
-    // RepairRecord.isVisible - for admin views as well as the customer's own, per the request
-    // that a ticket only shows up in Repair History "once the ticket is confirmed or accepted."
+    // The admin's view of every repair: an appointment-sourced record is left out until an admin
+    // confirms that appointment, except that the record of a booking that expired or was cancelled is
+    // kept - see RepairRecord.isVisibleToAdmin. Also feeds the sales report and the admin dashboard.
     public List<RepairRecord> getAllRepairRecords() {
         return repo.findAll(Sort.by(Sort.Direction.DESC, "repairDate")).stream()
-                .filter(RepairRecord::isVisible)
+                .filter(RepairRecord::isVisibleToAdmin)
                 .collect(Collectors.toList());
     }
 
+    // One client's repairs as the admin sees them (the repair list filtered by client, the ticket list and
+    // the customer details page) - the same admin rule as getAllRepairRecords.
     public List<RepairRecord> getRepairRecordsByClient(Long clientId) {
         return repo.findByClient_ClientIdOrderByRepairDateDesc(clientId).stream()
-                .filter(RepairRecord::isVisible)
+                .filter(RepairRecord::isVisibleToAdmin)
                 .collect(Collectors.toList());
     }
 
@@ -133,12 +135,29 @@ public class RepairRecordService {
     }
 
     // A customer's own Repair History: everything tied to a Client their account is linked to,
-    // minus any appointment-sourced record whose appointment isn't CONFIRMED yet (see
-    // RepairRecord.isVisible).
+    // minus any appointment-sourced record whose appointment isn't CONFIRMED - never one closed because
+    // its booking expired or was cancelled (see RepairRecord.isVisibleToCustomer).
     public List<RepairRecord> getRepairRecordsForUser(String username) {
         return repo.findByClient_User_UsernameOrderByRepairDateDesc(username).stream()
-                .filter(RepairRecord::isVisible)
+                .filter(RepairRecord::isVisibleToCustomer)
                 .collect(Collectors.toList());
+    }
+
+    // Closes the repair a booking created, because the booking ended without the visit happening (it
+    // expired, or it was cancelled). Only a repair that is still PENDING is closed - one already in progress,
+    // completed or released is never touched, so work in hand is not cancelled by a booking change. The
+    // record is kept, not deleted: it is the audit trail, and its job order number is never reused. Returns
+    // how many repairs were closed.
+    public int closeForAppointment(Appointment appointment) {
+        int closed = 0;
+        for (RepairRecord repair : repo.findByAppointment_AppointmentId(appointment.getAppointmentId())) {
+            if (repair.getStatus() == RepairRecord.RepairStatus.PENDING) {
+                repair.setStatus(RepairRecord.RepairStatus.CANCELLED);
+                repo.save(repair);
+                closed++;
+            }
+        }
+        return closed;
     }
 
     public RepairRecord updateRepairRecord(Long id, RepairRecordDto repairRecordDto) {

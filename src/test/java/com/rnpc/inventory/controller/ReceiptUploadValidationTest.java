@@ -135,7 +135,7 @@ class ReceiptUploadValidationTest {
                 mock(PsuPartsService.class), mock(CasePartsService.class), mock(CoolerPartsService.class));
         real = MockMvcBuilders.standaloneSetup(
                         new OrderController(realOrders, clientService, users, notifications),
-                        new AppointmentController(clientService, new AppointmentService(appointmentRepo), repairs,
+                        new AppointmentController(clientService, new AppointmentService(appointmentRepo, repairs), repairs,
                                 users, notifications))
                 .setValidator(validator)
                 .setViewResolvers(new InternalResourceViewResolver("/views/", ".html")).build();

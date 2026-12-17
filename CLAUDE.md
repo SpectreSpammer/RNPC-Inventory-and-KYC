@@ -1046,7 +1046,7 @@ per client.
   matches on digits alone - `09991234567` finds a client stored as `0999 123 4567`, and a `+63`
   spelling matches too.
 - **Job order chips**, capped at `ClientView.MAX_CHIPS` (2): only the repairs `RepairRecord
-  .isVisible()` allows into Repair History become chips - the same rule the repair list itself uses -
+  .isVisibleToAdmin()` allows into Repair History become chips - the same rule the repair list itself uses -
   so a chip never names a job order the admin cannot open from it. Beyond the cap, `moreLabel` is
   `"+N more"` and `allJobOrders` (the tooltip, and part of search) lists every visible job order.
 - **`repairCount` vs `jobOrderCount`** are deliberately different numbers. `jobOrderCount` is the
@@ -1237,7 +1237,7 @@ fragment; `/ticket/view` redirects a customer here.
 - **`repairs/repairDetail.html :: customerRepairCard`** is returned by `showRepairModal` for a
   non-admin. Body and a Close button only: the "Repair details" header and X belong to the host
   modal (the list's own, or `layout-app`'s shared `notifDetailModal`, which titles it "Details"),
-  so the fragment links its own CSS and `badge-styles`. The ownership and `isVisible()` check is
+  so the fragment links its own CSS and `badge-styles`. The ownership and `isVisibleToCustomer()` check is
   unchanged - another customer's repair still redirects to `/repair`.
 - **`dto/RepairView`** decides every string in Java, like `ClientView` / `LaptopPartView`:
   status label (Pending / In Progress / Completed / Released / Cancelled, never the raw enum), the
@@ -1398,10 +1398,20 @@ have no test and are checked by hand.
   (admin and customer alike; same-day past times are refused too), the date inputs carry `min` = today
   and open blank when the stored slot has passed, and `rescheduleAsAdmin` / `rescheduleAsCustomer`
   return an `AppointmentService.RescheduleResult` instead of a boolean.
+  `AppointmentExpiryService.expireMissedAppointments()` (appointments step 4) expires every PENDING
+  booking whose slot has passed - EXPIRED, refund NOT_REFUNDABLE where a payment exists, the customer
+  sent `Appointment.getMissedMessage()`, and the repair it created closed - in one transaction.
+  **Nothing calls it yet** (the scheduler is step 6). Cancelling a booking, by an admin or the
+  customer, now closes its repair too (`RepairRecordService.closeForAppointment`), but only while that
+  repair is still PENDING, so work in progress is never cancelled. `RepairRecord.isVisible()` is split
+  in two: `isVisibleToCustomer()` (no appointment, or the appointment is CONFIRMED) and
+  `isVisibleToAdmin()` (that, plus the repair of an EXPIRED or CANCELLED booking once it is no longer
+  PENDING; an old never-closed PENDING repair behind a cancelled booking stays hidden). Use the admin
+  rule for admin lists, totals and chips, and the customer rule for anything a customer can open.
 - **Repairs** - `RepairRecordController` (`/repair`). `RepairRecord.deviceType` is an allow-list of
   `Cellphone|Laptop|Desktop`; `cost` is the revenue. A repair created from an appointment is hidden
-  from Repair History until that appointment is CONFIRMED - see `RepairRecord.isVisible()`, which
-  `RepairRecordService.getAllRepairRecords` filters on. Write routes are admin-only in the filter
+  from Repair History until that appointment is CONFIRMED - see `RepairRecord.isVisibleToCustomer()`
+  (and `isVisibleToAdmin()`, under Appointments), which `RepairRecordService` filters on. Write routes are admin-only in the filter
   chain (see the third exception under Sign-in and authorization). A customer sees
   their own pair of pages, built from `RepairView` - see Customer repair pages - and an admin sees
   the list and details built from `AdminRepairView` - see Admin repair pages.
@@ -1737,7 +1747,7 @@ mapping for it, and `files/FileController` serves every file and decides who may
   **`GET /order/{id}` and `GET /appointment/{id}` are admin-or-owner too**, with a 404 for everyone
   else. A guest has no account, so placing an order or booking remembers the id in the HTTP session
   and that session can see the page and its receipt. A repair photo is refused to its owner while the
-  repair is still hidden from them (`RepairRecord.isVisible()`).
+  repair is still hidden from them (`RepairRecord.isVisibleToCustomer()`).
 - ⚠️ `public/images/` is **not** gitignored and some uploads are tracked in git.
 
 Tests (context-free): `FileControllerTest`, `FilesSecurityTest`, `PublicImagesTest` and

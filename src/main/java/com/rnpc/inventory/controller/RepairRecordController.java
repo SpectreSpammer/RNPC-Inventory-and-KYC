@@ -162,7 +162,7 @@ public class RepairRecordController {
         RepairRecord repair = service.getRepairRecordById(id);
         boolean owns = isSignedIn(authentication) && repair.getClient().getUser() != null
                 && repair.getClient().getUser().getUsername().equals(authentication.getName())
-                && repair.isVisible();
+                && repair.isVisibleToCustomer();
         if (!isAdmin(authentication) && !owns) {
             return "redirect:/repair";
         }

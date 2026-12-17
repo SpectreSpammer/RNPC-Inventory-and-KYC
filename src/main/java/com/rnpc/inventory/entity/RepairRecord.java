@@ -18,8 +18,9 @@ public class RepairRecord {
 
     // Set only when this record was auto-created from a customer's scheduled appointment (see
     // RepairRecordService.createFromAppointment) - null for records an admin entered directly
-    // (e.g. a walk-in ticket). Drives isVisible() below: nobody (admin included) sees it in
-    // Repair History until an admin has actually confirmed the appointment.
+    // (e.g. a walk-in ticket). Drives isVisibleToCustomer() / isVisibleToAdmin() below: nobody sees it
+    // in Repair History until an admin has actually confirmed the appointment, except that the admin
+    // also keeps the record of a booking that expired or was cancelled.
     @ManyToOne
     @JoinColumn(name = "appointment_id")
     private Appointment appointment;
@@ -270,12 +271,29 @@ public class RepairRecord {
         return out.toString();
     }
 
-    // An appointment-sourced record stays hidden from Repair History - for the admin too, not
-    // just the customer - until an admin actually confirms the appointment it came from; a
-    // walk-in record entered directly by an admin (appointment == null) is visible right away.
-    // Not a persisted column (see the @Transient note on Appointment.isCancellableByCustomer).
+    // What the customer sees in Repair History. An appointment-sourced record stays hidden until an
+    // admin actually confirms the appointment it came from; a walk-in record entered directly by an
+    // admin (appointment == null) is visible right away. A record closed because its booking expired
+    // or was cancelled is never shown to the customer. Not a persisted column (see the @Transient
+    // note on Appointment.isCancellableByCustomer).
     @Transient
-    public boolean isVisible() {
+    public boolean isVisibleToCustomer() {
         return appointment == null || appointment.getStatus() == Appointment.Status.CONFIRMED;
+    }
+
+    // What the admin sees: everything the customer sees, plus the record of a booking that expired or
+    // was cancelled - kept for audit, so job order numbers are never reused. Only once it is no longer
+    // PENDING, i.e. closed by the shop's own expiry or cancellation (or worked on since): a PENDING
+    // record behind an already-cancelled booking is an old stranded one that was never closed, and stays
+    // hidden as it always was, so it cannot inflate the open-ticket count. A record behind a booking that
+    // is still PENDING stays hidden from the admin too, until the booking is confirmed.
+    @Transient
+    public boolean isVisibleToAdmin() {
+        if (isVisibleToCustomer()) {
+            return true;
+        }
+        Appointment.Status booking = appointment.getStatus();
+        return (booking == Appointment.Status.EXPIRED || booking == Appointment.Status.CANCELLED)
+                && status != RepairStatus.PENDING;
     }
 }

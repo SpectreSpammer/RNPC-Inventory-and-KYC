@@ -17,7 +17,7 @@ import com.rnpc.inventory.util.PhoneNumbers;
  * The page serializes a list of these into ALL_CLIENTS (th:inline), so every property is a plain
  * String/number or a list of Strings - no Date, no entity.
  *
- * Job orders are the client's repairs that Repair History shows (see RepairRecord.isVisible), the
+ * Job orders are the client's repairs that Repair History shows (see RepairRecord.isVisibleToAdmin), the
  * same rule the repair list uses, so the chips never name a job order the admin cannot open. The
  * delete warning uses repairCount instead, which counts every repair record, because deleting a
  * client deletes the hidden ones as well.
@@ -51,7 +51,7 @@ public class ClientView {
         ClientView v = new ClientView();
         List<RepairRecord> all = repairs == null ? List.of() : repairs;
         List<String> visible = all.stream()
-                .filter(RepairRecord::isVisible)
+                .filter(RepairRecord::isVisibleToAdmin)
                 .map(RepairRecord::getJobOrderNumber)
                 .toList();
 

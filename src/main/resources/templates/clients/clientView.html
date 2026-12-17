@@ -25,7 +25,7 @@
   Job orders reuse AdminRepairView for the status label and the cost text (money fragment, suffix and
   placeholder, exactly as repairs/repairIndex.html does). AdminRepairView also carries the shop
   remarks, and this page must never print them: nothing below reads `remarks`. The repairs are the
-  ones Repair History shows (RepairRecord.isVisible), the same rule as the chips on the Customers list.
+  ones Repair History shows (RepairRecord.isVisibleToAdmin), the same rule as the chips on the Customers list.
 */-->
 
 <div th:replace="~{fragments/layout-app :: sidebar(active='customers', currentUsername=${currentUsername}, currentRole=${currentRole})}"></div>

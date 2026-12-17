@@ -75,7 +75,7 @@ class BookingTypedContactTest {
         UserService users = mock(UserService.class);
         mvc = MockMvcBuilders.standaloneSetup(
                         new OrderController(orderService, clientService, users, notifications),
-                        new AppointmentController(clientService, new AppointmentService(appointmentRepo),
+                        new AppointmentController(clientService, new AppointmentService(appointmentRepo, mock(RepairRecordService.class)),
                                 mock(RepairRecordService.class), users, notifications))
                 .setValidator(validator)
                 .setViewResolvers(new InternalResourceViewResolver("/views/", ".html")).build();

@@ -13,4 +13,7 @@ public interface RepairRecordRepository extends JpaRepository<RepairRecord, Long
     long countByClient_ClientId(Long clientId);
 
     List<RepairRecord> findByClient_User_UsernameOrderByRepairDateDesc(String username);
+
+    /** The repair a booking created (at most one today), for closing it when the booking ends. */
+    List<RepairRecord> findByAppointment_AppointmentId(Long appointmentId);
 }

@@ -37,7 +37,7 @@ class RescheduleFeedbackTest {
     private static final String OWNER = "owner@example.com";
 
     private final AppointmentRepository repo = mock(AppointmentRepository.class);
-    private final AppointmentService service = new AppointmentService(repo);
+    private final AppointmentService service = new AppointmentService(repo, mock(RepairRecordService.class));
 
     private Appointment appointment;
 

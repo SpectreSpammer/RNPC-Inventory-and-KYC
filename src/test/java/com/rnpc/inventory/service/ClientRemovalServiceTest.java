@@ -287,7 +287,7 @@ class ClientRemovalServiceTest {
         Appointment unconfirmed = appointment(Appointment.Status.PENDING);
         RepairRecord hidden = repair(RepairStatus.PENDING, 0, null);
         hidden.setAppointment(unconfirmed); // appointment-sourced and unconfirmed: not visible in Repair History
-        assertFalse(hidden.isVisible());
+        assertFalse(hidden.isVisibleToCustomer());
         RepairRecord pullOut = repair(RepairStatus.CANCELLED, 0, null);
         Order cancelled = order(OrderStatus.CANCELLED);
         records(List.of(hidden, pullOut), List.of(cancelled), List.of(unconfirmed));

@@ -70,7 +70,7 @@ public final class RecordAccess {
      * repair stays hidden until the appointment is confirmed, as on the repair details modal).
      */
     public static boolean canViewRepairPhoto(RepairRecord repair, Authentication authentication) {
-        return isAdmin(authentication) || (owns(authentication, repair.getClient()) && repair.isVisible());
+        return isAdmin(authentication) || (owns(authentication, repair.getClient()) && repair.isVisibleToCustomer());
     }
 
     private static void remember(HttpSession session, String key, Long id) {

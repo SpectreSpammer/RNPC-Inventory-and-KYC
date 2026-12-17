@@ -46,7 +46,7 @@ class ReceiptScreeningServiceTest {
             mock(GpuPartsService.class), mock(MotherboardPartsService.class), mock(RamPartsService.class),
             mock(StoragePartsService.class), mock(PsuPartsService.class), mock(CasePartsService.class),
             mock(CoolerPartsService.class));
-    private final AppointmentService appointments = new AppointmentService(appointmentRepo);
+    private final AppointmentService appointments = new AppointmentService(appointmentRepo, mock(RepairRecordService.class));
 
     private static MockMultipartFile textRenamedJpg() {
         return new MockMultipartFile("receiptFile", "receipt.jpg", "image/jpeg", "plain text".getBytes());
