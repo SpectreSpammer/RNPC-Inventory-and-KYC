@@ -350,6 +350,19 @@ public class Appointment {
         return !LocalDateTime.of(preferredDate, preferredTime).isAfter(LocalDateTime.now());
     }
 
+    // What the three reschedule forms prefill, so none of them offers a date or time the server will
+    // refuse: the stored date unless it is already behind us, and the stored time unless the whole slot
+    // has passed. Blank means the person has to choose. Not persisted columns.
+    @Transient
+    public String getReschedulePrefillDate() {
+        return preferredDate.isBefore(LocalDate.now()) ? "" : preferredDate.format(DateTimeFormatter.ISO_LOCAL_DATE);
+    }
+
+    @Transient
+    public String getReschedulePrefillTime() {
+        return isSlotPassed() ? "" : preferredTime.format(DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH));
+    }
+
     // The sentence shown for an EXPIRED appointment - on the appointment page, in its pop-up and (once
     // the expiry job exists) in the notification. One place, so those can never disagree. Not a
     // persisted column.

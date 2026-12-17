@@ -24,6 +24,7 @@
     <div th:replace="~{fragments/page-header :: header(title='Appointments', subtitle='Manage customer appointments and reservation payments.', actions=null)}"></div>
     <a class="btn-accent-sm" href="/appointment/create"><i data-feather="plus"></i>Schedule an Appointment</a>
 </div>
+<div class="alert alert-danger" role="alert" th:if="${rescheduleError != null}" th:text="${rescheduleError}"></div>
 <section class="appointment-stats" aria-label="Appointment totals">
     <div th:replace="~{fragments/stat-card :: stat(icon='calendar', color='blue', label='Total Appointments', value=${#lists.size(appointments)}, footerIcon='calendar', footerText='All appointments', href=null)}"></div>
     <div th:replace="~{fragments/stat-card :: stat(icon='check-circle', color='green', label='Confirmed', value=${confirmedCount}, footerIcon='check-circle', footerText='Accepted by the shop', href=null)}"></div>
@@ -126,12 +127,13 @@
                             <div class="mb-3">
                                 <label class="form-label">New Preferred Date</label>
                                 <input type="date" name="preferredDate" class="form-control"
-                                       th:value="${#temporals.format(appointment.preferredDate, 'yyyy-MM-dd')}" required/>
+                                       th:min="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}"
+                                       th:value="${appointment.reschedulePrefillDate}" required/>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">New Preferred Time</label>
                                 <input type="time" name="preferredTime" class="form-control"
-                                       th:value="${#temporals.format(appointment.preferredTime, 'HH:mm')}" required/>
+                                       th:value="${appointment.reschedulePrefillTime}" required/>
                             </div>
                         </div>
                         <div class="modal-footer">

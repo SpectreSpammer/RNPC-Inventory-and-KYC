@@ -290,14 +290,19 @@ public class AppointmentController {
     public String reschedule(@PathVariable("id") Long id,
                               @RequestParam("preferredDate") LocalDate preferredDate,
                               @RequestParam("preferredTime") LocalTime preferredTime,
-                              Authentication authentication) {
+                              Authentication authentication, RedirectAttributes redirectAttributes) {
         boolean admin = isAdmin(authentication);
-        boolean rescheduled = admin
-                ? appointmentService.rescheduleAsAdmin(id, preferredDate, preferredTime)
-                : isSignedIn(authentication) && appointmentService.rescheduleAsCustomer(id, authentication.getName(),
-                        preferredDate, preferredTime);
+        AppointmentService.RescheduleResult result;
+        if (admin) {
+            result = appointmentService.rescheduleAsAdmin(id, preferredDate, preferredTime);
+        } else if (isSignedIn(authentication)) {
+            result = appointmentService.rescheduleAsCustomer(id, authentication.getName(), preferredDate,
+                    preferredTime);
+        } else {
+            result = AppointmentService.RescheduleResult.NOT_YOURS;
+        }
 
-        if (rescheduled) {
+        if (result.isDone()) {
             Appointment appointment = appointmentService.getAppointmentById(id);
             if (admin) {
                 notificationService.notifyCustomer(appointment.getClient().getUser(),
@@ -310,6 +315,10 @@ public class AppointmentController {
                                 + preferredDate + " " + preferredTime + " - please re-confirm.",
                         Notification.EntityType.APPOINTMENT, appointment.getAppointmentId());
             }
+        } else {
+            // Said on the list the form returns to, so a refused date or time is never a silent no-op.
+            redirectAttributes.addFlashAttribute("rescheduleError",
+                    "The appointment was not rescheduled. " + result.getMessage());
         }
         return "redirect:/appointment";
     }

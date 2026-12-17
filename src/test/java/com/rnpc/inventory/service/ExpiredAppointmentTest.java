@@ -111,9 +111,10 @@ class ExpiredAppointmentTest {
     @Test
     void theCustomerCanNeitherCancelNorRescheduleAnExpiredAppointment() {
         service.cancelAppointmentAsCustomer(1L, OWNER);
-        boolean moved = service.rescheduleAsCustomer(1L, OWNER, LocalDate.now().plusDays(40), LocalTime.of(9, 0));
+        AppointmentService.RescheduleResult moved = service.rescheduleAsCustomer(1L, OWNER,
+                LocalDate.now().plusDays(40), LocalTime.of(9, 0));
 
-        assertFalse(moved);
+        assertEquals(AppointmentService.RescheduleResult.EXPIRED, moved);
         assertEquals(Appointment.Status.EXPIRED, appointment.getStatus());
         assertEquals(Appointment.RefundStatus.NOT_REFUNDABLE, appointment.getRefundStatus());
         verify(repo, never()).save(any());
@@ -125,7 +126,8 @@ class ExpiredAppointmentTest {
     void anAdminCanRescheduleAnExpiredAppointmentAndItKeepsItsPaymentAndRefund() {
         LocalDate newDate = LocalDate.now().plusDays(5);
 
-        assertTrue(service.rescheduleAsAdmin(1L, newDate, LocalTime.of(10, 0)));
+        assertEquals(AppointmentService.RescheduleResult.DONE,
+                service.rescheduleAsAdmin(1L, newDate, LocalTime.of(10, 0)));
 
         assertEquals(Appointment.Status.PENDING, appointment.getStatus());
         assertEquals(newDate, appointment.getPreferredDate());

@@ -198,12 +198,13 @@
                                         <div class="mb-3">
                                             <label class="form-label">New Preferred Date</label>
                                             <input type="date" name="preferredDate" class="form-control"
-                                                   th:value="${#temporals.format(appointment.preferredDate, 'yyyy-MM-dd')}" required/>
+                                                   th:min="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}"
+                                                   th:value="${appointment.reschedulePrefillDate}" required/>
                                         </div>
                                         <div class="mb-3">
                                             <label class="form-label">New Preferred Time</label>
                                             <input type="time" name="preferredTime" class="form-control"
-                                                   th:value="${#temporals.format(appointment.preferredTime, 'HH:mm')}" required/>
+                                                   th:value="${appointment.reschedulePrefillTime}" required/>
                                         </div>
                                     </div>
                                     <div class="modal-footer">

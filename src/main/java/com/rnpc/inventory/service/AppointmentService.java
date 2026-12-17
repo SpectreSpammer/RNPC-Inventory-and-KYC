@@ -19,6 +19,7 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -190,27 +191,81 @@ public class AppointmentService {
         }
     }
 
+    // How a reschedule ended: DONE, or the one reason it was refused, in words the person can act on. The
+    // controller shows the message; nothing is changed or saved for anything but DONE.
+    public enum RescheduleResult {
+        DONE(null),
+        NOT_YOURS("You can only reschedule your own appointments."),
+        CANCELLED("That appointment was cancelled, so it can't be rescheduled."),
+        EXPIRED("That appointment was missed. Message the shop and we'll rebook it for you."),
+        TOO_CLOSE("You can only reschedule an appointment more than 12 hours before its time. "
+                + "Message the shop to change it."),
+        DATE_PASSED("The new date has already passed. Choose today or a later date."),
+        TIME_PASSED("That time has already passed today. Choose a later time, or a later date.");
+
+        private final String message;
+
+        RescheduleResult(String message) {
+            this.message = message;
+        }
+
+        public boolean isDone() {
+            return this == DONE;
+        }
+
+        public String getMessage() {
+            return message;
+        }
+    }
+
+    // The new slot must still be ahead of us: an earlier date is refused, and so is today with a time that
+    // has already gone. DONE means the slot is acceptable.
+    private static RescheduleResult checkNewSlot(LocalDate newDate, LocalTime newTime) {
+        LocalDateTime now = LocalDateTime.now();
+        if (newDate.isBefore(now.toLocalDate())) {
+            return RescheduleResult.DATE_PASSED;
+        }
+        if (!LocalDateTime.of(newDate, newTime).isAfter(now)) {
+            return RescheduleResult.TIME_PASSED;
+        }
+        return RescheduleResult.DONE;
+    }
+
+    private void moveToNewSlot(Appointment appointment, LocalDate newDate, LocalTime newTime) {
+        appointment.setPreferredDate(newDate);
+        appointment.setPreferredTime(newTime);
+        appointment.setStatus(Appointment.Status.PENDING);
+        repo.save(appointment);
+    }
+
     // A customer picking a new date/time for their own appointment - only allowed under the same
     // conditions as a self-cancel (owns it, not already cancelled, still outside the 12h cutoff),
     // since rescheduling is really "cancel this slot, ask for a different one" from the shop's side.
     // Sends it back to PENDING so an admin re-confirms the new slot; any reservation payment already
-    // made carries over untouched.
-    public boolean rescheduleAsCustomer(Long id, String username, LocalDate newDate, LocalTime newTime) {
+    // made carries over untouched. Anything else is refused with the reason, and changes nothing.
+    public RescheduleResult rescheduleAsCustomer(Long id, String username, LocalDate newDate, LocalTime newTime) {
         Appointment appointment = getAppointmentById(id);
         boolean owns = appointment.getClient().getUser() != null
                 && username.equals(appointment.getClient().getUser().getUsername());
-        // An EXPIRED appointment is refused twice over (isCancellableByCustomer is false for it too): only
-        // the shop rebooks a customer who missed their slot.
-        if (owns && appointment.getStatus() != Appointment.Status.CANCELLED
-                && appointment.getStatus() != Appointment.Status.EXPIRED
-                && appointment.isCancellableByCustomer() && !newDate.isBefore(LocalDate.now())) {
-            appointment.setPreferredDate(newDate);
-            appointment.setPreferredTime(newTime);
-            appointment.setStatus(Appointment.Status.PENDING);
-            repo.save(appointment);
-            return true;
+        if (!owns) {
+            return RescheduleResult.NOT_YOURS;
         }
-        return false;
+        if (appointment.getStatus() == Appointment.Status.CANCELLED) {
+            return RescheduleResult.CANCELLED;
+        }
+        // Only the shop rebooks a customer who missed their slot.
+        if (appointment.getStatus() == Appointment.Status.EXPIRED) {
+            return RescheduleResult.EXPIRED;
+        }
+        if (!appointment.isCancellableByCustomer()) {
+            return RescheduleResult.TOO_CLOSE;
+        }
+        RescheduleResult slot = checkNewSlot(newDate, newTime);
+        if (!slot.isDone()) {
+            return slot;
+        }
+        moveToNewSlot(appointment, newDate, newTime);
+        return RescheduleResult.DONE;
     }
 
     // Admin-triggered reschedule: no ownership check and no 12h cutoff (see rescheduleAsCustomer) -
@@ -218,16 +273,17 @@ public class AppointmentService {
     // back to PENDING so the change is visible as needing a fresh confirmation, same as the
     // customer path. An EXPIRED appointment is allowed on purpose: that is how the shop rebooks a
     // customer who missed their slot, and its payment details and refund status carry over untouched.
-    public boolean rescheduleAsAdmin(Long id, LocalDate newDate, LocalTime newTime) {
+    public RescheduleResult rescheduleAsAdmin(Long id, LocalDate newDate, LocalTime newTime) {
         Appointment appointment = getAppointmentById(id);
-        if (appointment.getStatus() != Appointment.Status.CANCELLED && !newDate.isBefore(LocalDate.now())) {
-            appointment.setPreferredDate(newDate);
-            appointment.setPreferredTime(newTime);
-            appointment.setStatus(Appointment.Status.PENDING);
-            repo.save(appointment);
-            return true;
+        if (appointment.getStatus() == Appointment.Status.CANCELLED) {
+            return RescheduleResult.CANCELLED;
         }
-        return false;
+        RescheduleResult slot = checkNewSlot(newDate, newTime);
+        if (!slot.isDone()) {
+            return slot;
+        }
+        moveToNewSlot(appointment, newDate, newTime);
+        return RescheduleResult.DONE;
     }
 
     public void markRefunded(Long id, String refundedByEmployeeId) {

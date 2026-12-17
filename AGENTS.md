@@ -1394,6 +1394,10 @@ have no test and are checked by hand.
   writes it yet** - appointments batch step 1 of 6; the daily expiry job is the last step. It refuses
   Confirm and Cancel, and the customer cannot reschedule it; only an admin reschedule moves it (back to
   PENDING). The column must be widened on Railway first - see "Database changes not in migrations".
+  A refused reschedule redirects to the list with a red `rescheduleError` banner giving the reason
+  (admin and customer alike; same-day past times are refused too), the date inputs carry `min` = today
+  and open blank when the stored slot has passed, and `rescheduleAsAdmin` / `rescheduleAsCustomer`
+  return an `AppointmentService.RescheduleResult` instead of a boolean.
 - **Repairs** - `RepairRecordController` (`/repair`). `RepairRecord.deviceType` is an allow-list of
   `Cellphone|Laptop|Desktop`; `cost` is the revenue. A repair created from an appointment is hidden
   from Repair History until that appointment is CONFIRMED - see `RepairRecord.isVisible()`, which
