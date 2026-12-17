@@ -3,8 +3,6 @@ package com.rnpc.inventory.service;
 import com.rnpc.inventory.entity.Appointment;
 import com.rnpc.inventory.entity.Notification;
 import com.rnpc.inventory.repository.AppointmentRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,14 +17,12 @@ import java.time.LocalDateTime;
  * created (see RepairRecordService.closeForAppointment). The whole run is one transaction, so a failure
  * leaves every booking exactly as it was.
  *
- * <p><b>Nothing calls this yet.</b> The daily job and the startup run are step 6. Only PENDING bookings
- * are touched: a CONFIRMED booking in the past is left as it is, and the exact slot time is the cutoff,
+ * <p>Called by {@link AppointmentExpiryScheduler} (daily at 00:10 Manila time, and once at startup). Only
+ * PENDING bookings are touched: a CONFIRMED booking in the past is left as it is, and the exact slot time is the cutoff,
  * with no grace period.
  */
 @Service
 public class AppointmentExpiryService {
-
-    private static final Logger log = LoggerFactory.getLogger(AppointmentExpiryService.class);
 
     private final AppointmentRepository appointments;
     private final RepairRecordService repairs;
@@ -60,9 +56,6 @@ public class AppointmentExpiryService {
             }
             expire(appointment);
             expired++;
-        }
-        if (expired > 0) {
-            log.info("Expired {} missed appointment(s).", expired);
         }
         return expired;
     }

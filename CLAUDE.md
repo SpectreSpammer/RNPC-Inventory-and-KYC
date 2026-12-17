@@ -426,7 +426,7 @@ gets the right type. `refund_status` needs nothing: `NOT_REFUNDABLE` is already 
 
 - **Local (XAMPP MariaDB): applied.** The column is `varchar(32)`.
 - **Railway (MySQL): not yet applied.** It still has the three-value `ENUM`. Run this when Railway is
-  unpaused, and **before the build that switches the expiry job on** - without it the job's first
+  unpaused, and **before the build that switches the expiry job on** (appointments step 6) - without it the job's first
   `EXPIRED` write fails (the run rolls back and logs, and the app still starts). It is safe at any other
   time, before or after any build, because converting an `ENUM` to `VARCHAR` keeps every stored value:
 
@@ -1390,9 +1390,8 @@ have no test and are checked by hand.
   `DeviceCategory` refines the device. Appointments have a payment flow (method, reference,
   receipt, verification, refund status) but **no amount field**, so they carry no revenue.
   `Appointment.Status` is `PENDING, CONFIRMED, CANCELLED, EXPIRED`. `EXPIRED` (a PENDING booking whose
-  slot passed unconfirmed; the reservation fee is kept) is recognised on every page, but **nothing
-  writes it yet** - appointments batch step 1 of 6; the daily expiry job is the last step. It refuses
-  Confirm and Cancel, and the customer cannot reschedule it; only an admin reschedule moves it (back to
+  slot passed unconfirmed; the reservation fee is kept) is written by the expiry job (below) and
+  recognised on every page. It refuses Confirm and Cancel, and the customer cannot reschedule it; only an admin reschedule moves it (back to
   PENDING). The column must be widened on Railway first - see "Database changes not in migrations".
   A refused reschedule redirects to the list with a red `rescheduleError` banner giving the reason
   (admin and customer alike; same-day past times are refused too), the date inputs carry `min` = today
@@ -1401,7 +1400,16 @@ have no test and are checked by hand.
   `AppointmentExpiryService.expireMissedAppointments()` (appointments step 4) expires every PENDING
   booking whose slot has passed - EXPIRED, refund NOT_REFUNDABLE where a payment exists, the customer
   sent `Appointment.getMissedMessage()`, and the repair it created closed - in one transaction.
-  **Nothing calls it yet** (the scheduler is step 6). Cancelling a booking, by an admin or the
+  `AppointmentExpiryScheduler` (appointments step 6; `SchedulingConfig` carries `@EnableScheduling`) calls
+  it **daily at 00:10, `zone = "Asia/Manila"`**, and **once on `ApplicationReadyEvent`** so a machine that
+  was off overnight catches up. A run never throws: a failure rolls that run back, is logged at ERROR
+  ("Appointment expiry (...) failed; no booking was changed") and the app still starts; the next run
+  tries again. A run that expires something logs one INFO line with the count, and one that finds nothing
+  logs at DEBUG only. `app.appointment-expiry.enabled=false` switches both runs off - and
+  `InventoryApplicationTests` sets it, because that test boots a full context against the dev database
+  and would otherwise run the startup expiry. **On Railway the `status` ALTER under "Database changes
+  not in migrations" must be applied before this build is deployed**, or every run fails and logs.
+  Cancelling a booking, by an admin or the
   customer, now closes its repair too (`RepairRecordService.closeForAppointment`), but only while that
   repair is still PENDING, so work in progress is never cancelled. `RepairRecord.isVisible()` is split
   in two: `isVisibleToCustomer()` (no appointment, or the appointment is CONFIRMED) and
