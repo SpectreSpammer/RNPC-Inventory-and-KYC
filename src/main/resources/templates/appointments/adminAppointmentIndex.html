@@ -29,6 +29,7 @@
     <div th:replace="~{fragments/stat-card :: stat(icon='check-circle', color='green', label='Confirmed', value=${confirmedCount}, footerIcon='check-circle', footerText='Accepted by the shop', href=null)}"></div>
     <div th:replace="~{fragments/stat-card :: stat(icon='clock', color='orange', label='Pending', value=${pendingCount}, footerIcon='clock', footerText='Awaiting confirmation', href=null)}"></div>
     <div th:replace="~{fragments/stat-card :: stat(icon='x-circle', color='purple', label='Cancelled', value=${cancelledCount}, footerIcon='x-circle', footerText='Cancelled appointments', href=null)}"></div>
+    <div th:replace="~{fragments/stat-card :: stat(icon='alert-circle', color='orange', label='Expired', value=${expiredCount}, footerIcon='alert-circle', footerText='Missed, fee kept', href=null)}"></div>
 </section>
 <div class="card appointment-list-card">
     <div class="appointment-filter" role="group" aria-label="Filter appointments by device">
@@ -62,7 +63,7 @@
                     <input type="hidden" name="_method" value="put"/>
                     <button type="submit" class="btn-accent-sm">Confirm</button>
                 </form>
-                <form th:if="${appointment.status.name() != 'CANCELLED'}" th:action="@{/appointment/cancel/{id}(id=${appointment.appointmentId})}" method="post">
+                <form th:if="${appointment.status.name() != 'CANCELLED' and appointment.status.name() != 'EXPIRED'}" th:action="@{/appointment/cancel/{id}(id=${appointment.appointmentId})}" method="post">
                     <input type="hidden" name="_method" value="put"/>
                     <button type="submit" class="table-action" onclick="return confirm('Cancel this appointment?')">Cancel</button>
                 </form>

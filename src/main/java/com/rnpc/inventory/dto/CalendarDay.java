@@ -38,7 +38,9 @@ public class CalendarDay {
         return appointments;
     }
 
+    // A cancelled or expired appointment no longer holds the day.
     public boolean isBusy() {
-        return appointments.stream().anyMatch(a -> a.getStatus() != Appointment.Status.CANCELLED);
+        return appointments.stream().anyMatch(a -> a.getStatus() != Appointment.Status.CANCELLED
+                && a.getStatus() != Appointment.Status.EXPIRED);
     }
 }

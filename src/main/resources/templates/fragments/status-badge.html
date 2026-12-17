@@ -12,7 +12,7 @@
 
   Every case is a literal value that actually exists, cited here:
     Appointment.Status        src/main/java/com/rnpc/inventory/entity/Appointment.java:75-77
-      PENDING, CONFIRMED, CANCELLED
+      PENDING, CONFIRMED, CANCELLED, EXPIRED
     Appointment.RefundStatus  Appointment.java:79-81
       NOT_APPLICABLE, PENDING, NOT_REFUNDABLE, REFUNDED
     Order.OrderStatus         src/main/java/com/rnpc/inventory/entity/Order.java:75-77
@@ -40,6 +40,7 @@
     <span th:case="'RELEASED'" class="badge-pill badge-released">Released</span>
     <span th:case="'REFUNDED'" class="badge-pill badge-completed">Refunded</span>
     <span th:case="'CANCELLED'" class="badge-pill badge-cancelled">Cancelled</span>
+    <span th:case="'EXPIRED'" class="badge-pill badge-expired">Expired</span>
     <span th:case="'NOT_REFUNDABLE'" class="badge-pill badge-cancelled">Not Refundable</span>
     <span th:case="'NOT_APPLICABLE'" class="badge-pill badge-not-applicable">N/A</span>
 
@@ -54,6 +55,7 @@
     .badge-pending{ background:var(--amber-subtle); color:var(--amber); }
     .badge-in-progress{ background:var(--blue-subtle); color:var(--blue); }
     .badge-cancelled{ background:var(--red-subtle); color:var(--red); }
+    .badge-expired{ background:var(--bg-page); color:var(--text-muted); border:1px solid var(--border); }
     .badge-not-applicable{ background:var(--bg-page); color:var(--text-muted); }
     .badge-unknown{ background:var(--bg-page); color:var(--text-muted); border:1px dashed var(--text-muted); }
 </style>

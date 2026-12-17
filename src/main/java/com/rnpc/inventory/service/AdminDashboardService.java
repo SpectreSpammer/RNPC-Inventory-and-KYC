@@ -49,6 +49,7 @@ public class AdminDashboardService {
         model.put("totalOrders", allOrders.size());
         model.put("appointmentsToday", allAppointments.stream()
                 .filter(a -> a.getStatus() != Appointment.Status.CANCELLED)
+                .filter(a -> a.getStatus() != Appointment.Status.EXPIRED)
                 .filter(a -> today.equals(a.getPreferredDate())).count());
         List<RepairRecord> active = allRepairs.stream()
                 .filter(a -> a.getStatus() == RepairRecord.RepairStatus.IN_PROGRESS)

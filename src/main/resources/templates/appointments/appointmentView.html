@@ -70,8 +70,10 @@
     .appointment-status-pending{background:var(--amber-subtle);color:var(--amber);}
     .appointment-status-confirmed{background:var(--green-subtle);color:var(--green);}
     .appointment-status-cancelled{background:var(--red-subtle);color:var(--red);}
+    .appointment-status-expired{background:var(--bg-page);color:var(--text-muted);border:1px solid var(--border);}
     .appointment-detail-note{background:var(--blue-subtle);color:var(--blue);padding:var(--space-4);margin-bottom:var(--space-4);border-radius:var(--radius-sm);font-size:13px;}
     .appointment-detail-confirmed{background:var(--green-subtle);color:var(--green);}
+    .appointment-detail-expired{background:var(--amber-subtle);color:var(--amber);}
     .appointment-detail .d-flex{flex-wrap:wrap;}
 </style>
                 <div class="card-body">
@@ -111,6 +113,7 @@
                     </div>
 
                     <div th:if="${appointment.status.name() == 'CONFIRMED'}" class="appointment-detail-note appointment-detail-confirmed">Your appointment is confirmed for <strong th:text="${#temporals.format(appointment.preferredDate, 'MMM dd, yyyy') + ' at ' + #temporals.format(appointment.preferredTime, 'hh:mm a')}"></strong>.</div>
+                    <div th:if="${appointment.status.name() == 'EXPIRED'}" class="appointment-detail-note appointment-detail-expired" th:text="${appointment.missedMessage}"></div>
                     <div th:if="${appointment.paymentMethod != null}" class="appointment-detail-payment appointment-payment-summary">
                         <i data-feather="credit-card"></i>
                         <div class="appointment-payment-info"><h3>Reservation Payment</h3>
@@ -169,7 +172,7 @@
                             <input type="hidden" name="_method" value="put"/>
                             <button type="submit" class="appointment-detail-button appointment-detail-primary">Confirm Appointment</button>
                         </form>
-                        <form th:action="@{/appointment/cancel/{id}(id=${appointment.appointmentId})}" method="post">
+                        <form th:if="${appointment.status.name() != 'EXPIRED'}" th:action="@{/appointment/cancel/{id}(id=${appointment.appointmentId})}" method="post">
                             <input type="hidden" name="_method" value="put"/>
                             <button type="submit" class="appointment-detail-button" onclick="return confirm('Cancel this appointment?')">Cancel Appointment</button>
                         </form>
@@ -217,7 +220,10 @@
                         <span class="appointment-detail-status"
                               th:classappend="${appointment.refundStatus.name() == 'REFUNDED' ? 'appointment-status-confirmed' : (appointment.refundStatus.name() == 'NOT_REFUNDABLE' ? 'appointment-status-cancelled' : 'appointment-status-pending')}"
                               th:text="${appointment.refundStatus}"></span>
-                        <div class="text-muted small mt-2" th:if="${appointment.refundStatus.name() == 'NOT_REFUNDABLE'}">
+                        <div class="text-muted small mt-2" th:if="${appointment.refundStatus.name() == 'NOT_REFUNDABLE' and appointment.status.name() == 'EXPIRED'}">
+                            The reservation fee is kept because the appointment was missed.
+                        </div>
+                        <div class="text-muted small mt-2" th:if="${appointment.refundStatus.name() == 'NOT_REFUNDABLE' and appointment.status.name() != 'EXPIRED'}">
                             The reservation payment is not refundable - either the schedule was already confirmed
                             before cancellation, or it was cancelled within 5 hours of the scheduled time.
                         </div>

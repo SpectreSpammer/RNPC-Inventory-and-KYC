@@ -79,6 +79,8 @@ public class AppointmentController {
                 .filter(a -> a.getStatus() == Appointment.Status.PENDING).count());
         model.addAttribute("cancelledCount", appointments.stream()
                 .filter(a -> a.getStatus() == Appointment.Status.CANCELLED).count());
+        model.addAttribute("expiredCount", appointments.stream()
+                .filter(a -> a.getStatus() == Appointment.Status.EXPIRED).count());
         return admin ? "appointments/adminAppointmentIndex" : "appointments/appointmentIndex";
     }
 
@@ -224,12 +226,14 @@ public class AppointmentController {
             String verifiedByEmployeeId = userService.findByUsername(authentication.getName())
                     .map(u -> u.getEmployeeLabel(DisplayNames.googleFirstName(authentication)))
                     .orElse(null);
-            appointmentService.confirmAppointment(id, verifiedByEmployeeId);
-            Appointment appointment = appointmentService.getAppointmentById(id);
-            notificationService.notifyCustomer(appointment.getClient().getUser(),
-                    "Your " + appointment.getServiceLabel() + " appointment on " + appointment.getPreferredDate()
-                            + " " + appointment.getPreferredTime() + " has been confirmed.",
-                    Notification.EntityType.APPOINTMENT, appointment.getAppointmentId());
+            // False for an EXPIRED appointment: nothing was confirmed, so nobody is told it was.
+            if (appointmentService.confirmAppointment(id, verifiedByEmployeeId)) {
+                Appointment appointment = appointmentService.getAppointmentById(id);
+                notificationService.notifyCustomer(appointment.getClient().getUser(),
+                        "Your " + appointment.getServiceLabel() + " appointment on " + appointment.getPreferredDate()
+                                + " " + appointment.getPreferredTime() + " has been confirmed.",
+                        Notification.EntityType.APPOINTMENT, appointment.getAppointmentId());
+            }
         }
         return "redirect:/appointment";
     }
@@ -238,8 +242,10 @@ public class AppointmentController {
     public String cancelAppointment(@PathVariable("id") Long id, Authentication authentication) {
         boolean wasConfirmed = appointmentService.getAppointmentById(id).getStatus() == Appointment.Status.CONFIRMED;
         if (isAdmin(authentication)) {
-            appointmentService.cancelAppointment(id);
-            notifyCancellation(id, wasConfirmed);
+            // False for an EXPIRED appointment: nothing was cancelled, so nobody is told it was.
+            if (appointmentService.cancelAppointment(id)) {
+                notifyCancellation(id, wasConfirmed);
+            }
         } else if (isSignedIn(authentication)) {
             appointmentService.cancelAppointmentAsCustomer(id, authentication.getName());
             if (appointmentService.getAppointmentById(id).getStatus() == Appointment.Status.CANCELLED) {

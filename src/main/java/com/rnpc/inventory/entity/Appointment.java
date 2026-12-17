@@ -5,7 +5,9 @@ import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Date;
+import java.util.Locale;
 
 @Entity
 @Table(name = "rnpc_appointments")
@@ -105,8 +107,10 @@ public class Appointment {
     @Column(columnDefinition = "TEXT", nullable = false)
     private String issueDescription;
 
+    // VARCHAR(32) rather than a native MySQL ENUM: Hibernate 6 generates ENUM('PENDING', ...) for an
+    // @Enumerated(STRING) column, and ddl-auto cannot alter that when a constant is added (EXPIRED was).
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 32, columnDefinition = "VARCHAR(32)")
     private Status status = Status.PENDING;
 
     // A small reservation payment, collected the same way as order checkout, to discourage
@@ -140,8 +144,11 @@ public class Appointment {
 
     private Date createdAt;
 
+    // EXPIRED: a PENDING appointment whose date and time passed without the shop confirming it. The
+    // reservation fee is kept. Nothing writes it yet (appointments batch, step 1 only recognises it);
+    // the daily expiry job will, and only an admin reschedule takes it out again (back to PENDING).
     public enum Status {
-        PENDING, CONFIRMED, CANCELLED
+        PENDING, CONFIRMED, CANCELLED, EXPIRED
     }
 
     public enum RefundStatus {
@@ -321,7 +328,8 @@ public class Appointment {
     // property, so it's safe to read straight from a Thymeleaf template as ${appointment.cancellableByCustomer}.
     @Transient
     public boolean isCancellableByCustomer() {
-        if (status == Status.CANCELLED) {
+        // An EXPIRED appointment is the shop's to rebook: the customer can neither cancel nor move it.
+        if (status == Status.CANCELLED || status == Status.EXPIRED) {
             return false;
         }
         return LocalDateTime.of(preferredDate, preferredTime).isAfter(LocalDateTime.now().plusHours(12));
@@ -333,5 +341,23 @@ public class Appointment {
     @Transient
     public boolean isRefundEligibleNow() {
         return LocalDateTime.of(preferredDate, preferredTime).isAfter(LocalDateTime.now().plusHours(5));
+    }
+
+    // Whether the booked date and time are already behind us - used to word a past booking's actions on
+    // the customer's list. Not a persisted column.
+    @Transient
+    public boolean isSlotPassed() {
+        return !LocalDateTime.of(preferredDate, preferredTime).isAfter(LocalDateTime.now());
+    }
+
+    // The sentence shown for an EXPIRED appointment - on the appointment page, in its pop-up and (once
+    // the expiry job exists) in the notification. One place, so those can never disagree. Not a
+    // persisted column.
+    @Transient
+    public String getMissedMessage() {
+        return "You missed your appointment on "
+                + preferredDate.format(DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.ENGLISH))
+                + " at " + preferredTime.format(DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH))
+                + ". Your reservation fee isn't refunded \u2014 message the shop and we'll rebook it for you.";
     }
 }

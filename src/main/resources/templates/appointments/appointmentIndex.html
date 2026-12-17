@@ -30,6 +30,7 @@
     <div th:replace="~{fragments/stat-card :: stat(icon='check-circle', color='green', label='Confirmed', value=${confirmedCount}, footerIcon='check-circle', footerText='Accepted by the shop', href=null)}"></div>
     <div th:replace="~{fragments/stat-card :: stat(icon='clock', color='orange', label='Pending', value=${pendingCount}, footerIcon='clock', footerText='Awaiting confirmation', href=null)}"></div>
     <div th:replace="~{fragments/stat-card :: stat(icon='x-circle', color='purple', label='Cancelled', value=${cancelledCount}, footerIcon='x-circle', footerText='Cancelled appointments', href=null)}"></div>
+    <div th:replace="~{fragments/stat-card :: stat(icon='alert-circle', color='orange', label='Expired', value=${expiredCount}, footerIcon='alert-circle', footerText='Missed appointments', href=null)}"></div>
 </section>
 <div class="card appointment-list-card">
     <div class="appointment-filter" role="group" aria-label="Filter appointments by device">
@@ -70,7 +71,11 @@
                 <button type="button" class="table-action"
                         th:if="${appointment.status.name() != 'CANCELLED' and appointment.cancellableByCustomer}"
                         data-bs-toggle="modal" th:attr="data-bs-target='#rescheduleModal' + ${appointment.appointmentId}">Reschedule</button>
-                <span th:if="${appointment.status.name() != 'CANCELLED' and !appointment.cancellableByCustomer}"
+                <span th:if="${appointment.status.name() == 'EXPIRED'}"
+                      class="text-muted small">Message the shop to rebook</span>
+                <span th:if="${appointment.status.name() != 'CANCELLED' and appointment.status.name() != 'EXPIRED' and !appointment.cancellableByCustomer and appointment.slotPassed}"
+                      class="text-muted small">Appointment time has passed</span>
+                <span th:if="${appointment.status.name() != 'CANCELLED' and appointment.status.name() != 'EXPIRED' and !appointment.cancellableByCustomer and !appointment.slotPassed}"
                       class="text-muted small">Cannot cancel (within 12h)</span>
 
             </div></td>

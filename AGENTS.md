@@ -82,6 +82,12 @@ migration scripts, and no rollback - be deliberate about entity edits.
 Secrets (e.g. the Xendit key) live in `application-secrets.properties`, which is gitignored and
 imported optionally, so the app still starts when it's missing.
 
+**Time zone is pinned to `Asia/Manila`**: the first line of `InventoryApplication.main` calls
+`TimeZone.setDefault(...)`, so every `now()` / `LocalDate.now()` and the timestamps written to
+`DATETIME` columns are Manila time on any host, and the daily expiry job's cron must carry
+`zone = "Asia/Manila"` too. Nothing changes locally (the dev machine is already UTC+8). Railway rows
+written while its container ran in UTC will display eight hours later once this is live.
+
 ## Database changes not in migrations
 
 There are **no migration scripts**. `ddl-auto=update` creates everything below automatically on a
@@ -411,6 +417,23 @@ the spec columns) **do not exist there until the new build has started once**, b
 adds them at startup - so step 3's `SELECT` and step 4 fail with "unknown column" if run early. Wait
 for the deployment to show **ACTIVE**, then run 2, 3, (3a) and 4. Any pre-redesign row on Railway
 will have a null `part_type` / `part_condition` at that point, which is what 3a is for.
+
+**`rnpc_appointments.status`, widened for EXPIRED** (appointments batch, step 1). Hibernate 6 created
+this column as a native `ENUM('CANCELLED','CONFIRMED','PENDING')` (Railway's saved startup log shows
+it), and `ddl-auto` never alters one, so the new `EXPIRED` value cannot be written until it is a plain
+string. The entity now says `VARCHAR(32)` via `columnDefinition`, like `part_type`, so a fresh database
+gets the right type. `refund_status` needs nothing: `NOT_REFUNDABLE` is already in its enum.
+
+- **Local (XAMPP MariaDB): applied.** The column is `varchar(32)`.
+- **Railway (MySQL): not yet applied.** It still has the three-value `ENUM`. Run this when Railway is
+  unpaused, and **before the build that switches the expiry job on** - without it the job's first
+  `EXPIRED` write fails (the run rolls back and logs, and the app still starts). It is safe at any other
+  time, before or after any build, because converting an `ENUM` to `VARCHAR` keeps every stored value:
+
+```sql
+-- Check first: SHOW COLUMNS FROM rnpc_appointments LIKE 'status';  - skip if the Type is already varchar.
+ALTER TABLE rnpc_appointments MODIFY COLUMN status VARCHAR(32) NOT NULL;
+```
 
 **Client contact numbers** (customers batch 2 - **not yet run on either database**). New and edited
 clients now store a Philippine mobile as `0917 234 5678` (eleven digits, grouped 4-3-4) and are
@@ -1366,6 +1389,11 @@ have no test and are checked by hand.
   `PC_LAPTOP_CLEANING`, `GENERAL_CONSULTATION`) is the app's richest service taxonomy, and
   `DeviceCategory` refines the device. Appointments have a payment flow (method, reference,
   receipt, verification, refund status) but **no amount field**, so they carry no revenue.
+  `Appointment.Status` is `PENDING, CONFIRMED, CANCELLED, EXPIRED`. `EXPIRED` (a PENDING booking whose
+  slot passed unconfirmed; the reservation fee is kept) is recognised on every page, but **nothing
+  writes it yet** - appointments batch step 1 of 6; the daily expiry job is the last step. It refuses
+  Confirm and Cancel, and the customer cannot reschedule it; only an admin reschedule moves it (back to
+  PENDING). The column must be widened on Railway first - see "Database changes not in migrations".
 - **Repairs** - `RepairRecordController` (`/repair`). `RepairRecord.deviceType` is an allow-list of
   `Cellphone|Laptop|Desktop`; `cost` is the revenue. A repair created from an appointment is hidden
   from Repair History until that appointment is CONFIRMED - see `RepairRecord.isVisible()`, which

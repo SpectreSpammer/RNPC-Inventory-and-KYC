@@ -230,7 +230,9 @@ public class ClientService {
 
     /**
      * An appointment is a sale when confirmed, when the reservation fee is kept (NOT_REFUNDABLE) or
-     * owed back (refund PENDING), or while pending with a receipt uploaded.
+     * owed back (refund PENDING), or while pending with a receipt uploaded. An EXPIRED one with a payment
+     * on record is already a sale by the refund check (its fee is kept); the case below is only reached
+     * by one with no payment recorded, which is not.
      */
     static boolean isSale(Appointment a) {
         Appointment.Status status = a.getStatus();
@@ -244,7 +246,7 @@ public class ClientService {
         return switch (status) {
             case CONFIRMED -> true;
             case PENDING -> hasText(a.getReceiptFileName());
-            case CANCELLED -> false;
+            case CANCELLED, EXPIRED -> false;
         };
     }
 

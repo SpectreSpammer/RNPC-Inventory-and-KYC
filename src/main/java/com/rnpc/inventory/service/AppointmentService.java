@@ -127,20 +127,32 @@ public class AppointmentService {
     // Confirming an appointment that has a reservation payment attached also stands in for
     // validating that payment (there's no separate "Mark Paid" step for appointments the way
     // there is for orders) - so it gets the same verifiedByEmployeeId/verifiedAt attribution.
-    public void confirmAppointment(Long id, String verifiedByEmployeeId) {
+    // Returns false, changing nothing, for an EXPIRED appointment: it is only ever revived by an admin
+    // reschedule, never by a stale Confirm button. The caller must not announce a confirmation then.
+    public boolean confirmAppointment(Long id, String verifiedByEmployeeId) {
         Appointment appointment = getAppointmentById(id);
+        if (appointment.getStatus() == Appointment.Status.EXPIRED) {
+            return false;
+        }
         appointment.setStatus(Appointment.Status.CONFIRMED);
         if (appointment.getPaymentMethod() != null) {
             appointment.setVerifiedByEmployeeId(verifiedByEmployeeId);
             appointment.setVerifiedAt(new Date());
         }
         repo.save(appointment);
+        return true;
     }
 
-    public void cancelAppointment(Long id) {
+    // Returns false, changing nothing, for an EXPIRED appointment (its fee is already kept, and the
+    // refund must not be recalculated). The caller must not announce a cancellation then.
+    public boolean cancelAppointment(Long id) {
         Appointment appointment = getAppointmentById(id);
+        if (appointment.getStatus() == Appointment.Status.EXPIRED) {
+            return false;
+        }
         applyCancellation(appointment);
         repo.save(appointment);
+        return true;
     }
 
     public List<Appointment> getAppointmentsForUser(String username) {
@@ -187,7 +199,10 @@ public class AppointmentService {
         Appointment appointment = getAppointmentById(id);
         boolean owns = appointment.getClient().getUser() != null
                 && username.equals(appointment.getClient().getUser().getUsername());
+        // An EXPIRED appointment is refused twice over (isCancellableByCustomer is false for it too): only
+        // the shop rebooks a customer who missed their slot.
         if (owns && appointment.getStatus() != Appointment.Status.CANCELLED
+                && appointment.getStatus() != Appointment.Status.EXPIRED
                 && appointment.isCancellableByCustomer() && !newDate.isBefore(LocalDate.now())) {
             appointment.setPreferredDate(newDate);
             appointment.setPreferredTime(newTime);
@@ -201,7 +216,8 @@ public class AppointmentService {
     // Admin-triggered reschedule: no ownership check and no 12h cutoff (see rescheduleAsCustomer) -
     // an admin has full rights to move any non-cancelled appointment to a new slot. Also sends it
     // back to PENDING so the change is visible as needing a fresh confirmation, same as the
-    // customer path.
+    // customer path. An EXPIRED appointment is allowed on purpose: that is how the shop rebooks a
+    // customer who missed their slot, and its payment details and refund status carry over untouched.
     public boolean rescheduleAsAdmin(Long id, LocalDate newDate, LocalTime newTime) {
         Appointment appointment = getAppointmentById(id);
         if (appointment.getStatus() != Appointment.Status.CANCELLED && !newDate.isBefore(LocalDate.now())) {

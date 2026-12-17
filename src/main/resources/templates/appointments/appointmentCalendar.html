@@ -19,7 +19,7 @@
     .calendar-nav{display:flex;align-items:center;gap:var(--space-2);}
     .calendar-legend{display:flex;gap:var(--space-4);flex-wrap:wrap;margin-bottom:var(--space-3);font-size:13px;color:var(--text-muted);}
     .calendar-legend .dot{display:inline-block;width:var(--space-2);height:var(--space-2);border-radius:50%;margin-right:var(--space-2);}
-    .dot-pending{background:var(--amber);}.dot-confirmed{background:var(--green);}.dot-cancelled{background:var(--red);}
+    .dot-pending{background:var(--amber);}.dot-confirmed{background:var(--green);}.dot-cancelled{background:var(--red);}.dot-expired{background:var(--text-muted);}
     .appointment-calendar-card{overflow-x:auto;}
     .calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(100px,1fr));min-width:700px;border-top:1px solid var(--border);border-left:1px solid var(--border);background:var(--bg-card);}
     .calendar-weekday{padding:var(--space-2);font-size:12px;font-weight:700;text-transform:uppercase;color:var(--text-muted);background:var(--bg-page);border-right:1px solid var(--border);border-bottom:1px solid var(--border);text-align:center;}
@@ -28,7 +28,7 @@
     .calendar-date{font-size:13px;font-weight:600;color:var(--text);align-self:flex-start;}
     .calendar-cell.today .calendar-date{display:grid;place-items:center;width:var(--space-5);height:var(--space-5);border-radius:50%;background:var(--accent);color:var(--bg-card);}
     .appt-chip{display:block;width:100%;border:none;text-align:left;font-size:12px;line-height:1.4;padding:var(--space-1);border-radius:var(--radius-sm);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-    .appt-chip.status-pending{background:var(--amber-subtle);color:var(--amber);}.appt-chip.status-confirmed{background:var(--green-subtle);color:var(--green);}.appt-chip.status-cancelled{background:var(--red-subtle);color:var(--red);text-decoration:line-through;}
+    .appt-chip.status-pending{background:var(--amber-subtle);color:var(--amber);}.appt-chip.status-confirmed{background:var(--green-subtle);color:var(--green);}.appt-chip.status-cancelled{background:var(--red-subtle);color:var(--red);text-decoration:line-through;}.appt-chip.status-expired{background:var(--bg-page);color:var(--text-muted);border:1px solid var(--border);}
     .appt-more{font-size:11px;color:var(--text-muted);padding:0 var(--space-1);}
 </style>
 </head>
@@ -66,6 +66,7 @@
             <span><span class="dot dot-pending"></span>Pending</span>
             <span><span class="dot dot-confirmed"></span>Confirmed</span>
             <span><span class="dot dot-cancelled"></span>Cancelled</span>
+            <span><span class="dot dot-expired"></span>Expired</span>
         </div>
 
         <div class="calendar-grid">
