@@ -368,9 +368,12 @@ public class Appointment {
     // persisted column.
     @Transient
     public String getMissedMessage() {
-        return "You missed your appointment on "
+        String missed = "You missed your appointment on "
                 + preferredDate.format(DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.ENGLISH))
-                + " at " + preferredTime.format(DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH))
-                + ". Your reservation fee isn't refunded \u2014 message the shop and we'll rebook it for you.";
+                + " at " + preferredTime.format(DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)) + ".";
+        // The fee is only mentioned when there is one: a booking with no payment on record never paid it.
+        return paymentMethod != null
+                ? missed + " Your reservation fee isn't refunded \u2014 message the shop and we'll rebook it for you."
+                : missed + " Message the shop and we'll rebook it for you.";
     }
 }

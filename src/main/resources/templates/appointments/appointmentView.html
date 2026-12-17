@@ -224,9 +224,14 @@
                         <div class="text-muted small mt-2" th:if="${appointment.refundStatus.name() == 'NOT_REFUNDABLE' and appointment.status.name() == 'EXPIRED'}">
                             The reservation fee is kept because the appointment was missed.
                         </div>
-                        <div class="text-muted small mt-2" th:if="${appointment.refundStatus.name() == 'NOT_REFUNDABLE' and appointment.status.name() != 'EXPIRED'}">
-                            The reservation payment is not refundable - either the schedule was already confirmed
-                            before cancellation, or it was cancelled within 5 hours of the scheduled time.
+                        <div class="text-muted small mt-2" th:if="${appointment.refundStatus.name() == 'NOT_REFUNDABLE' and appointment.status.name() != 'EXPIRED' and appointment.status.name() != 'CANCELLED'}">
+                            The reservation fee was kept after an earlier appointment was missed. It carries over to
+                            this booking, and is still not refundable.
+                        </div>
+                        <div class="text-muted small mt-2" th:if="${appointment.refundStatus.name() == 'NOT_REFUNDABLE' and appointment.status.name() == 'CANCELLED'}">
+                            The reservation payment is not refundable - the schedule was already confirmed before
+                            cancellation, it was cancelled within 5 hours of the scheduled time, or the fee had
+                            already been kept after a missed appointment.
                         </div>
                         <div class="text-muted small mt-2" th:if="${appointment.refundStatus.name() == 'REFUNDED'}">
                             Refunded by <span th:text="${appointment.refundedByEmployeeId}"></span>

@@ -1408,6 +1408,16 @@ have no test and are checked by hand.
   `isVisibleToAdmin()` (that, plus the repair of an EXPIRED or CANCELLED booking once it is no longer
   PENDING; an old never-closed PENDING repair behind a cancelled booking stays hidden). Use the admin
   rule for admin lists, totals and chips, and the customer rule for anything a customer can open.
+  A refund is decided only the first time a paid booking is cancelled (`applyCancellation` acts only on
+  NOT_APPLICABLE), so a fee already kept, owed or REFUNDED is never recalculated - a revived booking
+  cancelled weeks ahead stays NOT_REFUNDABLE, and a repeated cancel changes nothing. An admin reschedule
+  of an EXPIRED booking revives it (back to PENDING) with its payment and refund status intact, and
+  resets its repair to PENDING only while that repair is still CANCELLED with a cost of exactly 0, so an
+  admin's manual edits are never overwritten. Every successful reschedule, by an admin or the customer,
+  moves a still-PENDING repair's date to the new slot (`RepairRecordService.followRescheduledSlot`);
+  one already in progress or finished keeps its date. `Appointment.getMissedMessage()` leaves out the
+  "reservation fee isn't refunded" line when no payment is on record, and the appointment page and the
+  cancel notice say a fee kept after a missed appointment is the reason, not the 5-hour or confirmed rule.
 - **Repairs** - `RepairRecordController` (`/repair`). `RepairRecord.deviceType` is an allow-list of
   `Cellphone|Laptop|Desktop`; `cost` is the revenue. A repair created from an appointment is hidden
   from Repair History until that appointment is CONFIRMED - see `RepairRecord.isVisibleToCustomer()`
@@ -1804,9 +1814,6 @@ Found and deliberately left for their own batches. Do not fix one as a side effe
   (the socket on CPUs, the efficiency rating on PSUs). Worth adding to `/computer` later.
 - **No CSRF protection.** Disabled app-wide and no form carries a token, so another site can submit
   any of this app's forms with a signed-in person's session.
-- **Repeating an admin cancel on an appointment recalculates its refund.** `applyCancellation` has no
-  already-cancelled check, so a REFUNDED booking can go back to owed (and NOT_REFUNDABLE can become
-  owed). The buttons hide once cancelled, so it takes an old tab or a direct request.
 - **Mark Paid doesn't check the order's status.** `OrderService.markAsPaid` will set any order PAID, so
   an old tab can revive a cancelled order, or silently drop a pending cancellation request.
 - **A signed-in booking can claim a walk-in's record.** Checkout and appointment booking file by

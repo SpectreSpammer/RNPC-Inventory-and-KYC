@@ -191,7 +191,12 @@ public class AppointmentService {
         boolean refundEligible = appointment.getStatus() != Appointment.Status.CONFIRMED
                 && appointment.isRefundEligibleNow();
         appointment.setStatus(Appointment.Status.CANCELLED);
-        if (hadPayment) {
+        // The refund is decided once, the first time a paid booking is cancelled. Any decision already made
+        // stands: a fee kept at expiry (a revived booking) is never turned back into one that is owed, an
+        // owed refund is not recalculated, and a REFUNDED one never goes back to owed. That is also why a
+        // repeated cancel of the same booking changes nothing about its refund.
+        if (hadPayment && (appointment.getRefundStatus() == null
+                || appointment.getRefundStatus() == Appointment.RefundStatus.NOT_APPLICABLE)) {
             appointment.setRefundStatus(refundEligible
                     ? Appointment.RefundStatus.PENDING
                     : Appointment.RefundStatus.NOT_REFUNDABLE);
@@ -239,11 +244,16 @@ public class AppointmentService {
         return RescheduleResult.DONE;
     }
 
+    // Moves the booking to its new slot and back to PENDING (payment and refund status carry over as they
+    // are), and the repair it created follows - including reopening the one the expiry closed when an admin
+    // revives an EXPIRED booking (see RepairRecordService.followRescheduledSlot).
     private void moveToNewSlot(Appointment appointment, LocalDate newDate, LocalTime newTime) {
+        boolean revived = appointment.getStatus() == Appointment.Status.EXPIRED;
         appointment.setPreferredDate(newDate);
         appointment.setPreferredTime(newTime);
         appointment.setStatus(Appointment.Status.PENDING);
         repo.save(appointment);
+        repairs.followRescheduledSlot(appointment, revived);
     }
 
     // A customer picking a new date/time for their own appointment - only allowed under the same
@@ -251,6 +261,7 @@ public class AppointmentService {
     // since rescheduling is really "cancel this slot, ask for a different one" from the shop's side.
     // Sends it back to PENDING so an admin re-confirms the new slot; any reservation payment already
     // made carries over untouched. Anything else is refused with the reason, and changes nothing.
+    @Transactional
     public RescheduleResult rescheduleAsCustomer(Long id, String username, LocalDate newDate, LocalTime newTime) {
         Appointment appointment = getAppointmentById(id);
         boolean owns = appointment.getClient().getUser() != null
@@ -281,6 +292,7 @@ public class AppointmentService {
     // back to PENDING so the change is visible as needing a fresh confirmation, same as the
     // customer path. An EXPIRED appointment is allowed on purpose: that is how the shop rebooks a
     // customer who missed their slot, and its payment details and refund status carry over untouched.
+    @Transactional
     public RescheduleResult rescheduleAsAdmin(Long id, LocalDate newDate, LocalTime newTime) {
         Appointment appointment = getAppointmentById(id);
         if (appointment.getStatus() == Appointment.Status.CANCELLED) {

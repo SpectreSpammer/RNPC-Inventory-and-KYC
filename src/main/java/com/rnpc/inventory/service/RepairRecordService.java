@@ -19,6 +19,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
@@ -121,10 +123,7 @@ public class RepairRecordService {
         repairRecord.setAppointment(appointment);
         repairRecord.setDeviceType(appointmentDto.getDeviceType());
         repairRecord.setIssueDescription(appointmentDto.getIssueDescription());
-        repairRecord.setRepairDate(Date.from(appointmentDto.getPreferredDate()
-                .atTime(appointmentDto.getPreferredTime())
-                .atZone(ZoneId.systemDefault())
-                .toInstant()));
+        repairRecord.setRepairDate(slotToDate(appointmentDto.getPreferredDate(), appointmentDto.getPreferredTime()));
         repairRecord.setStatus(RepairRecord.RepairStatus.PENDING);
         repairRecord.setCreatedAt(new Date());
         repairRecord.setJobOrderNumber("PENDING");
@@ -141,6 +140,31 @@ public class RepairRecordService {
         return repo.findByClient_User_UsernameOrderByRepairDateDesc(username).stream()
                 .filter(RepairRecord::isVisibleToCustomer)
                 .collect(Collectors.toList());
+    }
+
+    // The repair's date is the booking's slot, in the app's own zone.
+    private static Date slotToDate(LocalDate date, LocalTime time) {
+        return Date.from(date.atTime(time).atZone(ZoneId.systemDefault()).toInstant());
+    }
+
+    // A booking moved to a new slot (any reschedule, by the customer or an admin): the repair it created
+    // follows, so its date is never left on the old slot. Only a repair that is still PENDING moves - one
+    // in progress, completed or released has its own history and is left alone.
+    // When the booking was EXPIRED and is being revived by an admin (revived = true), a repair that the
+    // expiry closed is reopened first: CANCELLED with a cost of exactly 0 goes back to PENDING (it stays
+    // hidden, because its booking is PENDING again). A cancelled repair with a cost, or one an admin has
+    // since edited into any other state, is never overwritten.
+    public void followRescheduledSlot(Appointment appointment, boolean revived) {
+        Date slot = slotToDate(appointment.getPreferredDate(), appointment.getPreferredTime());
+        for (RepairRecord repair : repo.findByAppointment_AppointmentId(appointment.getAppointmentId())) {
+            if (revived && repair.getStatus() == RepairRecord.RepairStatus.CANCELLED && repair.getCost() == 0) {
+                repair.setStatus(RepairRecord.RepairStatus.PENDING);
+            }
+            if (repair.getStatus() == RepairRecord.RepairStatus.PENDING) {
+                repair.setRepairDate(slot);
+                repo.save(repair);
+            }
+        }
     }
 
     // Closes the repair a booking created, because the booking ended without the visit happening (it

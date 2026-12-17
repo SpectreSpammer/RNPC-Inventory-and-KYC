@@ -240,16 +240,21 @@ public class AppointmentController {
 
     @PutMapping("/cancel/{id}")
     public String cancelAppointment(@PathVariable("id") Long id, Authentication authentication) {
-        boolean wasConfirmed = appointmentService.getAppointmentById(id).getStatus() == Appointment.Status.CONFIRMED;
+        Appointment before = appointmentService.getAppointmentById(id);
+        boolean wasConfirmed = before.getStatus() == Appointment.Status.CONFIRMED;
+        // A live booking whose fee was already kept can only be a revived one (the fee was kept when it
+        // expired). Cancelling it keeps the fee kept; the notice must say so, not blame the 5-hour rule.
+        boolean feeAlreadyKept = before.getStatus() != Appointment.Status.CANCELLED
+                && before.getRefundStatus() == Appointment.RefundStatus.NOT_REFUNDABLE;
         if (isAdmin(authentication)) {
             // False for an EXPIRED appointment: nothing was cancelled, so nobody is told it was.
             if (appointmentService.cancelAppointment(id)) {
-                notifyCancellation(id, wasConfirmed);
+                notifyCancellation(id, wasConfirmed, feeAlreadyKept);
             }
         } else if (isSignedIn(authentication)) {
             appointmentService.cancelAppointmentAsCustomer(id, authentication.getName());
             if (appointmentService.getAppointmentById(id).getStatus() == Appointment.Status.CANCELLED) {
-                notifyCancellation(id, wasConfirmed);
+                notifyCancellation(id, wasConfirmed, feeAlreadyKept);
             }
         }
         return "redirect:/appointment";
@@ -262,7 +267,9 @@ public class AppointmentController {
     // still-PENDING appointment always lands in the refundable branch below; NOT_REFUNDABLE only
     // happens once it was already CONFIRMED, or (for an admin cancelling a PENDING one) within 5h
     // of the slot.
-    private void notifyCancellation(Long id, boolean wasConfirmed) {
+    // feeAlreadyKept is captured the same way: true for a revived booking whose fee was kept when it
+    // expired, which is not refundable for that reason and neither of the two above.
+    private void notifyCancellation(Long id, boolean wasConfirmed, boolean feeAlreadyKept) {
         Appointment appointment = appointmentService.getAppointmentById(id);
         String when = appointment.getPreferredDate() + " " + appointment.getPreferredTime();
         String message;
@@ -270,11 +277,16 @@ public class AppointmentController {
             message = "Your appointment on " + when + " was cancelled. You're eligible for a refund of your "
                     + "reservation payment - we'll process it soon.";
         } else if (appointment.getRefundStatus() == Appointment.RefundStatus.NOT_REFUNDABLE) {
-            message = wasConfirmed
-                    ? "Your appointment on " + when + " was cancelled. Since the schedule was already confirmed, "
-                            + "the reservation payment is not refundable."
-                    : "Your appointment on " + when + " was cancelled. Since this was within 5 hours of the "
-                            + "scheduled time, the reservation payment is not refundable.";
+            if (feeAlreadyKept) {
+                message = "Your appointment on " + when + " was cancelled. The reservation payment was already "
+                        + "kept after a missed appointment, so it is not refundable.";
+            } else if (wasConfirmed) {
+                message = "Your appointment on " + when + " was cancelled. Since the schedule was already "
+                        + "confirmed, the reservation payment is not refundable.";
+            } else {
+                message = "Your appointment on " + when + " was cancelled. Since this was within 5 hours of the "
+                        + "scheduled time, the reservation payment is not refundable.";
+            }
         } else {
             message = "Your appointment on " + when + " has been cancelled.";
         }
