@@ -102,10 +102,10 @@ class FilesSecurityTest {
 
     @Test
     void anExistingFileThatIsNotAllowedIsNoLongerServedStatically() throws Exception {
-        assertTrue(Files.isRegularFile(Path.of("public/images/maribank.jpg")), "the fixture file must exist");
+        assertTrue(Files.isRegularFile(Path.of("public/images/maribank-qr.png")), "the fixture file must exist");
 
         // the mocked allow-list refuses this name, so only a static mapping could still return it
-        mvc.perform(get("/images/maribank.jpg")).andExpect(
+        mvc.perform(get("/images/maribank-qr.png")).andExpect(
                 org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isNotFound());
     }
 

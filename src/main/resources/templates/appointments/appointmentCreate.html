@@ -237,9 +237,9 @@
                     <div class="text-danger appointment-field-error" th:if="${#fields.hasErrors('paymentMethod')}" th:errors="*{paymentMethod}"></div>
                 </div>
             <div class="appointment-qr" id="apptQrDisplay" hidden>
-                <p>Scan to Pay via <strong id="apptQrBankName"></strong></p>
-                <img src="/images/maribank.jpg" alt="Payment QR code"/>
-                <p class="appointment-muted">Testing only - the same sample QR is shown for every payment method.</p>
+                <p>Scan to Pay via <strong data-qr-name></strong></p>
+                <img data-qr-image alt="Payment QR code"/>
+                <p class="appointment-muted" data-qr-note></p>
             </div>
 <div class="mb-3">
                     <label for="referenceNumber" class="form-label">Reference Number</label>
@@ -310,6 +310,7 @@
 <th:block th:replace="~{fragments/layout-app :: app-script}"></th:block>
 <th:block th:replace="~{fragments/appointment-ui :: script}"></th:block>
 <script th:src="@{/js/phone-format.js}"></script>
+<script th:src="@{/js/payment-qr.js}"></script>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -404,9 +405,8 @@ document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('[data-summary],[data-review]').forEach(function (target) {
             target.textContent = value(target.dataset.summary || target.dataset.review) || target.dataset.empty || (target.dataset.summary ? 'Not selected yet' : 'Not provided');
         });
-        const payment = value('paymentMethod');
-        document.getElementById('apptQrDisplay').hidden = !payment;
-        document.getElementById('apptQrBankName').textContent = payment;
+        const payment = form.querySelector('input[name="paymentMethod"]:checked');
+        showPaymentQr(document.getElementById('apptQrDisplay'), payment ? payment.value : '');
     }
     form.addEventListener('input', updateSummary);
     form.addEventListener('change', updateSummary);

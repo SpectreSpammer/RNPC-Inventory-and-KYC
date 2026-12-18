@@ -1744,7 +1744,7 @@ mapping for it, and `files/FileController` serves every file and decides who may
 - **A refused file is a 404, never a 403**, the same as an unknown one.
 - **`/images/` is an allow-list** (`files/PublicImages`), because every kind of upload shares one
   folder and the name does not say which kind it is: a name is public only if a parts record uses it
-  or it is in `SHOP_FILES` (`maribank.jpg`, the payment QR code), and no client, repair, order or
+  or it is in `SHOP_FILES` (`maribank-qr.png`, the payment QR code), and no client, repair, order or
   appointment uses it. A leftover file no record points at is refused. No file was moved or renamed.
   ⚠️ **A new parts category must be added to `PublicImages.PART_QUERIES`** or its photos will not
   load, and a new kind of private upload to `PRIVATE_QUERIES`; `PublicImagesTest` fails if an entity
@@ -1766,10 +1766,23 @@ mapping for it, and `files/FileController` serves every file and decides who may
   else. A guest has no account, so placing an order or booking remembers the id in the HTTP session
   and that session can see the page and its receipt. A repair photo is refused to its owner while the
   repair is still hidden from them (`RepairRecord.isVisibleToCustomer()`).
-- ⚠️ `public/images/` is **not** gitignored and some uploads are tracked in git.
+- ⚠️ `public/images/*` is gitignored except for the files `.gitignore` negates, but uploads committed
+  before that rule are still tracked in git.
 
 Tests (context-free): `FileControllerTest`, `FilesSecurityTest`, `PublicImagesTest` and
 `PlacedRecordAccessTest`.
+
+### Payment QR codes
+
+Checkout and appointment booking show a QR for the selected payment method.
+`static/js/payment-qr.js` is the one list of which method gets which code and what the line under it
+says. Today all four methods share the Maribank account's InstaPay code
+(`public/images/maribank-qr.png`, the code alone - no name, account digits or referral code), and the
+line says it pays the Maribank account and can be scanned from GCash, BPI, RCBC or any InstaPay app.
+To give a method its own code: put the real image in `public/images/`, add the file name to
+`PublicImages.SHOP_FILES` and a `!public/images/...` line to `.gitignore`, then point the method at
+it in `payment-qr.js`. Never label a code as another bank's account. `PublicImagesTest` fails if the
+list names a file that is missing or not public.
 
 ### The name shown for a person
 
@@ -1820,6 +1833,11 @@ Found and deliberately left for their own batches. Do not fix one as a side effe
 
 - **`/computer` searches only brand and model**, while the removed list pages searched every column
   (the socket on CPUs, the efficiency rating on PSUs). Worth adding to `/computer` later.
+- **No small-screen sidebar.** The shared layout's 264px sidebar stays on a phone, leaving about
+  110px of content on a 375px screen. It and the viewport tag are one task: most shared-layout pages
+  declare the tag themselves, while both order lists, the PC builder, My Builds, search, `/preview`,
+  checkout, order confirmation, notifications and `static/index.html` do not, and adding it without a
+  small-screen sidebar makes the shared-layout ones worse.
 - **No CSRF protection.** Disabled app-wide and no form carries a token, so another site can submit
   any of this app's forms with a signed-in person's session.
 - **Mark Paid doesn't check the order's status.** `OrderService.markAsPaid` will set any order PAID, so

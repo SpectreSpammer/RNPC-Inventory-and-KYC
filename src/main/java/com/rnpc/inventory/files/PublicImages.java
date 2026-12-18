@@ -18,7 +18,7 @@ import java.util.Set;
 public class PublicImages {
 
     /** The shop's own pictures that no record refers to: the payment QR code. */
-    static final Set<String> SHOP_FILES = Set.of("maribank.jpg");
+    static final Set<String> SHOP_FILES = Set.of("maribank-qr.png");
 
     /** Catalogue photos. A new parts category must be added here or its photos will not load. */
     static final List<String> PART_QUERIES = List.of(

@@ -117,10 +117,11 @@
                     <div class="text-danger" th:if="${#fields.hasErrors('paymentMethod')}" th:errors="*{paymentMethod}"></div>
                 </div>
 
-                <div class="mb-3 text-center border rounded p-3" id="qrDisplay" style="display:none;">
-                    <div class="fw-bold mb-2">Scan to Pay via <span id="qrBankName"></span></div>
-                    <img src="/images/maribank.jpg" alt="Payment QR code" class="img-fluid" style="max-width:220px;"/>
-                    <div class="text-muted small mt-2">(Testing only - the same sample QR is shown for every payment method)</div>
+                <!-- Filled by /js/payment-qr.js, which says which code each method gets. -->
+                <div class="mb-3 text-center border rounded p-3" id="qrDisplay" hidden>
+                    <div class="fw-bold mb-2">Scan to Pay via <span data-qr-name></span></div>
+                    <img data-qr-image alt="Payment QR code" class="img-fluid" style="max-width:220px;"/>
+                    <div class="text-muted small mt-2" data-qr-note></div>
                 </div>
 
                 <div class="mb-3">
@@ -176,18 +177,17 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.min.js" integrity="sha384-cVKIPhG8x1Sk6rCthFF7P4l0sylTs9I6I0J3RYh7tPpLTU5niIt1wBcp9czwI6c" crossorigin="anonymous"></script>
 <script th:replace="~{fragments/nav :: sidebarScript}"></script>
 <script th:src="@{/js/phone-format.js}"></script>
+<script th:src="@{/js/payment-qr.js}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const form = document.getElementById('checkoutForm');
         const qrDisplay = document.getElementById('qrDisplay');
-        const qrBankName = document.getElementById('qrBankName');
         const radios = document.querySelectorAll('input[name="paymentMethod"]');
         const bankLabels = { GCASH: 'GCash', MARIBANK: 'Maribank', BPI: 'BPI', RCBC: 'RCBC' };
 
         radios.forEach(function (radio) {
             radio.addEventListener('change', function () {
-                qrDisplay.style.display = '';
-                qrBankName.textContent = bankLabels[radio.value] || radio.value;
+                showPaymentQr(qrDisplay, radio.value);
             });
             if (radio.checked) radio.dispatchEvent(new Event('change'));
         });

@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -74,7 +76,21 @@ class PublicImagesTest {
 
     @Test
     void theShopsQrCodeIsPublic() {
-        assertTrue(images().isPublic("maribank.jpg"));
+        assertTrue(images().isPublic("maribank-qr.png"));
+    }
+
+    @Test
+    void everyQrCodeThePagesShowExistsAndIsPublic() throws Exception {
+        Matcher codes = Pattern.compile("'/images/([^']+)'")
+                .matcher(Files.readString(Path.of("src/main/resources/static/js/payment-qr.js")));
+        int found = 0;
+        while (codes.find()) {
+            String name = codes.group(1);
+            assertTrue(Files.isRegularFile(Path.of("public/images", name)), name + " is missing");
+            assertTrue(images().isPublic(name), name + " is not in PublicImages.SHOP_FILES");
+            found++;
+        }
+        assertTrue(found > 0, "payment-qr.js names no code");
     }
 
     @Test

@@ -56,7 +56,7 @@ logs from railway/
 ### tracked whatever this says; to add a new shop or part photo on purpose, negate it below or
 ### use git add -f ###
 public/images/*
-!public/images/maribank.jpg
+!public/images/maribank-qr.png
 !public/images/Samsung 980 pro.jpg
 !public/images/kingston a400.jpg
 !public/images/wd black.webp
