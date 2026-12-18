@@ -51,3 +51,25 @@ logs from railway/
 
 # Private account profile uploads
 /private/profile-photos/
+
+### Uploads - the app writes customer photos, IDs and receipts here. Files already in git stay
+### tracked whatever this says; to add a new shop or part photo on purpose, negate it below or
+### use git add -f ###
+public/images/*
+!public/images/maribank.jpg
+!public/images/Samsung 980 pro.jpg
+!public/images/kingston a400.jpg
+!public/images/wd black.webp
+!public/images/1718969791810_1718914748941_wd black.webp
+!public/images/1750426743043_wd black.webp
+
+### Local environment, logs, dumps, keys and per-machine config ###
+.env
+.env.*
+*.log
+*.sql
+*.pem
+*.key
+*.p12
+*.jks
+application-*.properties
