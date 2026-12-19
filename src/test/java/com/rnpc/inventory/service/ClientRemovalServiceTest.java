@@ -444,7 +444,7 @@ class ClientRemovalServiceTest {
         nami.setArchivedAt(new Date());
         when(repo.findAll(any(Sort.class))).thenReturn(List.of(nami));
 
-        assertTrue(service.findByContactNumber("0917 234 5678").isEmpty());
+        assertTrue(firstWithNumber("0917 234 5678").isEmpty());
         assertTrue(service.findOtherWithContactNumber("0917 234 5678", null).isEmpty());
     }
 
@@ -466,5 +466,9 @@ class ClientRemovalServiceTest {
         assertEquals(1, s.getDeletedRepairs());
         verify(orders).findAll();
         verify(appointments).findAll();
+    }
+
+    private Optional<Client> firstWithNumber(String number) {
+        return service.findAllByContactNumber(number).stream().findFirst();
     }
 }

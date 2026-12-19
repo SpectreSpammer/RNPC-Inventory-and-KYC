@@ -258,20 +258,20 @@ public class OrderController {
     // An admin cross-checks the reference number manually and marks the order PAID (see markPaid).
     private Order placeOrderInternal(CheckoutDto checkoutDto, Map<String, Integer> selections,
                                       Authentication authentication) {
-        Client client = clientService.findByContactNumber(checkoutDto.getContactNumber())
-                .orElseGet(() -> {
-                    ClientDto clientDto = new ClientDto();
-                    clientDto.setFullName(checkoutDto.getFullName());
-                    clientDto.setContactNumber(checkoutDto.getContactNumber());
-                    clientDto.setEmail(checkoutDto.getEmail());
-                    clientDto.setAddress(checkoutDto.getAddress());
-                    return clientService.saveClient(clientDto);
-                });
-
-        if (isSignedIn(authentication)) {
-            userService.findByUsername(authentication.getName())
-                    .ifPresent(user -> clientService.linkToUser(client, user));
-        }
+        ClientDto typed = new ClientDto();
+        typed.setFullName(checkoutDto.getFullName());
+        typed.setContactNumber(checkoutDto.getContactNumber());
+        typed.setEmail(checkoutDto.getEmail());
+        typed.setAddress(checkoutDto.getAddress());
+        boolean staff = isAdmin(authentication);
+        User signedIn = isSignedIn(authentication)
+                ? userService.findByUsername(authentication.getName()).orElse(null) : null;
+        String origin = staff
+                ? (signedIn == null ? "Staff"
+                        : "Staff " + signedIn.getEmployeeLabel(DisplayNames.googleFirstName(authentication)))
+                        + ", admin checkout"
+                : (signedIn == null ? "Guest" : "Customer") + ", at checkout";
+        Client client = clientService.clientForBooking(typed, staff ? null : signedIn, staff, origin);
 
         Order.PaymentMethod paymentMethod = Order.PaymentMethod.valueOf(checkoutDto.getPaymentMethod());
         Order.FulfilmentMethod fulfilmentMethod = Order.FulfilmentMethod.valueOf(checkoutDto.getFulfilmentMethod());

@@ -27,13 +27,19 @@ public class Client {
     // photo are cleared. Null for every active client. See ClientService.removeClient.
     private Date archivedAt;
 
-    // Set when this client record was created (or first re-used) while someone was logged in -
-    // it's how a customer's own appointments/repair history get scoped to their account, since
-    // Client rows are otherwise looked up anonymously by contact number. Null for walk-ins that
-    // an admin entered directly (e.g. via /ticket/create) without a logged-in customer involved.
+    // The sign-in account this record belongs to - it's how a customer's own orders, appointments
+    // and repair history get scoped to them. Set only when the record is created for that account
+    // (ClientService.clientForBooking), never on a record that already existed. Null for walk-ins
+    // and signed-out bookings.
     @ManyToOne
     @JoinColumn(name = "user_id")
     private User user;
+
+    // When and how a booking, checkout or walk-in ticket created this record, which is also when
+    // and how `user` was set, if it was. Unlinked records carry both too (guest or staff). Null on
+    // records made before these existed and on ones added from the Customers page.
+    private Date linkedAt;
+    private String linkedBy;
 
     public Long getClientId() {
         return clientId;
@@ -109,5 +115,21 @@ public class Client {
 
     public void setUser(User user) {
         this.user = user;
+    }
+
+    public Date getLinkedAt() {
+        return linkedAt;
+    }
+
+    public void setLinkedAt(Date linkedAt) {
+        this.linkedAt = linkedAt;
+    }
+
+    public String getLinkedBy() {
+        return linkedBy;
+    }
+
+    public void setLinkedBy(String linkedBy) {
+        this.linkedBy = linkedBy;
     }
 }

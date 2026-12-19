@@ -13,10 +13,11 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.servlet.view.InternalResourceViewResolver;
 
-import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -32,8 +33,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 /**
- * Email, address and brand are optional (batch 5); a contact number in any format must reach an
- * existing client through the shared PhoneNumbers matcher (batch 2) instead of creating a duplicate.
+ * Email, address and brand are optional (batch 5); which record the ticket goes on is
+ * ClientService.clientForBooking's rule (see BookingLinkTest, which runs it for real).
  * Real TicketController and validation, mocked services; views are not rendered (only their names
  * are checked), so this needs no Spring context, templates or database.
  */
@@ -87,15 +88,14 @@ class TicketControllerTest {
 
     @Test
     void creatingATicketWithNoEmailAddressOrBrandIsSaved() throws Exception {
-        when(clientService.findByContactNumber(any())).thenReturn(Optional.empty());
         Client newClient = client(5L, "Walk-in Customer");
-        when(clientService.saveClient(any())).thenReturn(newClient);
+        when(clientService.clientForBooking(any(), isNull(), eq(true), eq("Staff, walk-in ticket"))).thenReturn(newClient);
         when(repairRecordService.createFromTicket(eq(newClient), any(), any())).thenReturn(repair(1L, "SUP-00001"));
 
         mvc.perform(validForm())
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/ticket/1"));
-        verify(clientService).saveClient(any());
+        verify(repairRecordService).createFromTicket(eq(newClient), any(), any());
     }
 
     @Test
@@ -104,7 +104,7 @@ class TicketControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("tickets/ticketCreate"))
                 .andExpect(model().attributeHasFieldErrorCode("ticketDto", "email", "Email"));
-        verify(clientService, never()).saveClient(any());
+        verify(clientService, never()).clientForBooking(any(), any(), anyBoolean(), any());
     }
 
     @Test
@@ -112,25 +112,7 @@ class TicketControllerTest {
         mvc.perform(validForm().param("address", "x".repeat(501)))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeHasFieldErrorCode("ticketDto", "address", "Size"));
-        verify(clientService, never()).saveClient(any());
-    }
-
-    // ---- Cross-format client match (batch 2's shared matcher) -------------------------------------
-
-    @Test
-    void aContactNumberInADifferentFormatReachesTheSameExistingClient() throws Exception {
-        // findByContactNumber already normalises through PhoneNumbers.matchKey - this exercises
-        // that a ticket submitted with an unformatted number still reuses the existing client
-        // rather than creating a duplicate.
-        Client existing = client(9L, "Nand Test");
-        when(clientService.findByContactNumber("09172345678")).thenReturn(Optional.of(existing));
-        when(repairRecordService.createFromTicket(eq(existing), any(), any())).thenReturn(repair(2L, "SUP-00002"));
-
-        mvc.perform(validForm("Typed Differently", "09172345678"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/ticket/2"));
-        verify(clientService, never()).saveClient(any());
-        verify(repairRecordService).createFromTicket(eq(existing), any(), any());
+        verify(clientService, never()).clientForBooking(any(), any(), anyBoolean(), any());
     }
 
     // ---- A matched client keeps its own data; only blanks are filled in (batch 5) ------------------
@@ -141,13 +123,12 @@ class TicketControllerTest {
         // (see ClientServiceTest.fillMissingDetailsNeverOverwritesAnExistingValue) - this just
         // confirms the controller hands the typed values to it rather than to saveClient.
         Client existing = client(9L, "Nand Test");
-        when(clientService.findByContactNumber("0999 000 0000")).thenReturn(Optional.of(existing));
+        when(clientService.clientForBooking(any(), isNull(), eq(true), any())).thenReturn(existing);
         when(repairRecordService.createFromTicket(eq(existing), any(), any())).thenReturn(repair(3L, "SUP-00003"));
 
         mvc.perform(validForm().param("email", "typed@example.com").param("address", "Typed Address"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/ticket/3"));
-        verify(clientService, never()).saveClient(any());
         verify(clientService).fillMissingDetails(existing, "Walk-in Customer", "typed@example.com", "Typed Address");
     }
 

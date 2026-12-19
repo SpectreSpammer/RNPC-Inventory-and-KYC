@@ -21,6 +21,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -28,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 /**
- * The client forms refuse a number that belongs to a different client, naming that client. Real
+ * The client forms accept a number another client already has, and say which one. Real
  * ClientController and validation, mocked services; views are not rendered (only their names are
  * checked), so this needs no Spring context, templates or database.
  */
@@ -60,74 +61,55 @@ class ClientControllerTest {
     }
 
     @Test
-    void creatingAClientWithAnExistingNumberInAnotherFormatIsRejectedNamingTheClient() throws Exception {
-        when(service.findOtherWithContactNumber("+63 917-234-5678", null)).thenReturn(Optional.of(nand()));
+    void creatingAClientWithAnExistingNumberIsSavedAndNamesTheOtherRecord() throws Exception {
+        Client saved = new Client();
+        saved.setClientId(30L);
+        when(service.saveClient(any())).thenReturn(saved);
+        when(service.findOtherWithContactNumber("+63 917-234-5678", 30L)).thenReturn(Optional.of(nand()));
 
         mvc.perform(form(post("/client/create"), "+63 917-234-5678"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("clients/clientCreate"))
-                .andExpect(model().attributeHasFieldErrors("clientDto", "contactNumber"))
-                .andExpect(model().attributeHasFieldErrorCode("clientDto", "contactNumber", "duplicate"));
-        verify(service, never()).saveClient(any());
-    }
-
-    @Test
-    void theRejectionMessageNamesTheExistingClientAndTheirId() throws Exception {
-        when(service.findOtherWithContactNumber("09172345678", null)).thenReturn(Optional.of(nand()));
-
-        String message = mvc.perform(form(post("/client/create"), "09172345678")).andReturn()
-                .getModelAndView().getModel().get("org.springframework.validation.BindingResult.clientDto")
-                .toString();
-        org.junit.jupiter.api.Assertions.assertTrue(message.contains("Nand Test"), message);
-        org.junit.jupiter.api.Assertions.assertTrue(message.contains("client #12"), message);
-    }
-
-    @Test
-    void creatingAClientWithAFreeNumberIsSavedAndRedirects() throws Exception {
-        when(service.findOtherWithContactNumber(any(), eq(null))).thenReturn(Optional.empty());
-
-        mvc.perform(form(post("/client/create"), "0999 000 0000"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/client"));
+                .andExpect(redirectedUrl("/client"))
+                .andExpect(flash().attribute("sharedNumberNotice",
+                        "Someone Else was saved. Nand Test (client #12) has the same contact number."));
         verify(service).saveClient(any());
     }
 
     @Test
-    void editingAClientToAnotherClientsNumberIsRejected() throws Exception {
+    void creatingAClientWithAFreeNumberIsSavedWithNoNotice() throws Exception {
+        when(service.saveClient(any())).thenReturn(new Client());
+
+        mvc.perform(form(post("/client/create"), "0999 000 0000"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/client"))
+                .andExpect(flash().attributeCount(0));
+        verify(service).saveClient(any());
+    }
+
+    @Test
+    void editingAClientToAnotherClientsNumberIsSavedAndNamesTheOtherRecord() throws Exception {
         when(service.findOtherWithContactNumber("09172345678", 2L)).thenReturn(Optional.of(nand()));
-        when(service.getClientById(2L)).thenReturn(new Client());
 
         mvc.perform(form(put("/client/update/2"), "09172345678"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("clients/clientEdit"))
-                .andExpect(model().attributeHasFieldErrorCode("clientDto", "contactNumber", "duplicate"));
-        verify(service, never()).updateClient(any(), any());
-    }
-
-    @Test
-    void editingAClientAndKeepingTheirOwnNumberIsAllowed() throws Exception {
-        // The service excludes the client being edited, so it reports no clash.
-        when(service.findOtherWithContactNumber("0917 234 5678", 12L)).thenReturn(Optional.empty());
-
-        mvc.perform(form(put("/client/update/12"), "0917 234 5678"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/client"));
-        verify(service).updateClient(eq(12L), any());
+                .andExpect(redirectedUrl("/client"))
+                .andExpect(flash().attributeExists("sharedNumberNotice"));
+        verify(service).updateClient(eq(2L), any());
     }
 
     @Test
-    void aNumberThatFailsValidationDoesNotAlsoGetADuplicateError() throws Exception {
+    void anInvalidNumberIsStillRefused() throws Exception {
         mvc.perform(form(post("/client/create"), "abc"))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeHasFieldErrorCode("clientDto", "contactNumber", "Pattern"));
-        verify(service, never()).findOtherWithContactNumber(any(), any());
+        verify(service, never()).saveClient(any());
     }
 
     // ---- Email and address: optional (batch 4) --------------------------------------------------
 
     @Test
     void creatingAClientWithNoEmailOrAddressIsSaved() throws Exception {
-        when(service.findOtherWithContactNumber(any(), eq(null))).thenReturn(Optional.empty());
+        when(service.saveClient(any())).thenReturn(new Client());
 
         mvc.perform(post("/client/create")
                         .param("fullName", "Someone Else")
@@ -152,7 +134,6 @@ class ClientControllerTest {
 
     @Test
     void aRejectedPhotoOnCreateReRendersTheFormWithoutRedirecting() throws Exception {
-        when(service.findOtherWithContactNumber(any(), eq(null))).thenReturn(Optional.empty());
         when(service.saveClient(any())).thenThrow(new IllegalArgumentException("Choose a JPG or PNG no larger than 5 MB."));
 
         mvc.perform(form(post("/client/create"), "0999 000 0000"))
@@ -163,7 +144,6 @@ class ClientControllerTest {
 
     @Test
     void aRejectedPhotoOnUpdateReRendersTheEditFormWithoutRedirecting() throws Exception {
-        when(service.findOtherWithContactNumber("0917 234 5678", 12L)).thenReturn(Optional.empty());
         when(service.getClientById(12L)).thenReturn(nand());
         when(service.updateClient(eq(12L), any())).thenThrow(new IllegalArgumentException("Only JPG and PNG images are supported."));
 

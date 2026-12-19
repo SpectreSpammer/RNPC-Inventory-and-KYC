@@ -156,6 +156,18 @@ ALTER TABLE rnpc_appointments
     ADD COLUMN contact_address TEXT NULL;
 ```
 
+**Two columns added to the existing `rnpc_clients`** (walk-in linking step 1; `Client.linkedAt`, a
+`java.util.Date`, and `linkedBy`, a `String`, both nullable - when and how a booking, checkout or
+walk-in ticket created the record; null on every record made before this - **applied locally by
+`ddl-auto`, not yet on Railway**). `ddl-auto=update` adds them at the next start; for a managed
+database they are safe to run before the new build:
+
+```sql
+ALTER TABLE rnpc_clients
+    ADD COLUMN linked_at DATETIME(6) NULL,
+    ADD COLUMN linked_by VARCHAR(255) NULL;
+```
+
 **Three new tables for support tickets.** `data` is `LONGBLOB` - set explicitly via
 `columnDefinition`, and also what Hibernate would infer for a `@Lob byte[]` on MySQL:
 
@@ -501,10 +513,13 @@ DROP TEMPORARY TABLE tmp_dup_keys;
 more clients that the app now treats as one phone. Step 3 deliberately skips them (they stay in
 their old spelling), so a clash never blocks the other clients, but until you merge them:
 
-- new tickets, appointments and checkouts attach to the **lowest `client_id`** in the group (the app
-  used to throw on this; it now picks the oldest), and
-- the client form refuses to save either of them with that number, because it belongs to "another
-  client" - so they cannot be fixed by editing, only merged.
+- walk-in tickets, admin and signed-out bookings attach to the **lowest unlinked `client_id`** in
+  the group (the app used to throw on this); signed-in bookings follow the rules under Clients,
+  and
+- the client form saves either of them, with a notice naming the other.
+
+Two records sharing a number is now normal (see Clients under Feature slices), so merge only pairs
+that really are one person entered twice.
 
 Merge by hand, one group at a time: pick the client to keep, repoint the history, then delete the
 other. **Do not delete the extra client from the Customers page first** - removing a customer
@@ -1027,9 +1042,10 @@ it onto `imageFile`, the same pattern `ProfileController` already uses for the s
 `ProfilePhotoService` keeps its own copy of these rules (it also re-encodes to PNG) and is not routed
 through the validator.
 
-The duplicate-number rejection from customers batch 2 (`ClientController.rejectDuplicateNumber`) is
-unchanged on both forms, `data-phone-format` from batch 2b stays on the contact number field, and a
-successful save on either form redirects to `/client`, same as before.
+Neither form refuses a number another client already has: after saving,
+`ClientController.noteSharedNumber` flashes a `sharedNumberNotice` naming one other record, shown on
+the list page. `data-phone-format` from batch 2b stays on the contact number field, and a successful
+save on either form redirects to `/client`.
 
 `ClientController.showClientList` builds `ClientView` rows the way `LaptopPartsController` builds
 `LaptopPartView` rows: read every client, then every repair record in **one** query via
@@ -1161,15 +1177,12 @@ required. Since a ticket-created repair's `brand` can now be blank where it neve
 one display string - now check `#strings.isEmpty(repair.brand)` first, so a blank brand doesn't
 leave a dangling " - " or an empty parenthesis.
 
-**A ticket's contact number is matched the same way everywhere else does** (`ClientService
-.findByContactNumber`, via `PhoneNumbers.matchKey` - already correct before this batch, carried over
-unchanged into the converted template). What happens on a match was a deliberate decision, not a
-default: before batch 5 a match silently kept 100% of the existing client's stored data and
-discarded whatever the admin had just typed, with no way to tell. Now (`ClientService
-.fillMissingDetails`) a match keeps every value the client already has and fills in only the fields
-that are blank - the admin's typed name/email/address is used strictly as a gap-filler, never as an
-overwrite, so a walk-in typo can never silently replace a client's real details. A free number still
-creates a new client exactly as before, via the same `ClientService.saveClient` path.
+**A walk-in ticket goes on an unlinked record** with the typed number (matched via
+`PhoneNumbers.matchKey`), or a new one - never one linked to a sign-in account (`ClientService
+.clientForBooking`, see Clients under Feature slices). On a match, `ClientService.fillMissingDetails`
+keeps every value the record already has and fills in only the blank fields - the typed name, email
+and address are a gap-filler, never an overwrite, so a walk-in typo can never silently replace a
+client's real details.
 
 **`tickets/ticketPrint.html` (customers batch 6) is now converted** to `fragments/layout-app.html`,
 matching `gpt/admin/"Ticket created - screen@1x.png"` (the page) and
@@ -1506,8 +1519,20 @@ have no test and are checked by hand.
   `ACTIVE_ORDER` (a PAID order with a live build stage), else `SAVED_BUILD`, else `EMPTY` - so the
   template branches once with `th:switch`.
 - **Clients** - `ClientController` (`/client`). A `Client` is the billing/contact record; a `User`
-  is the sign-in account. They're linked via `ClientService.linkToUser` at checkout, which is how a
-  customer's own orders become visible to them.
+  is the sign-in account, and `Client.user` is what makes a customer's own orders, repairs and
+  appointments visible to them.
+  ⚠️ **An account is only ever linked to a record created for it, never to one that already existed**
+  - a typed phone number proves nothing. Checkout and booking both call
+  `ClientService.clientForBooking`: signed in, the account's own record (the one with the typed
+  number, else its oldest), or a new one created already linked, with `linkedAt` / `linkedBy`; signed
+  out, and for **staff** acting for someone (walk-in ticket, admin booking or checkout), an
+  **unlinked** record with that number or a new one - never a linked one, since a stranger may have
+  typed that number first. Every record these flows create carries `linkedAt` / `linkedBy`
+  ("Customer, at booking", "Guest, at checkout", "Staff {label}, walk-in ticket"), linked or not; a
+  reused record is not restamped, and one added from the Customers page has neither. So **two or more records may share a number** - never write code that
+  assumes one. Nothing sets `user` on an existing record; staff Link and Unlink buttons are not built
+  yet, so an account holder does not see walk-in work until it is linked by hand. Tests:
+  `BookingLinkTest`.
   **Contact numbers have one format and one matcher, `util/PhoneNumbers`** - do not write a second
   copy. A Philippine mobile is stored and shown as `0917 234 5678` (eleven digits, grouped 4-3-4);
   anything else keeps what was typed, cleaned of stray characters. Two numbers are the same phone
@@ -1515,13 +1540,10 @@ have no test and are checked by hand.
   equal, so `09172345678`, `0917-234-5678` and `+639172345678` all match. The five DTOs that take a
   number (`ClientDto`, `TicketDto`, `AppointmentDto`, `CheckoutDto`, `ProfileDto`) share one
   `PhoneNumbers.PATTERN`. `ClientService` is where it is applied: `saveClient` / `updateClient` store
-  the formatted form, `findByContactNumber` (used by the ticket, appointment and checkout
-  find-or-create) compares digits in Java and returns the **oldest** match rather than throwing if
-  old data still holds duplicates, and `findOtherWithContactNumber` backs the duplicate check.
-  `ClientController` rejects a new or edited client whose number belongs to a different client,
-  naming that client and their id. `rnpc_clients.contact_number` is not unique in the database (the
-  stored form is not guaranteed canonical), so the check is application-level. The by-hand SQL for
-  existing rows is under "Database changes not in migrations".
+  the formatted form, `findAllByContactNumber` compares digits in Java and returns every match,
+  **oldest first**, and `findOtherWithContactNumber` backs the shared-number notice on the client
+  forms. `rnpc_clients.contact_number` is not unique. The by-hand
+  SQL for existing rows is under "Database changes not in migrations".
   **The field formats itself as it is typed** via one shared script, `static/js/phone-format.js`,
   attached to any input carrying `data-phone-format` (client create/edit, walk-in ticket,
   appointment, checkout, profile) - never copy its logic into a template and never hardcode a field
@@ -1842,9 +1864,13 @@ Found and deliberately left for their own batches. Do not fix one as a side effe
   any of this app's forms with a signed-in person's session.
 - **Mark Paid doesn't check the order's status.** `OrderService.markAsPaid` will set any order PAID, so
   an old tab can revive a cancelled order, or silently drop a pending cancellation request.
-- **A signed-in booking can claim a walk-in's record.** Checkout and appointment booking file by
-  phone number and `linkToUser` links an unlinked record to whoever is signed in, which shows that
-  account the record's whole history. Planned as step 3 of the phone matching work.
+- **Walk-in linking step 2, decided but not built.** Besides Link and Unlink buttons, the walk-in
+  ticket form and the booking form an admin uses must say **at the point of entry** when the typed
+  number matches an existing customer account, and offer to link the new record to it there. The
+  admin is standing in front of the customer, so they are the one to confirm it - show the account's
+  name and email, because a matching number only means someone typed it. Silent skipping plus a
+  later cleanup was rejected. To settle then: these flows reuse an unlinked record when one exists,
+  so linking it would expose its earlier history (signed-out bookings included) to that account.
 
 ## Known dead code
 

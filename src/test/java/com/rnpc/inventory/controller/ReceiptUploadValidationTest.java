@@ -46,6 +46,7 @@ import static org.hamcrest.Matchers.hasProperty;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -213,7 +214,7 @@ class ReceiptUploadValidationTest {
     }
 
     private void assertNothingCreated() {
-        verify(clientService, never()).findByContactNumber(any());
+        verify(clientService, never()).clientForBooking(any(), any(), anyBoolean(), any());
         verify(clientService, never()).saveClient(any());
         verify(orderService, never()).createOrder(any(), any(), any(), any(), any(), any(), any());
         verify(appointmentService, never()).createAppointment(any(), any());

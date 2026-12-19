@@ -34,6 +34,7 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -70,7 +71,7 @@ class BookingSlotRenderTest {
         validator.afterPropertiesSet();
         UserService users = mock(UserService.class);
         ClientService clients = mock(ClientService.class);
-        when(clients.findByContactNumber(any())).thenReturn(Optional.of(new Client()));
+        when(clients.clientForBooking(any(), any(), anyBoolean(), any())).thenReturn(new Client());
         Appointment booked = new Appointment();
         booked.setAppointmentId(50L);
         booked.setServiceType(Appointment.ServiceType.LAPTOP_REPAIR);

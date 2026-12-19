@@ -111,15 +111,6 @@ public class ClientService {
     }
 
     /**
-     * The client a ticket, appointment or checkout should attach to. If old data still holds two
-     * clients with the same number, this returns the oldest instead of throwing, so one bad pair
-     * cannot take those flows down while the duplicates are merged by hand.
-     */
-    public Optional<Client> findByContactNumber(String contactNumber) {
-        return findAllByContactNumber(contactNumber).stream().findFirst();
-    }
-
-    /**
      * A client other than {@code excludeClientId} (null when creating) who already has this number,
      * for rejecting a new or edited client. Empty means the number is free to use.
      */
@@ -129,13 +120,57 @@ public class ClientService {
                 .findFirst();
     }
 
-    // Attributes a client record to the logged-in account that created/reused it, so their own
-    // appointments and repair history can be found later - never overwrites an existing owner.
-    public void linkToUser(Client client, User user) {
-        if (client.getUser() == null) {
-            client.setUser(user);
-            repo.save(client);
+    /**
+     * The client a booking or checkout is filed under. An account is only ever linked to a record
+     * created for it, never to one that already existed: typing a phone number proves nothing, and a
+     * link shows that account everything filed under the record.
+     *
+     * <ul>
+     *   <li>Signed in: the account's own record (the one with the typed number if it has several,
+     *       else its oldest), or a new one created already linked - even when an unlinked record has
+     *       the same number, which is left as it is.</li>
+     *   <li>Signed out, or staff acting for somebody (a walk-in ticket, an admin's booking or
+     *       checkout): an unlinked record with that number, or a new one. Never a linked record: a
+     *       stranger may have typed that number first, and their account would see what was filed
+     *       under it.</li>
+     * </ul>
+     *
+     * @param account the signed-in customer's account, or null when signed out or staff
+     * @param staff   true when an admin is entering this for a customer
+     * @param origin  recorded with the time, as linkedBy / linkedAt, on whatever record this creates -
+     *                on an unlinked one (staff or guest) the columns say how it came to exist. A
+     *                reused record is not restamped.
+     */
+    public Client clientForBooking(ClientDto typed, User account, boolean staff, String origin) {
+        if (staff || account == null) {
+            return findAllByContactNumber(typed.getContactNumber()).stream()
+                    .filter(c -> c.getUser() == null)
+                    .findFirst()
+                    .orElseGet(() -> createStamped(typed, null, origin));
         }
+
+        List<Client> own = repo.findAll(Sort.by(Sort.Direction.ASC, "clientId")).stream()
+                .filter(c -> !c.isArchived())
+                .filter(c -> c.getUser() != null && c.getUser().getId().equals(account.getId()))
+                .toList();
+        if (!own.isEmpty()) {
+            String key = PhoneNumbers.matchKey(typed.getContactNumber());
+            return own.stream()
+                    .filter(c -> key.equals(PhoneNumbers.matchKey(c.getContactNumber())))
+                    .findFirst()
+                    .orElse(own.get(0));
+        }
+
+        return createStamped(typed, account, origin);
+    }
+
+    private Client createStamped(ClientDto typed, User account, String origin) {
+        Client created = mapToEntity(typed);
+        created.setCreatedAt(new Date());
+        created.setUser(account);
+        created.setLinkedAt(new Date());
+        created.setLinkedBy(origin);
+        return repo.save(created);
     }
 
     /**

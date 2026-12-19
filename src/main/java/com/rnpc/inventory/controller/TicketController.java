@@ -35,7 +35,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Controller
@@ -84,29 +83,25 @@ public class TicketController {
             return "tickets/ticketCreate";
         }
 
-        // A matched client keeps whatever it already has - only a blank name/email/address is
-        // filled in from what was typed, so a walk-in typo can never overwrite a client's real
-        // details (see ClientService.fillMissingDetails).
-        Optional<Client> existingClient = clientService.findByContactNumber(ticketDto.getContactNumber());
-        Client client;
-        if (existingClient.isPresent()) {
-            client = existingClient.get();
-            clientService.fillMissingDetails(client, ticketDto.getFullName(), ticketDto.getEmail(), ticketDto.getAddress());
-        } else {
-            ClientDto clientDto = new ClientDto();
-            clientDto.setFullName(ticketDto.getFullName());
-            clientDto.setContactNumber(ticketDto.getContactNumber());
-            clientDto.setEmail(ticketDto.getEmail());
-            clientDto.setAddress(ticketDto.getAddress());
-            client = clientService.saveClient(clientDto);
-        }
-
         // The acting admin's employee label (see RepairRecord.receivedByEmployeeId), the same
         // pattern OrderController.markPaid uses for verifiedByEmployeeId. authentication is
         // never null in practice (the filter chain requires an admin on this route), but every
         // other handler here still checks before dereferencing it - see addShellAttributes.
         String receivedByEmployeeId = authentication == null ? null
                 : userService.findByUsername(authentication.getName()).map(u -> u.getEmployeeLabel(DisplayNames.googleFirstName(authentication))).orElse(null);
+
+        // A walk-in goes on an unlinked record with this number, or a new one - never one linked to
+        // an account (ClientService.clientForBooking). A matched record keeps whatever it already
+        // has: only a blank name/email/address is filled in from what was typed.
+        ClientDto clientDto = new ClientDto();
+        clientDto.setFullName(ticketDto.getFullName());
+        clientDto.setContactNumber(ticketDto.getContactNumber());
+        clientDto.setEmail(ticketDto.getEmail());
+        clientDto.setAddress(ticketDto.getAddress());
+        Client client = clientService.clientForBooking(clientDto, null, true,
+                (receivedByEmployeeId == null ? "Staff" : "Staff " + receivedByEmployeeId) + ", walk-in ticket");
+        clientService.fillMissingDetails(client, ticketDto.getFullName(), ticketDto.getEmail(), ticketDto.getAddress());
+
         RepairRecord repairRecord = repairRecordService.createFromTicket(client, ticketDto, receivedByEmployeeId);
         notificationService.notifyAdmin(
                 "New ticket " + repairRecord.getJobOrderNumber() + " created for " + client.getFullName()

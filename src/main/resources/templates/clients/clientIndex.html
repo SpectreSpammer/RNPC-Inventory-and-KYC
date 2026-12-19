@@ -56,6 +56,8 @@
         <!-- Result of a removal (ClientController.deleteClient), passed as flash attributes. -->
         <div class="clients-flash clients-flash-ok" role="status" th:if="${removedMessage != null}" th:text="${removedMessage}"></div>
         <div class="clients-flash clients-flash-error" role="alert" th:if="${removeError != null}" th:text="${removeError}"></div>
+        <!-- Set after saving a client whose number another record also has (ClientController). -->
+        <div class="clients-flash clients-flash-ok" role="status" th:if="${sharedNumberNotice != null}" th:text="${sharedNumberNotice}"></div>
 
         <nav class="clients-tabs" aria-label="Customer lists">
             <a class="clients-tab" th:href="@{/client}" th:classappend="${archivedView ? '' : 'is-active'}"

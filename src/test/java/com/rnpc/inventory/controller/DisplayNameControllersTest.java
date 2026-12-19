@@ -23,6 +23,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -166,7 +167,7 @@ class DisplayNameControllersTest {
     @Test
     void aWalkInTicketIsReceivedByTheShownName() throws Exception {
         ClientService clients = mock(ClientService.class);
-        when(clients.saveClient(any())).thenReturn(client());
+        when(clients.clientForBooking(any(), any(), anyBoolean(), any())).thenReturn(client());
         RepairRecordService repairs = mock(RepairRecordService.class);
         RepairRecord repair = new RepairRecord();
         repair.setRepairId(5L);
@@ -179,5 +180,6 @@ class DisplayNameControllersTest {
                 .param("deviceType", "Laptop").param("modelName", "Aspire 5").param("issueDescription", "no display"));
 
         verify(repairs).createFromTicket(any(), any(), eq("Aiko-34567"));
+        verify(clients).clientForBooking(any(), any(), eq(true), eq("Staff Aiko-34567, walk-in ticket"));
     }
 }

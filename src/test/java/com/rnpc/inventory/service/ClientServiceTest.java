@@ -56,9 +56,9 @@ class ClientServiceTest {
 
         for (String typed : List.of("09172345678", "0917 234 5678", "0917-234-5678", "+639172345678",
                 "+63 917 234 5678", "9172345678")) {
-            assertEquals(1L, service.findByContactNumber(typed).orElseThrow().getClientId(), typed);
+            assertEquals(1L, firstWithNumber(typed).orElseThrow().getClientId(), typed);
         }
-        assertEquals(2L, service.findByContactNumber("+63 908 123 9876").orElseThrow().getClientId());
+        assertEquals(2L, firstWithNumber("+63 908 123 9876").orElseThrow().getClientId());
     }
 
     @Test
@@ -66,25 +66,25 @@ class ClientServiceTest {
         // Rows from before the format rule hold whatever was typed.
         stored(client(1, "Nand", "+639172345678"), client(2, "Robin", "0908-123-9876"));
 
-        assertEquals(1L, service.findByContactNumber("0917 234 5678").orElseThrow().getClientId());
-        assertEquals(2L, service.findByContactNumber("09081239876").orElseThrow().getClientId());
+        assertEquals(1L, firstWithNumber("0917 234 5678").orElseThrow().getClientId());
+        assertEquals(2L, firstWithNumber("09081239876").orElseThrow().getClientId());
     }
 
     @Test
     void aLandlineMatchesOnDigitsAlone() {
         stored(client(1, "Shop", "(02) 8123 4567"));
 
-        assertTrue(service.findByContactNumber("02-8123-4567").isPresent());
-        assertTrue(service.findByContactNumber("+63 2 8123 4567").isPresent());
+        assertTrue(firstWithNumber("02-8123-4567").isPresent());
+        assertTrue(firstWithNumber("+63 2 8123 4567").isPresent());
     }
 
     @Test
     void anUnknownOrBlankNumberFindsNothing() {
         stored(client(1, "Nand", "0917 234 5678"));
 
-        assertTrue(service.findByContactNumber("0999 000 0000").isEmpty());
-        assertTrue(service.findByContactNumber("").isEmpty());
-        assertTrue(service.findByContactNumber(null).isEmpty());
+        assertTrue(firstWithNumber("0999 000 0000").isEmpty());
+        assertTrue(firstWithNumber("").isEmpty());
+        assertTrue(firstWithNumber(null).isEmpty());
     }
 
     @Test
@@ -92,7 +92,7 @@ class ClientServiceTest {
         // Two rows that share a number once normalised: the outage this batch fixes.
         stored(client(3, "Nand (old)", "0917 234 5678"), client(9, "Nand (new)", "09172345678"));
 
-        assertEquals(3L, service.findByContactNumber("+639172345678").orElseThrow().getClientId());
+        assertEquals(3L, firstWithNumber("+639172345678").orElseThrow().getClientId());
         assertEquals(2, service.findAllByContactNumber("0917-234-5678").size());
     }
 
@@ -354,5 +354,9 @@ class ClientServiceTest {
 
         MockMultipartFile junk = new MockMultipartFile("imageFile", "id.png", "image/png", "not an image".getBytes());
         assertThrows(IllegalArgumentException.class, () -> service.updateClient(5L, dtoWithPhoto(junk)));
+    }
+
+    private Optional<Client> firstWithNumber(String number) {
+        return service.findAllByContactNumber(number).stream().findFirst();
     }
 }

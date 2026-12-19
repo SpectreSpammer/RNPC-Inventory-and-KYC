@@ -26,6 +26,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -54,7 +55,7 @@ class BookingTypedContactTest {
         record.setFullName("Nami Record");
         record.setContactNumber("0917 111 2222");
         record.setAddress("1 Record Street");
-        when(clientService.findByContactNumber(any())).thenReturn(Optional.of(record));
+        when(clientService.clientForBooking(any(), any(), anyBoolean(), any())).thenReturn(record);
 
         when(orderService.createOrder(any(), any(), any(), any(), any(), any(), any())).thenAnswer(call -> {
             Order order = new Order();

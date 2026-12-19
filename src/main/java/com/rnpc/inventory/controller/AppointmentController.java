@@ -104,20 +104,20 @@ public class AppointmentController {
             return "appointments/appointmentCreate";
         }
 
-        Client client = clientService.findByContactNumber(appointmentDto.getContactNumber())
-                .orElseGet(() -> {
-                    ClientDto clientDto = new ClientDto();
-                    clientDto.setFullName(appointmentDto.getFullName());
-                    clientDto.setContactNumber(appointmentDto.getContactNumber());
-                    clientDto.setEmail(appointmentDto.getEmail());
-                    clientDto.setAddress(appointmentDto.getAddress());
-                    return clientService.saveClient(clientDto);
-                });
-
-        if (isSignedIn(authentication)) {
-            userService.findByUsername(authentication.getName())
-                    .ifPresent(user -> clientService.linkToUser(client, user));
-        }
+        ClientDto typed = new ClientDto();
+        typed.setFullName(appointmentDto.getFullName());
+        typed.setContactNumber(appointmentDto.getContactNumber());
+        typed.setEmail(appointmentDto.getEmail());
+        typed.setAddress(appointmentDto.getAddress());
+        boolean staff = isAdmin(authentication);
+        User signedIn = isSignedIn(authentication)
+                ? userService.findByUsername(authentication.getName()).orElse(null) : null;
+        String origin = staff
+                ? (signedIn == null ? "Staff"
+                        : "Staff " + signedIn.getEmployeeLabel(DisplayNames.googleFirstName(authentication)))
+                        + ", admin booking"
+                : (signedIn == null ? "Guest" : "Customer") + ", at booking";
+        Client client = clientService.clientForBooking(typed, staff ? null : signedIn, staff, origin);
 
         Appointment appointment = appointmentService.createAppointment(client, appointmentDto);
         // This session may see the confirmation page and receipt, signed in or not.

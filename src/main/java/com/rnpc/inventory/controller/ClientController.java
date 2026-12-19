@@ -160,11 +160,12 @@ public class ClientController {
 
     @PostMapping("/create")
     public String createClient(@Valid @ModelAttribute ClientDto clientDto, BindingResult result,
-                                Authentication authentication, Model model) {
-        rejectDuplicateNumber(clientDto, result, null);
+                                Authentication authentication, Model model,
+                                RedirectAttributes redirectAttributes) {
         if (!result.hasErrors()) {
             try {
-                service.saveClient(clientDto);
+                Client saved = service.saveClient(clientDto);
+                noteSharedNumber(clientDto, saved.getClientId(), redirectAttributes);
                 return "redirect:/client";
             } catch (IllegalArgumentException ex) {
                 result.rejectValue("imageFile", "invalid", ex.getMessage());
@@ -199,14 +200,14 @@ public class ClientController {
                                 @Valid @ModelAttribute ClientDto clientDto,
                                 BindingResult result,
                                 Authentication authentication,
-                                Model model) {
+                                Model model, RedirectAttributes redirectAttributes) {
         if (service.isArchived(id)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Client not found");
         }
-        rejectDuplicateNumber(clientDto, result, id);
         if (!result.hasErrors()) {
             try {
                 service.updateClient(id, clientDto);
+                noteSharedNumber(clientDto, id, redirectAttributes);
                 return "redirect:/client";
             } catch (IllegalArgumentException ex) {
                 result.rejectValue("imageFile", "invalid", ex.getMessage());
@@ -218,16 +219,13 @@ public class ClientController {
         return "clients/clientEdit";
     }
 
-    // A number already on another client is refused, naming that client so the admin can go to them
-    // instead. Skipped when the field already failed validation, so one field never shows two errors.
-    private void rejectDuplicateNumber(ClientDto clientDto, BindingResult result, Long excludeClientId) {
-        if (result.hasFieldErrors("contactNumber")) {
-            return;
-        }
-        service.findOtherWithContactNumber(clientDto.getContactNumber(), excludeClientId).ifPresent(other ->
-                result.rejectValue("contactNumber", "duplicate",
-                        "This number already belongs to " + other.getFullName() + " (client #" + other.getClientId()
-                                + "). Open that client instead of adding another."));
+    // Records may share a number (see ClientService.clientForBooking), so this never refuses a save.
+    // It names one other record with the number, so an accidental second entry is still noticed.
+    private void noteSharedNumber(ClientDto clientDto, Long savedId, RedirectAttributes redirectAttributes) {
+        service.findOtherWithContactNumber(clientDto.getContactNumber(), savedId).ifPresent(other ->
+                redirectAttributes.addFlashAttribute("sharedNumberNotice",
+                        clientDto.getFullName() + " was saved. " + other.getFullName() + " (client #"
+                                + other.getClientId() + ") has the same contact number."));
     }
 
     // A bare "redirect:" is a 302, which fetch's DELETE would re-send as DELETE on follow, 405ing

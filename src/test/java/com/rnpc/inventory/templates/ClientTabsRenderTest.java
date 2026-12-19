@@ -94,6 +94,17 @@ class ClientTabsRenderTest {
     }
 
     @Test
+    void theNoticeAboutASharedNumberIsShownAfterASave() throws Exception {
+        String notice = "Someone Else was saved. Nand Test (client #1) has the same contact number.";
+
+        String html = mvc.perform(get("/client").principal(admin).flashAttr("sharedNumberNotice", notice))
+                .andReturn().getResponse().getContentAsString();
+
+        assertTrue(html.contains("role=\"status\">" + notice), html);
+        assertFalse(render("/client").contains("has the same contact number"));
+    }
+
+    @Test
     void theActiveTabShowsBothCountsAndIsTheCurrentOne() throws Exception {
         String html = render("/client");
 
