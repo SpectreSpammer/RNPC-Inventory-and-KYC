@@ -35,9 +35,9 @@ public class Client {
     @JoinColumn(name = "user_id")
     private User user;
 
-    // When and how a booking, checkout or walk-in ticket created this record, which is also when
-    // and how `user` was set, if it was. Unlinked records carry both too (guest or staff). Null on
-    // records made before these existed and on ones added from the Customers page.
+    // When and how this record was created (booking, checkout, walk-in ticket or the Customers
+    // page), which is also when and how `user` was set, if it was - unlinked records carry both too
+    // (guest or staff). Null only on records made before these existed.
     private Date linkedAt;
     private String linkedBy;
 

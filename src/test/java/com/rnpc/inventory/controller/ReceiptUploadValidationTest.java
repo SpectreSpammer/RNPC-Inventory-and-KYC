@@ -97,7 +97,7 @@ class ReceiptUploadValidationTest {
         Client client = new Client();
         client.setClientId(12L);
         client.setFullName("nami san");
-        when(clientService.saveClient(any())).thenReturn(client);
+        when(clientService.clientForBooking(any(), any(), anyBoolean(), any())).thenReturn(client);
         order.setOrderId(40L);
         order.setOrderNumber("ORD-00040");
         when(orderService.createOrder(any(), any(), any(), any(), any(), any(), any())).thenReturn(order);
@@ -215,7 +215,7 @@ class ReceiptUploadValidationTest {
 
     private void assertNothingCreated() {
         verify(clientService, never()).clientForBooking(any(), any(), anyBoolean(), any());
-        verify(clientService, never()).saveClient(any());
+        verify(clientService, never()).saveClient(any(), any());
         verify(orderService, never()).createOrder(any(), any(), any(), any(), any(), any(), any());
         verify(appointmentService, never()).createAppointment(any(), any());
         verify(repairs, never()).createFromAppointment(any(), any(), any());

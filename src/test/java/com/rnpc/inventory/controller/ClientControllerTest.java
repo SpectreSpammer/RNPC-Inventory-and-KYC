@@ -1,10 +1,13 @@
 package com.rnpc.inventory.controller;
 
 import com.rnpc.inventory.entity.Client;
+import com.rnpc.inventory.entity.User;
 import com.rnpc.inventory.service.ClientService;
 import com.rnpc.inventory.service.NotificationService;
 import com.rnpc.inventory.service.RepairRecordService;
+import com.rnpc.inventory.service.UserService;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
@@ -36,13 +39,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ClientControllerTest {
 
     private final ClientService service = mock(ClientService.class);
+    private final UserService users = mock(UserService.class);
     private final MockMvc mvc;
 
     ClientControllerTest() {
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
         InternalResourceViewResolver resolver = new InternalResourceViewResolver("/views/", ".html");
-        mvc = MockMvcBuilders.standaloneSetup(new ClientController(service, mock(RepairRecordService.class), mock(NotificationService.class)))
+        mvc = MockMvcBuilders.standaloneSetup(new ClientController(service, mock(RepairRecordService.class), mock(NotificationService.class), users))
                 .setValidator(validator).setViewResolvers(resolver).build();
     }
 
@@ -64,7 +68,7 @@ class ClientControllerTest {
     void creatingAClientWithAnExistingNumberIsSavedAndNamesTheOtherRecord() throws Exception {
         Client saved = new Client();
         saved.setClientId(30L);
-        when(service.saveClient(any())).thenReturn(saved);
+        when(service.saveClient(any(), any())).thenReturn(saved);
         when(service.findOtherWithContactNumber("+63 917-234-5678", 30L)).thenReturn(Optional.of(nand()));
 
         mvc.perform(form(post("/client/create"), "+63 917-234-5678"))
@@ -72,18 +76,18 @@ class ClientControllerTest {
                 .andExpect(redirectedUrl("/client"))
                 .andExpect(flash().attribute("sharedNumberNotice",
                         "Someone Else was saved. Nand Test (client #12) has the same contact number."));
-        verify(service).saveClient(any());
+        verify(service).saveClient(any(), any());
     }
 
     @Test
     void creatingAClientWithAFreeNumberIsSavedWithNoNotice() throws Exception {
-        when(service.saveClient(any())).thenReturn(new Client());
+        when(service.saveClient(any(), any())).thenReturn(new Client());
 
         mvc.perform(form(post("/client/create"), "0999 000 0000"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/client"))
                 .andExpect(flash().attributeCount(0));
-        verify(service).saveClient(any());
+        verify(service).saveClient(any(), any());
     }
 
     @Test
@@ -102,21 +106,36 @@ class ClientControllerTest {
         mvc.perform(form(post("/client/create"), "abc"))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeHasFieldErrorCode("clientDto", "contactNumber", "Pattern"));
-        verify(service, never()).saveClient(any());
+        verify(service, never()).saveClient(any(), any());
+    }
+
+    @Test
+    void aClientAddedByHandSaysWhichStaffAddedThem() throws Exception {
+        User admin = new User();
+        admin.setId(34567L);
+        admin.setUsername("admin@example.com");
+        admin.setFullName("Test Admin");
+        when(users.findByUsername("admin@example.com")).thenReturn(Optional.of(admin));
+        when(service.saveClient(any(), any())).thenReturn(new Client());
+
+        mvc.perform(form(post("/client/create"), "0999 000 0000")
+                .principal(new UsernamePasswordAuthenticationToken("admin@example.com", "n/a")));
+
+        verify(service).saveClient(any(), eq("Staff Test Admin-34567, added by hand"));
     }
 
     // ---- Email and address: optional (batch 4) --------------------------------------------------
 
     @Test
     void creatingAClientWithNoEmailOrAddressIsSaved() throws Exception {
-        when(service.saveClient(any())).thenReturn(new Client());
+        when(service.saveClient(any(), any())).thenReturn(new Client());
 
         mvc.perform(post("/client/create")
                         .param("fullName", "Someone Else")
                         .param("contactNumber", "0999 000 0000"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/client"));
-        verify(service).saveClient(any());
+        verify(service).saveClient(any(), any());
     }
 
     @Test
@@ -127,14 +146,14 @@ class ClientControllerTest {
                         .param("email", "not-an-email"))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeHasFieldErrorCode("clientDto", "email", "Email"));
-        verify(service, never()).saveClient(any());
+        verify(service, never()).saveClient(any(), any());
     }
 
     // ---- Photo validation surfaced as a field error, not a 500 ------------------------------------
 
     @Test
     void aRejectedPhotoOnCreateReRendersTheFormWithoutRedirecting() throws Exception {
-        when(service.saveClient(any())).thenThrow(new IllegalArgumentException("Choose a JPG or PNG no larger than 5 MB."));
+        when(service.saveClient(any(), any())).thenThrow(new IllegalArgumentException("Choose a JPG or PNG no larger than 5 MB."));
 
         mvc.perform(form(post("/client/create"), "0999 000 0000"))
                 .andExpect(status().isOk())

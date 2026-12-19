@@ -33,6 +33,8 @@ import static org.mockito.Mockito.when;
  */
 class ClientServiceTest {
 
+    private static final String ADDED = "Staff, added by hand";
+
     private final ClientRepository repo = mock(ClientRepository.class);
     private final ClientService service = new ClientService(repo, mock(RepairRecordRepository.class),
             mock(OrderRepository.class), mock(AppointmentRepository.class));
@@ -115,6 +117,17 @@ class ClientServiceTest {
     // ---- Fill missing details on a ticket match, never overwrite (batch 5) -------------------------
 
     @Test
+    void aClientAddedByHandIsStampedAndNotLinked() {
+        stored();
+
+        Client saved = service.saveClient(dto("09172345678"), "Staff Test Admin-34567, added by hand");
+
+        assertEquals("Staff Test Admin-34567, added by hand", saved.getLinkedBy());
+        assertEquals(saved.getCreatedAt(), saved.getLinkedAt());
+        assertNull(saved.getUser());
+    }
+
+    @Test
     void fillMissingDetailsFillsOnlyTheBlankFields() {
         Client existing = client(4, null, "0917 234 5678");
         existing.setEmail("already-on-file@example.com");
@@ -168,9 +181,9 @@ class ClientServiceTest {
     void saveStoresTheFormattedNumber() {
         stored();
 
-        assertEquals("0917 234 5678", service.saveClient(dto("+63 917-234-5678")).getContactNumber());
-        assertEquals("0917 234 5678", service.saveClient(dto("09172345678")).getContactNumber());
-        assertEquals("(02) 8123 4567", service.saveClient(dto("(02)  8123 4567")).getContactNumber());
+        assertEquals("0917 234 5678", service.saveClient(dto("+63 917-234-5678"), ADDED).getContactNumber());
+        assertEquals("0917 234 5678", service.saveClient(dto("09172345678"), ADDED).getContactNumber());
+        assertEquals("(02) 8123 4567", service.saveClient(dto("(02)  8123 4567"), ADDED).getContactNumber());
     }
 
     @Test
@@ -191,7 +204,7 @@ class ClientServiceTest {
         dto.setEmail("  ");
         dto.setAddress("");
 
-        Client saved = service.saveClient(dto);
+        Client saved = service.saveClient(dto, ADDED);
         assertNull(saved.getEmail());
         assertNull(saved.getAddress());
     }
@@ -203,7 +216,7 @@ class ClientServiceTest {
         dto.setEmail("  nand@example.com  ");
         dto.setAddress("  123 Test St  ");
 
-        Client saved = service.saveClient(dto);
+        Client saved = service.saveClient(dto, ADDED);
         assertEquals("nand@example.com", saved.getEmail());
         assertEquals("123 Test St", saved.getAddress());
     }
@@ -279,7 +292,7 @@ class ClientServiceTest {
     void aValidPngIsAccepted() {
         stored();
         MockMultipartFile photo = new MockMultipartFile("imageFile", "id.png", "image/png", pngBytes(10, 10, BufferedImage.TYPE_INT_ARGB));
-        Client saved = service.saveClient(dtoWithPhoto(photo));
+        Client saved = service.saveClient(dtoWithPhoto(photo), ADDED);
         try {
             assertEquals("New Client", saved.getFullName());
         } finally {
@@ -291,7 +304,7 @@ class ClientServiceTest {
     void aValidJpegIsAccepted() {
         stored();
         MockMultipartFile photo = new MockMultipartFile("imageFile", "id.jpg", "image/jpeg", jpegBytes(10, 10));
-        Client saved = service.saveClient(dtoWithPhoto(photo));
+        Client saved = service.saveClient(dtoWithPhoto(photo), ADDED);
         try {
             assertEquals("New Client", saved.getFullName());
         } finally {
@@ -303,7 +316,7 @@ class ClientServiceTest {
     void noPhotoIsFine() {
         stored();
         MockMultipartFile empty = new MockMultipartFile("imageFile", "", "application/octet-stream", new byte[0]);
-        assertEquals("New Client", service.saveClient(dtoWithPhoto(empty)).getFullName());
+        assertEquals("New Client", service.saveClient(dtoWithPhoto(empty), ADDED).getFullName());
     }
 
     @Test
@@ -311,7 +324,7 @@ class ClientServiceTest {
         stored();
         MockMultipartFile tooBig = new MockMultipartFile("imageFile", "id.png", "image/png", new byte[5 * 1024 * 1024 + 1]);
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> service.saveClient(dtoWithPhoto(tooBig)));
+                () -> service.saveClient(dtoWithPhoto(tooBig), ADDED));
         assertTrue(ex.getMessage().contains("5 MB"), ex.getMessage());
     }
 
@@ -319,7 +332,7 @@ class ClientServiceTest {
     void bytesThatAreNotAnyRecognisedImageAreRejected() {
         stored();
         MockMultipartFile junk = new MockMultipartFile("imageFile", "id.png", "image/png", "not an image".getBytes());
-        assertThrows(IllegalArgumentException.class, () -> service.saveClient(dtoWithPhoto(junk)));
+        assertThrows(IllegalArgumentException.class, () -> service.saveClient(dtoWithPhoto(junk), ADDED));
     }
 
     @Test
@@ -330,7 +343,7 @@ class ClientServiceTest {
         // is rejected as an unsupported format rather than accepted or misread.
         MockMultipartFile bmpDisguisedAsPng = new MockMultipartFile("imageFile", "id.png", "image/png", bmpBytes(10, 10));
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> service.saveClient(dtoWithPhoto(bmpDisguisedAsPng)));
+                () -> service.saveClient(dtoWithPhoto(bmpDisguisedAsPng), ADDED));
         assertTrue(ex.getMessage().contains("JPG and PNG"), ex.getMessage());
     }
 
@@ -342,7 +355,7 @@ class ClientServiceTest {
         MockMultipartFile huge = new MockMultipartFile("imageFile", "id.png", "image/png",
                 pngBytes(4100, 4100, BufferedImage.TYPE_BYTE_GRAY));
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> service.saveClient(dtoWithPhoto(huge)));
+                () -> service.saveClient(dtoWithPhoto(huge), ADDED));
         assertTrue(ex.getMessage().contains("16 million pixels"), ex.getMessage());
     }
 

@@ -10,6 +10,8 @@ import com.rnpc.inventory.entity.User;
 import com.rnpc.inventory.service.ClientService;
 import com.rnpc.inventory.service.NotificationService;
 import com.rnpc.inventory.service.RepairRecordService;
+import com.rnpc.inventory.service.UserService;
+import com.rnpc.inventory.util.DisplayNames;
 import com.rnpc.inventory.util.Redirects;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -41,13 +43,15 @@ public class ClientController {
     private final ClientService service;
     private final RepairRecordService repairRecordService;
     private final NotificationService notificationService;
+    private final UserService userService;
 
     @Autowired
     public ClientController(ClientService service, RepairRecordService repairRecordService,
-                            NotificationService notificationService) {
+                            NotificationService notificationService, UserService userService) {
         this.service = service;
         this.repairRecordService = repairRecordService;
         this.notificationService = notificationService;
+        this.userService = userService;
     }
 
     // Topbar chrome for the shared layout-app shell, same shape as LaptopPartsController's. These
@@ -164,7 +168,7 @@ public class ClientController {
                                 RedirectAttributes redirectAttributes) {
         if (!result.hasErrors()) {
             try {
-                Client saved = service.saveClient(clientDto);
+                Client saved = service.saveClient(clientDto, addedBy(authentication));
                 noteSharedNumber(clientDto, saved.getClientId(), redirectAttributes);
                 return "redirect:/client";
             } catch (IllegalArgumentException ex) {
@@ -217,6 +221,15 @@ public class ClientController {
         model.addAttribute("currentImage", service.getClientById(id).getImageFileName());
         addShellAttributes(authentication, model);
         return "clients/clientEdit";
+    }
+
+    // Recorded on a record added here, worded like the other staff flows' linkedBy.
+    private String addedBy(Authentication authentication) {
+        String label = authentication == null ? null
+                : userService.findByUsername(authentication.getName())
+                        .map(u -> u.getEmployeeLabel(DisplayNames.googleFirstName(authentication)))
+                        .orElse(null);
+        return (label == null ? "Staff" : "Staff " + label) + ", added by hand";
     }
 
     // Records may share a number (see ClientService.clientForBooking), so this never refuses a save.

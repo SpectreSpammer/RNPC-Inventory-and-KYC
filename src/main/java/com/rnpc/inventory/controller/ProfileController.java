@@ -76,7 +76,6 @@ public class ProfileController {
         dto.setFullName(fullName);
         dto.setAddress(user.getAddress());
         dto.setContactNumber(user.getContactNumber());
-        dto.setEmail(user.getEmail());
 
         model.addAttribute("profileDto", dto);
         profileModel(authentication, user, model);
@@ -108,14 +107,6 @@ public class ProfileController {
         }
         User user = currentUser.get();
 
-        // Only flag a conflict if the new email belongs to a DIFFERENT account - otherwise
-        // re-saving your own unchanged email would incorrectly look like a duplicate.
-        boolean emailTaken = userService.emailExists(profileDto.getEmail())
-                && !profileDto.getEmail().equalsIgnoreCase(user.getEmail());
-        if (emailTaken) {
-            result.rejectValue("email", "duplicate", "That email is already in use by another account.");
-        }
-
         if (!result.hasErrors() && photo != null && !photo.isEmpty()) {
             try { photos.save(user.getId(), photo); }
             catch (IllegalArgumentException e) { result.reject("photo", e.getMessage()); }
@@ -127,7 +118,7 @@ public class ProfileController {
         }
 
         userService.updateProfile(user.getUsername(), profileDto.getFullName(), profileDto.getAddress(),
-                profileDto.getContactNumber(), profileDto.getEmail());
+                profileDto.getContactNumber());
         return "redirect:/profile/edit?saved";
     }
 
@@ -135,6 +126,8 @@ public class ProfileController {
         boolean admin = user.getRole() == User.Role.ADMIN;
         model.addAttribute("isAdmin", admin);
         model.addAttribute("employeeId", user.getEmployeeId());
+        // Shown read-only; it is not part of ProfileDto, so the form cannot change it.
+        model.addAttribute("accountEmail", user.getEmail());
         model.addAttribute("currentUsername", DisplayNames.of(user, auth));
         model.addAttribute("currentRole", admin ? "Admin" : "Customer");
         model.addAttribute("hasProfilePhoto", photos.exists(user.getId()));

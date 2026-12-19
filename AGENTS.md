@@ -157,8 +157,8 @@ ALTER TABLE rnpc_appointments
 ```
 
 **Two columns added to the existing `rnpc_clients`** (walk-in linking step 1; `Client.linkedAt`, a
-`java.util.Date`, and `linkedBy`, a `String`, both nullable - when and how a booking, checkout or
-walk-in ticket created the record; null on every record made before this - **applied locally by
+`java.util.Date`, and `linkedBy`, a `String`, both nullable - when and how the record was created;
+null on every record made before this - **applied locally by
 `ddl-auto`, not yet on Railway**). `ddl-auto=update` adds them at the next start; for a managed
 database they are safe to run before the new build:
 
@@ -544,6 +544,14 @@ it is reformatted whenever the user next saves their profile.
 
 Google-only OAuth2/OIDC. There is no username/password login, no local sign-up, and no passwords
 stored (`users.password` remains in the schema but is unused).
+
+⚠️ **`users.email` is Google's and is never edited.** Sign-in finds the account by it, so a changed
+address locks the owner out (the next sign-in tries to create a second account under their
+`username` and the database refuses it) and hands the account, admin role included, to whoever owns
+the new address; a changed shop-admin address also stops the app booting, because
+`ensureAdminEmail` does the same thing. The profile page shows it read-only from the `accountEmail`
+model attribute, and `ProfileDto` has no email field, so a submitted one has nowhere to bind.
+Everything else identifies an account by `username`. Test: `ProfileEmailReadOnlyTest`.
 
 - `CustomOidcUserService` is the class that actually runs, because Google's registration requests
   the `openid` scope. It rejects a missing or unverified email, auto-creates a CUSTOMER `User` on
@@ -1528,8 +1536,9 @@ have no test and are checked by hand.
   out, and for **staff** acting for someone (walk-in ticket, admin booking or checkout), an
   **unlinked** record with that number or a new one - never a linked one, since a stranger may have
   typed that number first. Every record these flows create carries `linkedAt` / `linkedBy`
-  ("Customer, at booking", "Guest, at checkout", "Staff {label}, walk-in ticket"), linked or not; a
-  reused record is not restamped, and one added from the Customers page has neither. So **two or more records may share a number** - never write code that
+  ("Customer, at booking", "Guest, at checkout", "Staff {label}, walk-in ticket", and "Staff
+  {label}, added by hand" from the Customers page), linked or not; a reused or edited record is not
+  restamped. So **two or more records may share a number** - never write code that
   assumes one. Nothing sets `user` on an existing record; staff Link and Unlink buttons are not built
   yet, so an account holder does not see walk-in work until it is linked by hand. Tests:
   `BookingLinkTest`.

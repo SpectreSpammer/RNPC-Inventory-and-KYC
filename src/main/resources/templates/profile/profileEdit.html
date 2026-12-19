@@ -30,7 +30,7 @@
 <div class="profile-field"><label for="fullName">Name</label><input id="fullName" th:field="*{fullName}" required/><small>Shown as your greeting on the home page.</small><p class="profile-error" th:errors="*{fullName}"></p></div>
 <div class="profile-field"><label for="address">Address</label><textarea id="address" th:field="*{address}" rows="3" maxlength="500" required></textarea><p class="profile-error" th:errors="*{address}"></p></div>
 <div class="profile-field"><label for="contactNumber">Contact Number</label><div class="profile-input-group"><input type="text" id="contactNumber" th:field="*{contactNumber}" data-phone-format inputmode="tel" autocomplete="off" required/><button type="button" id="toggleContactNumber" aria-label="Show Contact Number" aria-pressed="false"><i data-feather="eye"></i></button></div><small>Digits 5-9 are hidden until you click the eye icon.</small><p class="profile-error" th:errors="*{contactNumber}"></p></div>
-<div class="profile-field"><label for="email">Email Address</label><div class="profile-input-group"><input type="text" id="email" th:field="*{email}" autocomplete="off" required/><button type="button" id="toggleEmail" aria-label="Show Email Address" aria-pressed="false"><i data-feather="eye"></i></button></div><small>The middle of the address is hidden until you click the eye icon.</small><p class="profile-error" th:errors="*{email}"></p></div>
+<div class="profile-field"><label for="email">Email Address</label><div class="profile-input-group"><input type="text" id="email" th:value="${accountEmail}" readonly/><button type="button" id="toggleEmail" aria-label="Show Email Address" aria-pressed="false"><i data-feather="eye"></i></button></div><small>This is your Google sign-in address, so it can't be changed here. The middle is hidden until you click the eye icon.</small></div>
 <div class="profile-field"><label for="photo">Upload a Profile Picture</label><div class="profile-upload"><i data-feather="upload"></i><div><strong>Choose an image</strong><small>JPG, PNG (Max 5 MB)</small></div><input type="file" id="photo" name="photo" accept="image/jpeg,image/png"/></div>
 <div id="photoSelection" class="profile-file" hidden><img id="photoThumbnail" alt="Selected photo preview"/><div><strong id="photoFilename"></strong><small id="photoSize"></small></div><button id="clearPhoto" type="button" aria-label="Remove selected photo">&times;</button></div><p id="photoError" class="profile-error" role="alert" hidden></p></div>
 <div class="profile-actions"><button class="profile-save" type="submit">Save Changes</button><a href="/">Cancel</a></div>
@@ -70,7 +70,9 @@
             return first + '\u2022'.repeat(middleLength) + last4 + domain;
         }
 
-        function setupMaskedField(inputId, toggleId, maskFn) {
+        // A field that is not editable (the email) stays read-only when revealed and sends nothing:
+        // it has no name attribute.
+        function setupMaskedField(inputId, toggleId, maskFn, editable) {
             var input = document.getElementById(inputId);
             var toggle = document.getElementById(toggleId);
 
@@ -81,7 +83,7 @@
             // into by accident) and only becomes editable once revealed via the eye icon.
             function render() {
                 input.value = revealed ? realValue : maskFn(realValue);
-                input.readOnly = !revealed;
+                input.readOnly = !revealed || !editable;
                 toggle.setAttribute('aria-pressed', String(revealed));
                 toggle.setAttribute('aria-label', (revealed ? 'Hide ' : 'Show ') + inputId);
             }
@@ -101,13 +103,14 @@
             // Whatever is currently in the field at submit time is what gets sent - make sure
             // it's the real value even if the field was left masked (and therefore read-only).
             input.closest('form').addEventListener('submit', function () {
+                if (!editable) return;
                 input.readOnly = false;
                 input.value = realValue;
             });
         }
 
-        setupMaskedField('contactNumber', 'toggleContactNumber', maskPhone);
-        setupMaskedField('email', 'toggleEmail', maskEmail);
+        setupMaskedField('contactNumber', 'toggleContactNumber', maskPhone, true);
+        setupMaskedField('email', 'toggleEmail', maskEmail, false);
     });
 </script>
 <script>

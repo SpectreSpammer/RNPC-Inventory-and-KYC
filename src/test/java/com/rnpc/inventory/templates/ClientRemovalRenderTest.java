@@ -68,7 +68,7 @@ class ClientRemovalRenderTest {
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
         mvc = MockMvcBuilders.standaloneSetup(
-                        new ClientController(clientService, repairService, mock(NotificationService.class)))
+                        new ClientController(clientService, repairService, mock(NotificationService.class), mock(com.rnpc.inventory.service.UserService.class)))
                 .setValidator(validator).setViewResolvers(views).build();
     }
 

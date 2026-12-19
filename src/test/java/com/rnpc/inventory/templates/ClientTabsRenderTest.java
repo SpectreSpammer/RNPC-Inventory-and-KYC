@@ -57,7 +57,7 @@ class ClientTabsRenderTest {
         views.setCharacterEncoding("UTF-8");
 
         mvc = MockMvcBuilders.standaloneSetup(
-                        new ClientController(clientService, repairService, mock(NotificationService.class)))
+                        new ClientController(clientService, repairService, mock(NotificationService.class), mock(com.rnpc.inventory.service.UserService.class)))
                 .setViewResolvers(views).build();
 
         when(clientService.getActiveClients()).thenReturn(List.of(client(1, "Nand Test", null), client(2, "robin", null)));

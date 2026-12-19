@@ -116,7 +116,7 @@ class DisplayNameRenderTest {
     @Test
     void anAdminPageWhoseControllerPassesTheUsernameStillShowsTheName() throws Exception {
         MockMvc mvc = mvc(new ClientController(mock(ClientService.class), mock(RepairRecordService.class),
-                mock(NotificationService.class)));
+                mock(NotificationService.class), users));
 
         account("Test Admin");
         assertTopbar(render(mvc, "/client", google("ROLE_ADMIN", "Aiko")), "Test Admin");

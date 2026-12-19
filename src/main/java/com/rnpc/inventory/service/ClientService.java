@@ -199,10 +199,13 @@ public class ClientService {
         }
     }
 
-    public Client saveClient(ClientDto clientDto) {
+    /** A record staff add by hand on the Customers page. Unlinked; {@code origin} says who added it. */
+    public Client saveClient(ClientDto clientDto, String origin) {
         String storageFileName = handleFileUpload(clientDto.getImageFile());
         Client client = mapToEntity(clientDto);
         client.setCreatedAt(new Date());
+        client.setLinkedAt(client.getCreatedAt());
+        client.setLinkedBy(origin);
         client.setImageFileName(storageFileName);
         return repo.save(client);
     }

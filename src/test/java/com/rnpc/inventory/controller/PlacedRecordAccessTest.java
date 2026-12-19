@@ -27,6 +27,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -89,7 +90,7 @@ class PlacedRecordAccessTest {
         when(appointmentService.getAppointmentById(99L))
                 .thenThrow(new IllegalArgumentException("Invalid appointment Id: 99"));
         when(appointmentService.createAppointment(any(), any())).thenReturn(appointment);
-        when(clientService.saveClient(any())).thenReturn(client);
+        when(clientService.clientForBooking(any(), any(), anyBoolean(), any())).thenReturn(client);
     }
 
     private int statusOf(MockHttpServletRequestBuilder request) throws Exception {

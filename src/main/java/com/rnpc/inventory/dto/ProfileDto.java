@@ -1,7 +1,6 @@
 package com.rnpc.inventory.dto;
 
 import com.rnpc.inventory.util.PhoneNumbers;
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -19,9 +18,8 @@ public class ProfileDto {
     @Pattern(regexp = PhoneNumbers.PATTERN, message = "Invalid contact number")
     private String contactNumber;
 
-    @NotEmpty(message = "The email is required!")
-    @Email(message = "Invalid email address")
-    private String email;
+    // No email here, on purpose: it comes from Google sign-in, which finds the account by it, so
+    // nothing submitted may change it. The profile page shows it from the account.
 
     public String getFullName() {
         return fullName;
@@ -45,13 +43,5 @@ public class ProfileDto {
 
     public void setContactNumber(String contactNumber) {
         this.contactNumber = contactNumber;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
     }
 }

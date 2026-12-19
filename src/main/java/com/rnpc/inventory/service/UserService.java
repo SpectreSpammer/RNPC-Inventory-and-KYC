@@ -33,15 +33,6 @@ public class UserService {
     }
 
     /**
-     * Check if email exists
-     * @param email the email to check
-     * @return true if email exists
-     */
-    public boolean emailExists(String email) {
-        return userRepository.existsByEmail(email);
-    }
-
-    /**
      * Pre-registers an email as ADMIN so that whenever it signs in with Google, the
      * CustomOAuth2UserService lookup finds this row and reuses ADMIN instead of defaulting a
      * first-time sign-in to CUSTOMER. If the email already has an account, its role is promoted
@@ -60,18 +51,18 @@ public class UserService {
     }
 
     /**
-     * Update the profile fields for the currently logged-in user. Username, password, and role
-     * are never touched here - this is strictly the account owner editing their own contact
-     * details, not an admin-style account management action.
+     * Update the profile fields for the currently logged-in user. Username, email, password, and
+     * role are never touched here - this is strictly the account owner editing their own contact
+     * details, not an admin-style account management action. The email in particular must stay what
+     * Google gave: sign-in finds the account by it (see CustomOidcUserService).
      */
     public User updateProfile(String username, String fullName, String address,
-                               String contactNumber, String email) {
+                               String contactNumber) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("Invalid username: " + username));
         user.setFullName(fullName);
         user.setAddress(address);
         user.setContactNumber(PhoneNumbers.format(contactNumber));
-        user.setEmail(email);
         return userRepository.save(user);
     }
 

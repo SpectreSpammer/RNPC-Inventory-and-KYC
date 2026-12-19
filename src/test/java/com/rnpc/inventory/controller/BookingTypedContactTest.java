@@ -107,7 +107,7 @@ class BookingTypedContactTest {
         assertEquals("juan@example.com", typed.getValue().getEmail());
         assertEquals("2 Typed Road", typed.getValue().getAddress());
         assertEquals("1 Record Street", record.getAddress(), "the record itself is not rewritten");
-        verify(clientService, never()).saveClient(any());
+        verify(clientService, never()).saveClient(any(), any());
         assertTrue(notice().startsWith("Juan Typed (customer record: Nami Record) placed order ORD-00040"), notice());
     }
 

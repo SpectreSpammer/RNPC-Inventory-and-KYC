@@ -73,7 +73,7 @@ class ClientPagesRenderTest {
         views.setCharacterEncoding("UTF-8");
 
         mvc = MockMvcBuilders.standaloneSetup(
-                        new ClientController(clientService, repairService, mock(NotificationService.class)))
+                        new ClientController(clientService, repairService, mock(NotificationService.class), mock(com.rnpc.inventory.service.UserService.class)))
                 .setValidator(validator).setViewResolvers(views).build();
     }
 

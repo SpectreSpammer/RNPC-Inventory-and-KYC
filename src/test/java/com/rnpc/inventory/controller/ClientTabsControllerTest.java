@@ -39,7 +39,7 @@ class ClientTabsControllerTest {
     private final ClientService service = mock(ClientService.class);
     private final RepairRecordService repairs = mock(RepairRecordService.class);
     private final MockMvc mvc = MockMvcBuilders
-            .standaloneSetup(new ClientController(service, repairs, mock(NotificationService.class)))
+            .standaloneSetup(new ClientController(service, repairs, mock(NotificationService.class), mock(com.rnpc.inventory.service.UserService.class)))
             .setViewResolvers(new InternalResourceViewResolver("/views/", ".html")).build();
 
     private final Authentication admin = new UsernamePasswordAuthenticationToken(
