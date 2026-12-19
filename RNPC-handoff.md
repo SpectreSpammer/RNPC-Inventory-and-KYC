@@ -1,296 +1,690 @@
-# RNPC-Inventory-and-KYC — handoff
+# RNPC-Inventory-and-KYC — Handoff / State of Play
 
-Everything a new chat needs to pick this up. Written 2 October 2026.
+**Last updated:** 19 December 2026, 23:50 (Asia/Manila)
+**Repo:** `RNPC-Inventory-and-KYC` · branch `master` · HEAD `baee05d`
+**The GitHub repo is PUBLIC** — `github.com/SpectreSpammer/RNPC-Inventory-and-KYC`,
+134 commits, one fork. See section 10 before committing anything with personal
+data in it.
+**Owner:** Mugiwara
 
----
-
-## 1. The project
-
-**Repo:** github.com/SpectreSpammer/RNPC-Inventory-and-KYC, branch `master`
-**Stack:** Spring Boot 3.3.11, Java 21, Thymeleaf, MySQL/MariaDB
-**Local:** XAMPP MariaDB 10.4.32, database `rnpc`, app on port 9090, IntelliJ
-**Production:** Railway, port 8080, rnpc-inventory-and-kyc-production.up.railway.app
-**Production status:** PAUSED. The Railway trial ran out. Deliberate decision to leave it
-paused and keep building locally, since nobody but the owner uses that URL.
-
-It is a repair shop management system for RN PC Repair Shop, an appointment-only
-PC and cellphone repair business. Admin side: parts inventory, customers, walk-in
-tickets, repairs, orders, appointments, sales report, support tickets. Customer side:
-dashboard, appointments, shop and checkout, repair tracking, support.
-
-**Project docs:** `CLAUDE.md` is the source of truth. `AGENTS.md` is a copy of it that
-differs only in the title and the tool name on line 3, and is re-synced on every change.
-Both are kept current as part of each batch, never left to the end.
+> **Read this first if you are a new chat.** This file is the single source of
+> truth for what is done, what is half-done, and what is next. Section 7 holds
+> the queue; start at the top of it.
+>
+> **The appointments batch is COMPLETE** as of 18 Dec 14:00, committed, pushed
+> and logged. The payment QR fix followed on 19 Dec, verified by five browser
+> checks. Nothing is half-built.
+>
+> **If the copy of this file in the repo root is dated earlier than the line
+> above, it is stale and you are working from the wrong task list.** As of
+> 19 Dec 23:40 the tracked `RNPC-handoff.md` was still the 2 October version
+> (`248db87`). Replacing it is item 1 in section 7.
 
 ---
 
-## 2. How we work together
+## 1. How we work (the two-AI loop)
 
-The owner runs **Claude Code** (Sonnet, for the heavy code batches) inside IntelliJ.
-This chat (Opus, for planning and review) does:
+| Role | Who | Does what |
+|---|---|---|
+| Planner / reviewer | This chat (Claude) | Writes prompts for Claude Code, reviews its reports, writes browser test checklists, writes commit/push/session-log prompts |
+| Implementer | Claude Code, in the repo | Reads, edits, builds, runs tests, commits, pushes |
+| Operator | Mugiwara | Runs the prompts, runs the app, tests in the browser, reports back with screenshots and terminal output |
 
-- read-only analysis prompts before any code is written
-- deciding the batch plan
-- writing the prompt for each batch
-- reviewing what Claude Code reports back
-- writing the test checklist after each batch
-- writing the commit prompt
-- producing designs
+**Rules that always apply to Claude Code prompts:**
 
-**The loop, every time:**
+- Branch must be `master`. Verify before committing.
+- **Never force-push.** No `--force`, no `--force-with-lease`. Plain `git push` only.
+- Railway is **paused** — do not touch Railway, do not expect a deploy.
+- No shell heredocs with regex backreferences.
+- Files written UTF-8, no BOM.
+- Don't run the app and don't touch the database unless the prompt says so.
+- Always `git fetch` and show `rev-list` counts before pushing.
+- If a prompt looks truncated, stop and ask rather than guessing.
 
-1. I write a prompt → owner pastes it into Claude Code
-2. Claude Code reports back → owner pastes the report here
-3. I review it, flag anything worth knowing, and write a test checklist
-4. Owner tests in the browser and reports results
-5. I write the commit prompt
-6. Push when a few commits have built up
-
-This has worked well. Keep it. The owner tests everything manually in the browser and
-reports honestly, including partial failures, which is why several real bugs got caught.
-
-### Designs
-
-There is **no design system artifact** set up. Designs are made as Design canvases in
-this chat, then the owner downloads the artboard PNGs into `gpt/admin/` in the repo, and
-Claude Code reads the PNGs directly. That works better than giving Claude Code a canvas link.
-
-Earlier mockups in `gpt/admin/` came from a different tool (ChatGPT), not from this chat.
-
-Canvases made so far:
-- Parts inventory + Add forms — https://claude.ai/artifact/8ZAMRdBq47qLnvmcg8m64n
-- Public landing page + sign-in — https://claude.ai/artifact/169dDma1Gac3yKritLtU7i
-- Remaining admin pages (Laptop, Clients, Tickets) — https://claude.ai/artifact/F5HEHwSvxvBs9SVuZti7Pm
-- Ticket created page — https://claude.ai/artifact/8NhqFeiXf8ya7MDCR9U1zF
-
-The app's visual language, for any new design: navy sidebar `#0f1b2f`, page background
-`#f4f6f9`, white cards with `#e4e9f0` borders and ~12px radius, cyan accent (use `#0b7d9f`
-or darker so white text passes 4.5:1), heading text `#16202e`, secondary `#5b6878`.
-Plus Jakarta Sans. Status pills: green in stock, amber low stock, amber pending.
+**Standing instruction from the owner:** after every commit and push, write a
+dated markdown session log in `docs/sessions/` named with that day's date,
+summarising what was finished. A new file per calendar day; if work runs past
+midnight, start the new day's file around 23:45.
 
 ---
 
-## 3. Standing rules in every Claude Code prompt
+## 2. Project snapshot
 
-These go at the end of nearly every prompt and exist because each one caused a problem once:
+| Thing | Value |
+|---|---|
+| Stack | Spring Boot 3.3.11, Java 21, Thymeleaf, Spring Security (OAuth2 Google) |
+| ORM | Hibernate 6.5.3, `ddl-auto` on |
+| Database | MariaDB 10.4.32 via XAMPP, localhost |
+| App port | 9090 |
+| Build | Maven |
+| Tests | 683 passing as of step 6 |
+| Dev tooling | Spring DevTools active, LiveReload on 35729 |
+| Time zone | `TimeZone.setDefault(Asia/Manila)` pinned as the first line of `main()` |
+| Deploy | Railway — **paused**. Pushes deploy nothing right now. |
+
+### DevTools gotcha — read this before testing anything scheduled
+
+DevTools restarts the app automatically whenever classes change. That fires
+`ApplicationReadyEvent`, which **runs the appointment expiry job**. This has
+already caught us out once: the expiry ran before the owner could watch it.
+If you need to observe a startup job, take a backup first and expect it may
+have already run.
+
+### Derived-query gotcha
+
+Spring Data derived query names are validated **at boot, not by unit tests**.
+A typo in a repository method name passes `mvn test` and then fails to start.
+Always boot the app after adding one.
+
+---
+
+## 3. Completed this session (all committed and pushed)
+
+### Backlog batch — the "easy to hard" four
+
+| # | Item | Commit |
+|---|---|---|
+| 1 | Sales report read-only check (findings only, no code) | — |
+| 2 | Unpaid-order cancel hole + refund-owed fix | `42ecd0f` |
+| 3 | Receipt validation on upload (all four paths) | `114d5d2` |
+| 4 | Removed the 8 unused PC parts list pages | `6a1dcf6` |
+| — | Dashboard says "To be assessed" instead of Php 0.00 | `3a10702` |
+| — | Old parts addresses redirect to plain `/computer` | `15ebb10` |
+| — | Keep the chosen slot when the booking form is rejected | `2ca5f12` |
+
+**Sales report findings (not yet fixed — see backlog):**
+- Kept diagnostic fees on cancelled repairs are counted nowhere.
+- Repair income is dated by the repair date, not by when payment arrived.
+- A Completed repair counts as income even if unpaid.
+- No cancelled repair currently has a cost, so nothing is lost today.
+
+### Appointments batch
+
+| Step | What | Commit |
+|---|---|---|
+| 1 + 2 | Recognise `EXPIRED` status, pin the time zone | `2d7e8e6` |
+| 3 | Say why a reschedule was refused (`RescheduleResult` enum) | `05e4925` |
+| 4 | Expire missed bookings and close their repairs | `c284923` |
+| 5 | Revive an expired booking without losing its fee | `440087b` |
+| 6 | Scheduler — daily cron + startup run | `2678bc7` (log `84bb703`) |
+
+**The appointments batch is complete, and fully verified.** All step 6 browser
+checks and all seven step 5 revive checks pass. Log corrections: `f0f8904`
+(step 6 checks), `6eb040d` (revive checks).
+
+Step 7 (a separate fee-credit column and a "use my credit" option) was
+**deleted from the plan**. Simpler replacement: the admin reschedules an
+EXPIRED booking and the same record returns to Pending still carrying its fee.
+
+**Design decisions locked in during this batch:**
+- Expired is a real status in the database, not just a UI label.
+- The reservation fee on an expired booking is **kept, not refunded**
+  (`refund_status = NOT_REFUNDABLE`). It can only be carried into a reschedule.
+- Job order numbers keep incrementing through cancelled and expired bookings,
+  for audit purposes. No renumbering.
+- Customer notice wording, settled after one wrong draft:
+  *"You missed your appointment on &lt;date&gt; at &lt;time&gt;. Your reservation
+  fee isn't refunded — message the shop and we'll rebook it for you."*
+  (The earlier "put it towards a new booking" was wrong — it sent the customer
+  to a form that would charge a second fee.)
+- `RepairRecord.isVisible()` was split into `isVisibleToCustomer()` and
+  `isVisibleToAdmin()`. Repairs behind an expired booking are admin-visible,
+  customer-hidden.
+- Old stranded repairs behind pre-step-4 cancelled bookings stay hidden, via a
+  "no longer PENDING" condition, so they don't flood the admin list.
+
+### Bugs Claude Code found and fixed on its own initiative
+
+Worth knowing these existed — they suggest where else to look:
+
+- `confirmAppointment` had no status guard, so a stale browser tab could revive
+  an expired booking.
+- `rnpc_appointments.status` was a native MySQL ENUM that `ddl-auto` would
+  never alter. Needed hand SQL.
+- Rescheduling a Confirmed booking re-hid its repair record.
+- A repeated admin cancel recalculated an appointment's refund.
+- `/appointment/calendar` listed every customer's name to any signed-in user.
+- An earlier bug showed the user's raw email address in the top-right instead of
+  their display name, on several pages.
+
+### Earlier work this session (clients, repairs, uploads, layout)
+
+Archiving instead of deleting customers; delete-customer cascades to repairs
+but **never** to completed sales; view-customer-details button; photo
+validation; model name optional until Completed; admin/user layout audit; the
+`/appointment/calendar` admin-only fix.
+
+Commits: `be84ad6`, `6e206ee`, `3b3d68d`, `c78ce20`, `796dae0`, `52b4371`,
+`d9057ee`. Session logs: `a5e59d3`, `b931413`, `1c2ae6d`, `f9f4282`, `ce8d97d`,
+`65079b2`, `f0899be`, `f5b19ab`, `08f7c91`, `2ff09e3`, `1c626e4`, `a9d23e0`.
+
+---
+
+## 4. Appointments step 6 — shipped, with results on record
+
+**Status: committed `2678bc7`, pushed. Log commit `84bb703`.**
+
+**Files in the commit (7):**
 
 ```
-Don't use shell heredocs with regex backreferences.
-UTF-8 no BOM. Do not run the app. Do not touch the database.
-Don't commit. Stop and list changed files.
+src/main/java/com/rnpc/inventory/config/SchedulingConfig.java          (new)
+src/main/java/com/rnpc/inventory/service/AppointmentExpiryScheduler.java (new)
+src/main/java/com/rnpc/inventory/service/AppointmentExpiryService.java   (modified)
+src/test/java/com/rnpc/inventory/InventoryApplicationTests.java
+src/test/java/com/rnpc/inventory/service/AppointmentExpirySchedulerTest.java (new)
+CLAUDE.md
+AGENTS.md
 ```
 
-Plus, scoped per batch: *Don't touch the parts pages, laptop, cellphone or /computer.*
+**What it does:** `@EnableScheduling`, a daily cron at 00:10 Asia/Manila, plus a
+run on `ApplicationReadyEvent`. Gated behind the property
+`app.appointment-expiry.enabled` so it can be switched off.
 
-**Commit prompts always say "stage by explicit path"** and list the files. Never
-`git add .` or `git add -A`. Push prompts always say *never force-push* and *if anything
-is uncommitted, stop and tell me*.
+**683 tests pass (7 new).**
+
+> **Critical:** `InventoryApplicationTests` sets
+> `app.appointment-expiry.enabled=false`. That test boots a **full context
+> against the dev database**. Without the flag, running the test suite would
+> expire real bookings. Do not remove it.
+>
+> **But note:** the step 6 build ran `./mvnw.cmd -o` with
+> `InventoryApplicationTests` **excluded**, so the 683 count is without it. The
+> flag is therefore belt-and-braces right now — the test it protects is not
+> being exercised locally. Worth deciding later whether to point that test at a
+> throwaway schema so it can run for real.
+
+### Browser checks for step 6
+
+| # | Check | Result |
+|---|---|---|
+| 1 | `logs/app.log` contains `Appointment expiry (startup run): expired 3 missed appointment(s).` | **PASS** — logged 03:48:30 |
+| 2 | `/appointment` as admin: Total 7, Confirmed 2, Pending 1, Cancelled 1, Expired 3. Rows 2, 3, 4 grey Expired, "Not refundable", View + Reschedule only | **PASS** |
+| 3 | `/repair`: Total 17 (was 14), Cancelled 4. Three new nami san rows dated Sep 17, Sep 19, Oct 5, all Cancelled, cost "—" | **PASS** — JO-00002, JO-00003, JO-00008 |
+| 4 | As Test User 2 (nami san): those three must NOT appear in Repair History; bell holds three missed-appointment notices | **PASS** |
+| 5 | Second restart: no expiry line at INFO, `/appointment` numbers unchanged | **PASS** — clean boot 03:59, no line |
+
+**Check 4 detail.** On `/appointment` as Test User 2: Total 5, Confirmed 2,
+Pending 0, Cancelled 0, **Expired 3**. Appointments 2, 3 and 4 show Expired with
+the hint "Message the shop to rebook" and View only — no Cancel, no Reschedule
+on the customer side.
+
+On `/repair` as Test User 2: **2 records only** (JO-00009 Pending, JO-00001
+Released). JO-00002, JO-00003 and JO-00008 are correctly hidden.
+
+The bell holds three notices with the agreed wording:
+"You missed your appointment on Oct 05, 2026 at 01:32 PM. Your reservation fee
+isn't refunded — message the shop and we'll rebook it for you." — and the same
+for Sep 19 02:16 PM and Sep 17 03:00 PM.
+
+Two observations, neither blocking:
+- Appointments 1 and 5 are Confirmed with dates already past, and correctly show
+  "Appointment time has passed" rather than expiring. Expiry only touches
+  Pending, by design.
+- Test User 2's account sees both nami san's and robin's records (JO-00001 is
+  robin's in the admin list). That is how the test data links client records to
+  the account, not a step 6 regression — but worth checking during the clean
+  test pass that one user account really should own two client records.
+
+### Step 5 revive checks — ALL RUN, 19 Dec 02:30-02:40
+
+Run against appointments 3, 4 and 5.
+
+| # | Check | Result |
+|---|---|---|
+| 1 | Reschedule revives to Pending | **PASS** — same appointment id, new future date, no new row |
+| 2 | `refund_status` through a revive | **PASS** — stays `NOT_REFUNDABLE`, which is what the spec asked for |
+| 3 | Repair reopens | **PASS** — JO-00003 went `CANCELLED` → `PENDING` on reschedule |
+| 4 | Reschedule notification | **PASS** |
+| 5 | Repeat reschedule | **PASS** — three bookings rescheduled, consistent |
+| 6 | Confirm a revived booking | **PASS** |
+| 7 | Customer cancel | **PASS** |
+
+**Step 5 works. No code defect found.**
+
+### The repair visibility rule — established 19 Dec, document this
+
+**A repair is visible to the customer only while its appointment is Confirmed.**
+
+- Reschedule reopens the repair in the database straight away
+  (`CANCELLED` → `PENDING`), but the customer still cannot see it.
+- Confirming the new slot is what makes it reappear for them.
+- Proven end to end: JO-00003 was invisible at Pending, appeared the moment
+  appointment 3 was confirmed. JO-00009 was visible while appointment 5 was
+  Confirmed and vanished when it was rescheduled to Pending.
+
+**Scope:** the rule applies only to repairs created from an appointment.
+Walk-in and admin-entered repairs are always visible to their customer, so the
+rule will not explain one of those going missing.
+
+Two false alarms were chased before this was understood: a suspected bug in
+`followRescheduledSlot`, and a theory about duplicate "nami san" client
+records. Both ruled out by direct queries. **Check this rule before reporting a
+repair as missing.**
+
+A UX consequence worth a decision: rescheduling an already-Confirmed booking
+makes the customer's repair disappear from their list until the new slot is
+confirmed. Defensible, but it may read as a glitch to a customer. Added to the
+backlog as a question, not a bug.
+
+### Check 2 — refund status after revive: SETTLED, no action
+
+`refund_status` stays `NOT_REFUNDABLE` through a revive. This was briefly
+recorded as a spec discrepancy. It is not: the step 5 brief asked to **"never
+downgrade NOT_REFUNDABLE"**, and CLAUDE.md and AGENTS.md already document that a
+revive keeps the payment and refund status. Nothing to decide and nothing to
+correct.
+
+The behaviour is also the right one on its merits — it stops a customer missing
+an appointment, having it revived, cancelling, and reclaiming the fee.
+
+### Check 7 — the cancel warning, corrected
+
+Earlier noted as "no warning that the fee stays kept". That is too strong. The
+customer **does** get a notification after cancelling:
+"Your appointment on 2026-12-31 11:13 was cancelled. The reservation payment was
+already kept after a missed appointment, so it is not refundable."
+What is missing is a warning **before** they confirm the cancel. Smaller issue
+than first recorded.
+
+### Regression check passed on the way through
+
+Rescheduling a Confirmed booking leaves its repair open in the database
+(JO-00009 stayed `PENDING`). The earlier fix for that is holding.
+
+### Session log
+
+`docs/sessions/2026-12-18.md` initially recorded all five checks as still
+pending, because the commit prompt was written before the checks finished.
+Corrected in `f0f8904`; the log now records all five as passed. Claude Code
+independently re-verified checks 1 and 5 against `logs/app.log` before editing.
 
 ---
 
-## 4. Gotchas that have actually bitten
+## 5. Database state (as of 18 Dec 2026, 04:00)
 
-- **`pom.xml` has no explicit `project.build.sourceEncoding`.** A literal non-ASCII
-  character in a `.java` file is not guaranteed to survive `javac` under the platform
-  default. This caused trouble three times. The workaround used is building characters
-  from code points (`Character.toChars(0x00E1)`). **Setting the encoding in `pom.xml`
-  would fix the root cause and has not been done yet.**
-- **`ddl-auto=update`** adds columns automatically but cannot rename, change types or
-  drop. Every destructive schema change is written as by-hand SQL recorded in CLAUDE.md
-  under "Database changes not in migrations" and run manually in phpMyAdmin and Railway.
-- **Railway ordering.** Run "after deploy" SQL only once the deployment shows ACTIVE, not
-  when the push goes out. The old build keeps serving during the build and breaks if its
-  columns are dropped early. This caught us once with laptop.
-- **Thymeleaf:** no `T(...)` in templates, no `\'` inside `${}`, never `th:if` and
-  `th:replace` on the same element.
-- **Stop the app before `mvn clean compile`.**
-- **Branch protection on `master` is bypassed on purpose.** Solo repo, so the PR, signing
-  and Code Scanning requirements don't apply. Noted in CLAUDE.md; Claude Code no longer
-  reports the warning. **The ruleset should be deleted on GitHub** — still outstanding.
-- **MariaDB crashed once** after a forced Windows restart (Aria log corruption). Recovered
-  with `aria_chk -o --sort_buffer_size=256M ..\data\mysql\*.MAI` plus deleting
-  `aria_log.*` and `aria_log_control`. **There is still no backup routine for the local
-  database.** Worth a weekly phpMyAdmin export outside `C:\xampp`.
+`rnpc_appointments`:
 
----
+| id | status | date | time | refund_status |
+|---|---|---|---|---|
+After the revive checks, 19 Dec 02:40:
 
-## 5. What has been completed
+| id | status | date | time | refund_status | repair |
+|---|---|---|---|---|---|
+| 1 | CONFIRMED | 2026-09-18 | 13:32 | — | JO-00001 Released |
+| 2 | EXPIRED | 2026-10-05 | 13:32 | NOT_REFUNDABLE | JO-00002 Cancelled |
+| 3 | CONFIRMED | 2027-02-17 | 14:35 | NOT_REFUNDABLE | JO-00003 Pending |
+| 4 | CANCELLED | 2026-12-31 | 11:13 | NOT_REFUNDABLE | JO-00008 |
+| 5 | PENDING | 2027-01-12 | 17:36 | — | JO-00009 Pending |
+| 6 | CANCELLED | 2026-12-17 | 21:10 | NOT_REFUNDABLE | — |
+| 7 | PENDING | 2026-12-20 | 09:09 | — | — |
 
-### Parts
-- **Security:** admin-only rule on all parts routes (`ADMIN_ONLY_PARTS_PATHS`). Anonymous
-  → `/login`, non-admin → `/`, scripted requests (`X-Requested-With`) → 401/403.
-- **`/computer` converted** to layout-app, and all 20 PC part create/edit forms moved onto
-  the shared `fragments/parts-form.html` + `parts-form.css`.
-- **Laptop parts redesign, 7 batches.** 12 part types (LCD/Screen, Keyboard, Battery,
-  Charger, RAM, Storage, Casing, Hinges, DC Jack/Port, Wi-Fi Card, Touchpad, Other), each
-  with its own create/edit form and spec fields; type-driven list page with chips, search,
-  sort and a view modal; the old untyped model retired. Hand-run SQL applied to both
-  databases. Complete and deployed.
-- **Cellphone parts redesign, 6 batches.** Same shape, 10 types (LCD/Screen, Battery,
-  Charging board, Back glass, Housing/frame, Flex cable, Camera, Fingerprint, Sensor,
-  Other). Note **SCREEN's slug is `lcd`**, so the route is `/cellphone/lcd/create`. SQL
-  applied to both databases. Complete.
-- **Back-navigation fix.** Editing a part and returning now lands on the type chip you
-  were on, copying `/computer`'s existing `?category=` mechanism as `?type=`. The chip key
-  was changed from the enum name to the slug so the URL and the chips use one identifier.
+Admin cards: Total 7, Confirmed 2, Pending 2, Cancelled 2, Expired 1.
 
-### Customers and tickets
-- **Batch 1 — security.** `/client/**`, `/ticket/create` and the numeric `/ticket/{id}`
-  slip routes are admin-only. `/ticket/view` stays open: it is the customer's own repair
-  history. Slip routes matched on `{id:[0-9]+}` so the two don't collide. This was a real
-  exposure: client names, numbers, emails and addresses were readable signed out.
-- **Batch 2 + 2b — contact numbers.** One normaliser (`util/PhoneNumbers`). Stored and
-  displayed as `0917 123 4567`. Matched on digits alone, with `+63` read as `0`. Duplicate
-  numbers rejected, naming the existing client. The five copied DTO patterns collapsed to
-  one. Lookups return the oldest match instead of throwing. A shared
-  `static/js/phone-format.js` formats the field as you type, caret-safe, on all six forms
-  that take a number. Existing rows reformatted by hand-run SQL.
-- **Batch 3 — customers list.** `/client` converted to layout-app with `ClientView`,
-  search over name/number/email/job order (digit-matched), four sorts, a 25-per-page
-  pager, job order chips capped at two plus "+N more", and the eye action going to
-  `/repair?clientId={id}`. Built from one repairs query rather than two per client.
-- **Batch 4 — add and edit client forms.** Moved onto `parts-form.html`. Email and address
-  made optional and stored as null when blank. Photo validation added: max 5 MB, bytes must
-  decode via ImageIO as PNG or JPEG, max 16 million pixels. Two blank-row display gaps
-  fixed in `orderConfirmation.html` and `appointmentView.html`.
-- **Batch 5 — walk-in ticket form.** Moved onto `parts-form.html` with a `.pf-split` grid
-  variant. Email, address and brand made optional. **When a contact number matches an
-  existing client, blank fields on that client are filled in from what was typed, but an
-  existing value is never overwritten.**
-- **Ticket created page redesign.** `ticketPrint.html` moved onto layout-app following the
-  approved design. Added a `receivedBy` field to `RepairRecord`. The slip now reads
-  "Not recorded" for a blank serial and "To be assessed" when there is no estimate, instead
-  of "Php 0.0" which read as free. Print isolation rebuilt against layout-app's markup.
+Appointment 2 is the **only remaining Expired booking** — keep it if you need an
+expired case to test against before the data wipe.
 
-### Cross-cutting fixes
-- **Topbar avatar.** `hasProfilePhoto` was only set by `ProfileController`, so every other
-  page fell back to the initial letter. Fixed in `GlobalNavAttributes`, a `@ControllerAdvice`
-  that already runs on every request.
-- **Avatar sizing.** The photo rendered at full resolution and covered the page. Fixed in
-  the shared `app-styles` fragment with percentage sizing and `object-fit: cover`, and the
-  duplicate rule removed from `profile.css`.
-- **303 redirect fix.** `removePhoto` returned a 302, and browsers follow a 302 for a
-  DELETE *as a DELETE*, hitting a GET-only edit route and getting 405. Every removePhoto
-  showed a false "could not be removed" error even though the photo was deleted. Fixed in
-  **twelve** controllers with a `util/Redirects` helper returning 303 See Other. The
-  confirm wording now says the removal is immediate, and the success path removes the
-  preview without a reload.
+Database is `rnpc`. Log in with `mysql -u root -p` from `C:\xampp\mysql\bin`
+and press Enter at the password prompt; root has no password.
 
----
+### Hand-run SQL executed so far
 
-## 6. Where things stand right now
+```sql
+-- LOCAL ONLY. Railway still needs this one.
+ALTER TABLE rnpc_appointments MODIFY COLUMN status VARCHAR(32) NOT NULL;
 
-**Uncommitted:** the ticket-created page redesign. Commit message agreed:
-
-```
-feat(tickets): redesign the ticket created page
-```
-
-Body should note the layout-app conversion, the new `receivedBy` field on `RepairRecord`,
-the slip's "Not recorded" and "To be assessed" changes, the rebuilt print isolation, and
-that the slip fragment still renders standalone for the repair list's print modal.
-Stage the two design PNGs in `gpt/admin/` too.
-
-**Not yet verified:** the print preview on the redesigned page. That is the part that
-cannot be checked by reading code and the part that reaches customers, so it must be
-tested before committing. Also check `SHOW COLUMNS FROM rnpc_repair_records LIKE
-'received_by';` after restarting, and that an older repair with no `receivedBy` doesn't
-leave a blank row.
-
----
-
-## 7. What is left
-
-### Next up: the repair pages
-`/repair` list, detail and edit are all still on the old design. The owner hit this
-clicking "Open the repair record" from the new ticket page. There is **no approved design
-yet** — one should be made in the new chat, the same way the ticket page was.
-
-Start with this read-only analysis prompt:
-
-```
-Read-only analysis for converting the repair pages. Don't
-change anything.
-
-There is no approved design for these. Don't invent one in
-this analysis.
-
-REPORT:
-1. Every repair page, route and template today. For each:
-   the controller method, the template, which shell it uses,
-   and what it does.
-2. The RepairRecord entity and its DTO: every field, every
-   validation rule and allow-list, and where dropdown options
-   come from. Note the receivedBy field just added.
-3. How repairs relate to clients, tickets, appointments and
-   orders. Which flows create a repair record and how they
-   differ.
-4. Everything else that reads repair records: the admin
-   dashboard, the customer dashboard, notifications, the
-   sales report, the client list's job order chips, search.
-   What breaks if fields change.
-5. The status values, where they are defined, and every
-   place status is read or set. The customer-visible wording
-   too.
-6. Which parts of the parts and customers work carries over,
-   and where it does not fit. Say plainly whether repairs
-   have a natural equivalent of type chips, given they have a
-   status.
-7. What the list should filter and sort on.
-8. A batch plan in the same style as the earlier work.
-
-Don't change any files.
+-- Typo fix: cost was 290000
+UPDATE rnpc_repair_records SET cost = 2900 WHERE job_order_number = 'JO-00011';
 ```
 
-### Then
-- **Customers batch 6:** deleting a client with orders or appointments still fails with a
-  foreign key error. The delete modal also warns about repair records but not orders or
-  appointments.
-- **Customers batch 7:** the dashboard's "View Tickets" link sends `?status=PENDING` and
-  `/ticket/view` ignores it.
-- **Landing page and sign-in.** Designs already exist in
-  `gpt/Landingpage/claude-redesign/`: landing page desktop, landing page home, sign in,
-  and sign in error state.
-- **Remaining old pages:** orders checkout and confirmation, appointment pages (converted
-  by Codex earlier but never verified), notifications, login.
-
-### Smaller open items
-- **Profile photos are not resized on upload.** `ProfilePhotoService` accepts up to 16
-  million pixels. The CSS now contains them visually, but full-resolution images are stored
-  and sent on every page load. Worth resizing on upload, as the sidebar logo was.
-- **`pom.xml` source encoding** — see gotchas.
-- **Delete the branch protection ruleset** on GitHub.
-- **A backup routine for the local database.**
-- **`show-sql=true` in production** makes the Railway logs very noisy.
-- **No volume on the Railway app service** — part and profile photos are wiped on redeploy.
-- **An open question never settled:** `@Email` accepts `dorry@gmai`, because `gmai` is a
-  legal hostname. `jahul` with no `@` is correctly rejected. Whether to require a dot in
-  the domain is the owner's call. Recommendation was to tighten it, since it catches typos
-  like `@gmai` and the shop will never have an intranet address as a customer.
+Backup taken before step 6: `C:\rnpc-backups\rnpc_before_expiry.sql`
 
 ---
 
-## 8. The VA test sheet
+## 6. Infrastructure and ops
 
-A test checklist workbook was made for the owner's virtual assistant:
-**`RNPC-Test-Checklist.xlsx`**, three sheets (Admin 84 cases, User 38, Landing Page 27).
-Each sheet has two orange worked examples under the header, one passed and one failed,
-showing the level of detail wanted. The VA fills Status, Actual result, Severity,
-Screenshot, Remarks, Tested on and Date. Status and Severity are dropdowns, the Status
-cell colours itself, and counters at the top of each sheet tally progress.
+### Backups — needs a permanent fix
 
-Screenshots are pasted into the cell with Insert → Pictures → Place in Cell, which needs
-Microsoft 365 or Excel for the web — worth confirming what the VA has before sending.
+`C:\rnpc-backups\backup-rnpc.bat` runs as a scheduled task at 12:30 PM.
 
-**Not yet sent.** Worth sending so he can test what already exists while the rest is built.
+- 20 Nov to 13 Dec: produced ~24 `.FAILED` 0-byte files, because MySQL wasn't
+  running at that hour.
+- Since 14 Dec: succeeding (14, 15, 16, 17 Dec, 137–142 KB each) — but only
+  because XAMPP happened to be open at midday.
+
+**The permanent fix has NOT been done:** tick the **Service** checkbox next to
+MySQL in the XAMPP Control Panel, run as administrator. Until that is done,
+backups depend on luck.
+
+The `.FAILED` files won't be auto-cleaned (the script's `forfiles` only matches
+`rnpc_*.sql`) and are safe to delete by hand.
+
+### Railway — parked by decision, not by accident
+
+**URL:** `https://rnpc-inventory-and-kyc-production.up.railway.app`
+**Project:** `splendid-gentleness` / production. Trial expired; MySQL and the
+app are both offline, last deploy marked REMOVED (3 months ago). The
+`mysql-volume` still shows 35% used, so the data looks intact, but that is not
+proof — Railway says trial volumes can be deleted 30 days after credits expire,
+and that window has passed.
+
+**The owner's plan, stated 19 Dec:** finish development locally first, then pay
+for a plan, then hand the link to friends and a VA for testing, then buy a
+domain. Do not spend time on Railway before that.
+
+Railway refused a redeploy until a plan is selected, so **Free is not actually
+available on this account** despite the pricing page showing it. Cheapest real
+option is Hobby, $5/month, card required. Free would also be a poor fit: 0.5 GB
+per service is tight for Spring Boot, and services sleep after 5-10 quiet
+minutes.
+
+**Order to bring it back when the time comes:**
+1. Select a plan.
+2. Redeploy MySQL (its Deployments → HISTORY → ⋮ → Redeploy). "REMOVED" refers
+   to the old running copy, not the volume. Never pick anything saying delete
+   or wipe.
+3. Once online, check the Database tab for `rnpc_` tables. If empty, skip
+   step 4 — the app recreates tables and the PC parts catalogs itself.
+4. Run the ALTER below. Without it the appointment expiry job fails on its
+   first write.
+5. Deploy the app from the **latest commit**, not a redeploy of the old one.
+6. After it shows ACTIVE, run the cellphone-parts and contact-number SQL listed
+   in CLAUDE.md.
+
+```sql
+ALTER TABLE rnpc_appointments MODIFY COLUMN status VARCHAR(32) NOT NULL;
+```
+
+Railway's `rnpc_appointments.status` is still the old 3-value ENUM
+(`CANCELLED`, `CONFIRMED`, `PENDING`). `ddl-auto` will not change it.
+
+Console login, using the password Railway already holds:
+
+```
+mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQLDATABASE"
+```
 
 ---
 
-## 9. Tone and preferences
+## 7. Pending tasks
 
-Reply in English even when the owner writes in Tagalog or Taglish; don't mirror the
-language. He tests thoroughly and reports honestly, so take failure reports at face value
-and investigate rather than assuming he mis-tested. He prefers being asked before a
-judgement call is made on his behalf — several prompts deliberately include "tell me before
-changing it, I want to decide". That has caught real design decisions that would otherwise
-have been guessed.
+### Immediate
+
+**Context that reorders everything below:** the owner intends to hand the app
+to **friends and a VA for testing** once development is done. That makes two
+things urgent that were previously theoretical — other people's data in the
+same database, and phone usability.
+
+### Before anyone else touches the app
+
+1. **Replace `RNPC-handoff.md` in the repo root with this file, then commit.**
+   The tracked copy is from 2 October (`248db87`). A desktop session on 19 Dec
+   read it and worked from a three-month-old task list. Commit message should
+   say *update*, not *add*. Leave the MAZDA3 deletion and `gpt/` unstaged.
+   **This file is repo-safe** — the removal specifics live in
+   `RNPC-private-removal-list.md`, which stays out of git. Check that file is
+   not present in the repo folder before committing.
+2. **The walk-in record claiming bug.** A signed-in booking with a matching
+   phone number can claim someone else's walk-in record and see its history.
+   Harmless while only the owner uses the app; a privacy hole the moment
+   testers are in it. **Fix this first of the known bugs.**
+3. **Small-screen layout** — viewport tag plus a collapsing sidebar, done
+   together. Testers will mostly be on phones, and the sidebar is fixed at
+   264px, which leaves about 110px of content on a 375px screen. A
+   report-and-plan prompt for this already exists; plan before building.
+4. **Decide VA admin access.** Only the shop's Gmail is set up as an admin
+   account. Decide whether the VA needs one before testing starts.
+5. **CSRF protection** — still absent.
+6. **Mark Paid can revive a cancelled order.**
+
+### When rested, not at the end of a session
+
+7. **History cleanup** — items tracked privately, then a GitHub Support request.
+
+### Housekeeping
+
+8. **MySQL as a Windows service** so backups stop depending on XAMPP being
+   open at 12:30.
+9. The old-layout conversions, starting with Notifications.
+10. The data wipe and clean test pass — the owner wants this after features
+    are finished, and it should happen before testers get real-looking data.
+
+### Soon
+
+4. Make MySQL a Windows service so backups stop depending on XAMPP being open.
+5. Delete the ~24 `.FAILED` backup files.
+6. **Wipe all test data and redo testing from scratch.** The owner has said he
+   wants this once the features are finished — explicitly after everything else.
+
+### Backlog — appointments polish
+
+- No No-show status; Cancelled currently covers both cases.
+- Expired stat card uses Pending's orange. Grey would read better.
+- A repeated admin cancel still re-sends the "cancelled" notice.
+- No warning **before** a customer confirms cancelling a revived booking that
+  the fee stays kept. They are told afterwards, by notification.
+- Rescheduling a Confirmed booking hides the customer's repair until the new
+  slot is confirmed. Correct per the visibility rule, but may confuse a
+  customer. Decide whether to show it with a "awaiting confirmation" note.
+- Notification date formatting is inconsistent: reschedule notices read
+  "2027-02-17 14:35" while missed notices read "Oct 05, 2026 at 01:32 PM".
+
+### URGENT — found in the 19 Dec audit, not yet fixed
+
+1. ~~Wrong payment QR code~~ — **FIXED, all five checks passed.** The served image
+   was always a bare QR of the Maribank account, an InstaPay code that GCash,
+   BPI and RCBC can all scan. The
+   real faults were the visible "(Testing only…)" text and no label telling a
+   customer what they were scanning. Both fixed; all four methods now show the
+   code with "This code pays our Maribank account. Scan it with GCash, BPI,
+   RCBC or any InstaPay app."
+2. ~~No viewport meta tag~~ — **WRONG DIAGNOSIS, reverted.** 85 pages already
+   had it. Adding it to the few that lacked it, with the sidebar fixed at
+   264px, would leave ~110px of content on a 375px phone. Recorded in
+   CLAUDE.md as an outstanding task: viewport plus a small-screen sidebar,
+   done together.
+3. **A saved PC build is lost after sign-in** — the resume lives on the landing
+   page, but signing in sends the customer to the dashboard.
+4. **"Request Receipt" does nothing** when the order popup is opened from the
+   admin dashboard or from the bell on most pages.
+5. **Possible duplicate order** — pressing "Paid" again after confirming may
+   submit twice.
+
+### Backlog — UI and UX
+
+- Four pages still on the old layout: `orderCheckout` (218 lines),
+  `orderConfirmation` (292), `notificationIndex` (157), and the landing page
+  (`index.html`, 286, a static file not a template). A **fifth**, 
+  `login/login.html`, was found in the audit and has two sign-in mockups
+  already; do it alongside the landing page.
+- Raw values leak to the UI: "Php 40390.0", `STORAGE_SSD`, `PAID`, `PENDING`.
+- The confirmation heading always reads "Order Placed", even for an old or
+  cancelled order.
+- Bootstrap is loaded twice on three templates, which can leave a stuck grey
+  backdrop behind popups.
+- Unread highlighting on notifications never shows — they are marked read
+  before the page is drawn.
+- A failed popup load puts an error page, or the whole Orders page, inside the
+  popup.
+- No paging on notifications; every one is listed.
+- The landing page's `demo.css` never loads (`th:href` in a static file), and
+  its `?error` message never fires.
+- `/computer` free-text search covers only brand and model.
+- Category tabs on `/computer` don't update the address bar.
+- The 404 page shows a stack trace.
+- Parts and laptop delete modals have unstyled buttons.
+- Files over 10 MB give a bare error page.
+- An empty file counts as "no upload" with no warning to the user.
+
+### Backlog — orders, sales, data
+
+- Mark Paid moves an order straight to Order Confirmed, skipping a step.
+- Nullable cost (batch 1b) — needs hand SQL.
+- A "Diagnostic fees" line in the sales report.
+- The three sales report findings in section 3.
+
+### Old-layout conversion — audit results, 19 Dec
+
+All four use the old `fragments/nav.html` sidebar plus `demo.css` and plain
+Bootstrap, and hardcode the title, heading, badges, buttons and modals. Modern
+pages take the sidebar, topbar, bell and popup from `layout-app`, plus
+`page-header`, `status-badge` and `money`.
+
+| Page | File | Copy from | Risk | Why |
+|---|---|---|---|---|
+| Notifications | `notificationIndex.html` | `search/searchResults.html` | **Low** | Mostly removes code — drops its own popup and script for the shared ones |
+| Checkout | `orderCheckout.html` | `appointments/appointmentCreate.html` | **Medium** | Multipart POST to `/order/place`, receipt upload, QR script, confirm-payment popup. Self-contained though |
+| Confirmation | `orderConfirmation.html` | `appointments/appointmentView.html` | **High** | Its `orderCard` block is also the popup on Orders, both dashboards, search and the bell — one change moves five surfaces |
+| Landing | `index.html` | nothing close | **High** | Static file, not a template. A rewrite, and it needs decisions first |
+
+**Recommended order: Notifications → Checkout → Confirmation → Landing.**
+
+**Mockups** (richer than first thought):
+- Landing — complete, in `gpt/Landingpage/claude-redesign/` (desktop plus
+  `landing page home.png` for phone). Older concepts: `Landingpage.png`,
+  `Services.png`, `Build a pc.png`.
+- Confirmation and Notifications — partial panels inside `User Interface.png`,
+  an early nine-screen concept branded "RCBC".
+- Checkout — none.
+- `User Dashboard v2.png` is the customer dashboard already in the current
+  shell.
+
+**Decisions needed before the landing page:**
+- The mockup promises anyone can browse parts, but `/computer`, `/laptop` and
+  `/cellphone` are admin-only.
+- The sign-in copy says booking needs a Google account, but guests can book.
+- Shop address, contact number and Facebook page are placeholders.
+- The mockup uses a different font and a darker blue than the app.
+- The Order Details panel shows things the app has no data for: quantities,
+  item pictures, a time per step, and Print.
+
+**Shared work worth doing once, before the conversions:**
+- One helper for the topbar data (name, role, bell). Three pages need it and
+  `AppointmentController` already has a private version.
+- One "Request Receipt" handler for orders that doesn't fire twice on
+  appointment pages.
+- One payment block (QR, reference, receipt) shared by checkout and booking.
+- Page tests — there are none for any of these four.
+
+Afterwards `nav.html` can go. Check the sign-in popup styles in `demo.css`
+before deleting that file: the PC builder uses the popup.
+
+### Backlog — housekeeping
+
+- CSRF on forms.
+- `MariaDBDialect` to silence the HHH000511 warning.
+- `RNPC-handoff.md` in the repo is **stale** — this file supersedes it.
+- `.gitignore` for `public/images` uploads.
+- `.gitattributes` for line endings.
+
+---
+
+## 8. Test accounts and conventions
+
+| Account | Use |
+|---|---|
+| Test Admin | Admin views, `/appointment`, `/repair`, `/client` |
+| Test User | Customer views |
+| Test User 2 (nami san) | The customer who owns the expired bookings — use for visibility checks |
+
+**Making a bad-upload test file.** A 0-byte file is treated as "no file chosen"
+and will *look* like a validation failure when it isn't. This cost us an hour.
+Make a real one:
+
+```
+echo this is not an image > "%USERPROFILE%\Downloads\notapicture.jpg"
+```
+
+Use `Downloads`, not `Desktop` — OneDrive redirects the Desktop path and it
+fails.
+
+---
+
+## 10. Public repo exposure — audited 19 Dec, partly actioned
+
+The repo is public with one fork. A full audit ran on 19 Dec. **No credentials,
+API keys, customer IDs, receipts or profile photos are committed.** Profile
+photos go to `private/profile-photos/` and are properly ignored. Secrets use
+environment variables; `application-secrets.properties` was never committed.
+
+### Done
+
+`.gitignore` hardened in `1408f29`: `public/images/*` plus `.env`, `*.log`,
+`*.sql`, `*.pem`, `*.key`, `*.p12`, `*.jks`, `application-*.properties`.
+Negation lines keep the QR and five drive photos the app serves. No tracked
+file was untracked — 463 before and after.
+
+Session log redacted so it no longer points at anything still reachable.
+
+**Workflow change:** a new part photo you want committed so it reaches Railway
+will no longer appear in `git status`. Add it with `git add -f`.
+
+### Still outstanding
+
+**THIS FILE IS SAFE TO COMMIT.** The specifics deliberately are not here. A
+small number of items still need removing from history; they are listed in
+`RNPC-private-removal-list.md`, which is **kept outside the repo** and must
+never be committed. Naming them in a tracked file would point people straight
+at them while they are still reachable.
+
+What is safe to record here:
+
+- A few items need history removal, plus a **GitHub Support request
+  afterwards** — a force-push does not clear cached copies.
+- The fork holds master from June 2025 and is not a leak path for any of them.
+
+**Do not attempt a history rewrite while tired.** Public repo, live fork,
+force-push — that is how work disappears.
+
+### The payment QR
+
+`public/images/maribank-qr.png` is the code alone.
+
+### QR browser checks — all passed, 19 Dec 03:40-03:46
+
+1. Checkout, all four methods — heading names the method, same code and label
+   each time, no "Testing only".
+2. Booking, all four methods — same.
+3. Signed out — `maribank-qr.png` loads; the old image is no longer served.
+4. After an upload error — the QR and the selected method both survive, form
+   fields preserved.
+5. Scanned with the GCash app — resolves to the Maribank account.
+
+Both corrections are applied. All four methods show the code with the label
+"This code pays our Maribank account. Scan it with GCash, BPI, RCBC or any
+InstaPay app." `payment-qr.js` is the single place to wire in real GCash, BPI
+and RCBC codes when they arrive. `PublicImages.java` holds an allow-list — a
+new image will not load unless it is added there, and `PublicImagesTest` now
+fails if a listed QR is missing or not public.
+
+## 9. Lessons worth not relearning
+
+- **Quote the right HEAD.** Commit prompts have twice quoted a stale hash.
+  Always re-check HEAD before writing a commit prompt.
+- **Put the test results in the commit prompt.** A prompt written before the
+  browser checks finish will tell Claude Code to log them as outstanding, and
+  it has no way to know better. Update the log step before sending, or expect a
+  correction round. This happened on step 6.
+- **A 0-byte file is not a failed validation.** See section 8.
+- **DevTools will run your startup job before you're ready.** Back up first.
+- **Predictions about row counts have been wrong twice.** Query the table,
+  don't guess how many records a job will touch.
+- **Claude Code catches bad instructions.** When it pushes back on wording or a
+  hash, it has been right every time so far.
+- **Check the visibility rule before calling a missing repair a bug.** Two
+  false alarms came from forgetting that a repair only shows to the customer
+  while its appointment is Confirmed. Query the database first; the UI absence
+  usually means Pending, not broken.
+- **Verify severity before escalating it.** Four calls were wrong in one
+  night, all from inferring rather than checking: a `followRescheduledSlot`
+  bug, duplicate client records, a spec conflict, and a "live data leak" at a
+  public URL that turned out to be a bare QR. Claude Code caught every one by
+  reading the file. Query or read first; assert after.
+- **Read the spec before declaring something off-spec.** Check 2 was recorded
+  as a spec discrepancy and an open decision. The step 5 brief actually said
+  "never downgrade NOT_REFUNDABLE", and the docs already matched. Claude Code
+  found this by reading the files. Three wrong calls were made on step 5 in one
+  night — all from reasoning about the code rather than querying or reading it.
+- **Confirm which record you are testing.** A revive check meant for
+  appointment 3 was run against 5, then 4, which muddied two rounds of
+  evidence. Name the appointment id in the step and re-read the row before
+  clicking.
