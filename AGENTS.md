@@ -1777,7 +1777,7 @@ Tests (context-free): `FileControllerTest`, `FilesSecurityTest`, `PublicImagesTe
 Checkout and appointment booking show a QR for the selected payment method.
 `static/js/payment-qr.js` is the one list of which method gets which code and what the line under it
 says. Today all four methods share the Maribank account's InstaPay code
-(`public/images/maribank-qr.png`, the code alone - no name, account digits or referral code), and the
+(`public/images/maribank-qr.png`), and the
 line says it pays the Maribank account and can be scanned from GCash, BPI, RCBC or any InstaPay app.
 To give a method its own code: put the real image in `public/images/`, add the file name to
 `PublicImages.SHOP_FILES` and a `!public/images/...` line to `.gitignore`, then point the method at
