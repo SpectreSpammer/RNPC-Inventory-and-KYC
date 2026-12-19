@@ -18,7 +18,7 @@ data in it.
 > **If the copy of this file in the repo root is dated earlier than the line
 > above, it is stale and you are working from the wrong task list.** As of
 > 19 Dec 23:40 the tracked `RNPC-handoff.md` was still the 2 October version
-> (`248db87`). Replacing it is item 1 in section 7.
+> (`248db87`).
 
 ---
 
@@ -416,37 +416,30 @@ same database, and phone usability.
 
 ### Before anyone else touches the app
 
-1. **Replace `RNPC-handoff.md` in the repo root with this file, then commit.**
-   The tracked copy is from 2 October (`248db87`). A desktop session on 19 Dec
-   read it and worked from a three-month-old task list. Commit message should
-   say *update*, not *add*. Leave the MAZDA3 deletion and `gpt/` unstaged.
-   **This file is repo-safe** — the removal specifics live in
-   `RNPC-private-removal-list.md`, which stays out of git. Check that file is
-   not present in the repo folder before committing.
-2. **The walk-in record claiming bug.** A signed-in booking with a matching
+1. **The walk-in record claiming bug.** A signed-in booking with a matching
    phone number can claim someone else's walk-in record and see its history.
    Harmless while only the owner uses the app; a privacy hole the moment
    testers are in it. **Fix this first of the known bugs.**
-3. **Small-screen layout** — viewport tag plus a collapsing sidebar, done
+2. **Small-screen layout** — viewport tag plus a collapsing sidebar, done
    together. Testers will mostly be on phones, and the sidebar is fixed at
    264px, which leaves about 110px of content on a 375px screen. A
    report-and-plan prompt for this already exists; plan before building.
-4. **Decide VA admin access.** Only the shop's Gmail is set up as an admin
+3. **Decide VA admin access.** Only the shop's Gmail is set up as an admin
    account. Decide whether the VA needs one before testing starts.
-5. **CSRF protection** — still absent.
-6. **Mark Paid can revive a cancelled order.**
+4. **CSRF protection** — still absent.
+5. **Mark Paid can revive a cancelled order.**
 
 ### When rested, not at the end of a session
 
-7. **History cleanup** — items tracked privately, then a GitHub Support request.
+6. **History cleanup** — items tracked privately, then a GitHub Support request.
 
 ### Housekeeping
 
-8. **MySQL as a Windows service** so backups stop depending on XAMPP being
+7. **MySQL as a Windows service** so backups stop depending on XAMPP being
    open at 12:30.
-9. The old-layout conversions, starting with Notifications.
-10. The data wipe and clean test pass — the owner wants this after features
-    are finished, and it should happen before testers get real-looking data.
+8. The old-layout conversions, starting with Notifications.
+9. The data wipe and clean test pass — the owner wants this after features
+   are finished, and it should happen before testers get real-looking data.
 
 ### Soon
 
