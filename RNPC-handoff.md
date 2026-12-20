@@ -1,11 +1,13 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 19 December 2026, 23:50 (Asia/Manila)
-**Repo:** `RNPC-Inventory-and-KYC` · branch `master` · HEAD `baee05d`
+**Last updated:** 20 December 2026, 23:28 (Asia/Manila)
+**Repo:** `RNPC-Inventory-and-KYC` · branch `master`
+*(No HEAD hash here on purpose — it goes stale on every commit, and citing
+hashes has twice turned into a problem. Run `git log -1` for the real state.)*
 **The GitHub repo is PUBLIC** — `github.com/SpectreSpammer/RNPC-Inventory-and-KYC`,
 134 commits, one fork. See section 10 before committing anything with personal
 data in it.
-**Owner:** Mugiwara
+**Owner:** Mugiwara — RN PC Repair Shop
 
 > **Read this first if you are a new chat.** This file is the single source of
 > truth for what is done, what is half-done, and what is next. Section 7 holds
@@ -15,10 +17,8 @@ data in it.
 > and logged. The payment QR fix followed on 19 Dec, verified by five browser
 > checks. Nothing is half-built.
 >
-> **If the copy of this file in the repo root is dated earlier than the line
-> above, it is stale and you are working from the wrong task list.** As of
-> 19 Dec 23:40 the tracked `RNPC-handoff.md` was still the 2 October version
-> (`248db87`).
+> **This file is maintained in the repo and updated as part of each commit.**
+> Do not replace it by hand: give the changes to Claude Code instead.
 
 ---
 
@@ -57,7 +57,7 @@ midnight, start the new day's file around 23:45.
 | Database | MariaDB 10.4.32 via XAMPP, localhost |
 | App port | 9090 |
 | Build | Maven |
-| Tests | 683 passing as of step 6 |
+| Tests | 730 passing as of 20 Dec (`InventoryApplicationTests` excluded) |
 | Dev tooling | Spring DevTools active, LiveReload on 35729 |
 | Time zone | `TimeZone.setDefault(Asia/Manila)` pinned as the first line of `main()` |
 | Deploy | Railway — **paused**. Pushes deploy nothing right now. |
@@ -416,37 +416,70 @@ same database, and phone usability.
 
 ### Before anyone else touches the app
 
-1. **The walk-in record claiming bug.** A signed-in booking with a matching
-   phone number can claim someone else's walk-in record and see its history.
-   Harmless while only the owner uses the app; a privacy hole the moment
-   testers are in it. **Fix this first of the known bugs.**
-2. **Small-screen layout** — viewport tag plus a collapsing sidebar, done
+1. ~~The walk-in record claiming bug, step 1~~ — **DONE.** Committed, pushed,
+   all browser checks passed. Detail in section 11.
+2. ~~Make the profile email read-only~~ — **DONE.** Committed, pushed, forged
+   POST confirmed dropped. Detail in section 11.
+3. ~~Step 2a — staff Link and Unlink~~ — **DONE.** Committed, pushed, seven
+   browser checks passed including a 403 on a direct POST from a customer.
+4. ~~Step 2b — the link offer at the point of entry~~ — **DONE.** Committed,
+   pushed, seven browser checks passed. Detail in section 11.
+5. **Step 2c — label linked records in the Add repair form.** It still lets
+   staff pick a client by hand from a list showing names only, so two records
+   with the same name look identical.
+6. **The same link offer on admin checkout**, which step 2b did not cover.
+7. One minute, whenever convenient: make a guest booking and confirm the new
+   record is stamped "Guest, at booking". That stamp went in after the step 1
+   test round and has never been seen in a browser.
+8. **Small-screen layout** — viewport tag plus a collapsing sidebar, done
    together. Testers will mostly be on phones, and the sidebar is fixed at
    264px, which leaves about 110px of content on a 375px screen. A
    report-and-plan prompt for this already exists; plan before building.
-3. **Decide VA admin access.** Only the shop's Gmail is set up as an admin
+9. **Decide VA admin access.** Only the shop's Gmail is set up as an admin
    account. Decide whether the VA needs one before testing starts.
-4. **CSRF protection** — still absent.
-5. **Mark Paid can revive a cancelled order.**
+10. **CSRF protection** — still absent.
+11. **Mark Paid can revive a cancelled order.**
+
+**Keeping this file current:** it lives at the repo root as `RNPC-handoff.md`
+and is updated as part of each commit. It is repo-safe by design — the removal
+specifics live in `RNPC-private-removal-list.md`, which stays **outside** the
+repo and must never be committed. Before committing an update, check that no
+filename, folder, branch, pull request or commit hash tied to a still-reachable
+item has crept back in, and that nothing beyond "Mugiwara" identifies the owner.
 
 ### When rested, not at the end of a session
 
-6. **History cleanup** — items tracked privately, then a GitHub Support request.
+12. **History cleanup.** Items tracked privately, followed by a GitHub Support
+   request. A rewrite on a public repo with a live fork — do it rested.
 
 ### Housekeeping
 
-7. **MySQL as a Windows service** so backups stop depending on XAMPP being
-   open at 12:30.
-8. The old-layout conversions, starting with Notifications.
-9. The data wipe and clean test pass — the owner wants this after features
-   are finished, and it should happen before testers get real-looking data.
+13. **MySQL as a Windows service** so backups stop depending on XAMPP being
+   open at 12:30. Also delete the ~24 `.FAILED` backup files.
+14. The old-layout conversions, starting with Notifications.
+15. **The data wipe and clean test pass.** The owner wants this once features
+   are finished — and it should happen before testers get real-looking data.
 
-### Soon
+### Working order the owner asked for
 
-4. Make MySQL a Windows service so backups stop depending on XAMPP being open.
-5. Delete the ~24 `.FAILED` backup files.
-6. **Wipe all test data and redo testing from scratch.** The owner has said he
-   wants this once the features are finished — explicitly after everything else.
+Easy first, in small steps, then medium, then hard.
+
+**Easy** — minutes each, no decisions: raw values leaking to the UI
+(`Php 40390.0`, `STORAGE_SSD`, `PAID`, `PENDING`); the confirmation heading
+always reading "Order Placed"; Bootstrap loaded twice on three templates;
+the Expired stat card using Pending's orange; MySQL as a service;
+`MariaDBDialect` to silence HHH000511; `.gitattributes` for line endings.
+
+**Medium** — real logic: Mark Paid reviving a cancelled
+order and the duplicate-order double-press; notifications (unread
+highlighting, paging, date format); "Request Receipt" dead from the admin
+dashboard and bell; converting `notificationIndex`; repeated admin cancel
+re-sending the notice; the 404 stack trace, unstyled modal buttons, and
+bare error page on >10MB uploads.
+
+**Hard** — needs planning first: small-screen layout; CSRF; converting
+checkout then confirmation; the landing and login pages; the history
+rewrite; the sales report fixes; the data wipe.
 
 ### Backlog — appointments polish
 
@@ -463,13 +496,13 @@ same database, and phone usability.
 
 ### URGENT — found in the 19 Dec audit, not yet fixed
 
-1. ~~Wrong payment QR code~~ — **FIXED, all five checks passed.** The served image
-   was always a bare QR of the Maribank account, an InstaPay code that GCash,
-   BPI and RCBC can all scan. The
-   real faults were the visible "(Testing only…)" text and no label telling a
-   customer what they were scanning. Both fixed; all four methods now show the
-   code with "This code pays our Maribank account. Scan it with GCash, BPI,
-   RCBC or any InstaPay app."
+1. ~~Wrong payment QR code~~ — **FIXED, all five checks passed.** The served
+   image was always a bare QR of the Maribank account, and an InstaPay code
+   that GCash, BPI and RCBC can all scan. The real faults were the visible
+   "(Testing only…)" text and no label telling a customer what they were
+   scanning. Both fixed; all four methods now show the code with "This code
+   pays our Maribank account. Scan it with GCash, BPI, RCBC or any InstaPay
+   app."
 2. ~~No viewport meta tag~~ — **WRONG DIAGNOSIS, reverted.** 85 pages already
    had it. Adding it to the few that lacked it, with the sidebar fixed at
    264px, would leave ~110px of content on a 375px phone. Recorded in
@@ -514,6 +547,19 @@ same database, and phone usability.
 - Nullable cost (batch 1b) — needs hand SQL.
 - A "Diagnostic fees" line in the sales report.
 - The three sales report findings in section 3.
+
+### Backlog — non-repair IT work through General Consultation
+
+When the booking service is General Consultation, hide the Device Type dropdown
+and show only the concern field, with a placeholder such as "Website creation,
+SEO, setting up servers, etc", so the shop can take non-repair IT work.
+
+What the code does today:
+- **Device Type is required** on every booking, and a consultation only accepts
+  Desktop or Laptop.
+- **A consultation creates a repair record**, like every booking. The job slip
+  and the Released status assume a physical device, so both need a decision
+  before this is built.
 
 ### Old-layout conversion — audit results, 19 Dec
 
@@ -565,8 +611,6 @@ before deleting that file: the PC builder uses the popup.
 
 - CSRF on forms.
 - `MariaDBDialect` to silence the HHH000511 warning.
-- `RNPC-handoff.md` in the repo is **stale** — this file supersedes it.
-- `.gitignore` for `public/images` uploads.
 - `.gitattributes` for line endings.
 
 ---
@@ -622,7 +666,8 @@ at them while they are still reachable.
 What is safe to record here:
 
 - A few items need history removal, plus a **GitHub Support request
-  afterwards** — a force-push does not clear cached copies.
+  afterwards** — a force-push does not clear cached commits or pull-request
+  copies.
 - The fork holds master from June 2025 and is not a leak path for any of them.
 
 **Do not attempt a history rewrite while tired.** Public repo, live fork,
@@ -630,14 +675,16 @@ force-push — that is how work disappears.
 
 ### The payment QR
 
-`public/images/maribank-qr.png` is the code alone.
+`public/images/maribank-qr.png` is the served code: QR only, 720x720 PNG with
+a 60px quiet zone, verified to decode identically to the original. Because
+`public/images/*` is ignored, adding an image there needs `git add -f`.
 
 ### QR browser checks — all passed, 19 Dec 03:40-03:46
 
 1. Checkout, all four methods — heading names the method, same code and label
    each time, no "Testing only".
 2. Booking, all four methods — same.
-3. Signed out — `maribank-qr.png` loads; the old image is no longer served.
+3. Signed out — the served code loads; the old unused image no longer does.
 4. After an upload error — the QR and the selected method both survive, form
    fields preserved.
 5. Scanned with the GCash app — resolves to the Maribank account.
@@ -648,6 +695,162 @@ InstaPay app." `payment-qr.js` is the single place to wire in real GCash, BPI
 and RCBC codes when they arrive. `PublicImages.java` holds an allow-list — a
 new image will not load unless it is added there, and `PublicImagesTest` now
 fails if a listed QR is missing or not public.
+
+## 11. Client record linking — steps 1, 2a and 2b DONE, 2c open
+
+**Steps 1, 2a and 2b are committed, pushed and logged. 730 tests passing. Every
+browser check passed.**
+
+### The bug
+
+Any Google account could claim an unclaimed customer record by typing its phone
+number into a booking. Automatic, no prompt, no staff step. The claimer then
+saw repairs with costs, technician and photos, orders, appointments, receipts
+and contact details — and could cancel bookings, forfeiting the fee, or replace
+a receipt, which deletes the original. Locally 7 of 14 records were claimable,
+6 with history.
+
+Two further leaks found in the same audit:
+- **Reverse leak:** once a record was linked, anyone else booking with that
+  number, even signed out, appeared inside the owner's account.
+- **Walk-in door:** a stranger books with someone's number before that person
+  has a record; that person later comes in as a walk-in and their repair lands
+  on the stranger's account.
+
+### The rule now implemented
+
+**An account may only ever be linked to a record created for it. Never to one
+that already existed.**
+
+- Signed in: use the account's own record if it has one; otherwise create a new
+  linked record, even when the number matches an existing one. Never set
+  `user_id` on an existing record.
+- Signed out: use or create only unlinked records.
+- Admin bookings and walk-in tickets: use or create only unlinked records. Link
+  nothing.
+- Duplicate phone numbers are now normal. The form's refusal
+  (`rejectDuplicateNumber` in `ClientController`) became a post-save notice
+  naming the other record. Nothing else assumed uniqueness; the database never
+  required it.
+- `linkToUser` and `findByContactNumber` are gone, so nothing can reintroduce
+  the bug.
+- New columns `linked_at` and `linked_by` record who created a link and when.
+  For staff-created records read "linked by" as "entered by". A reused record
+  is not restamped. Both columns exist locally as of 20 Dec.
+- Existing links were deliberately left alone — the data is being wiped anyway.
+
+The rule lives in `ClientService.clientForBooking`.
+
+**Accepted cost:** an account holder will not see walk-in work unless staff link
+it, by hand (step 2a) or at the counter (step 2b).
+
+### Browser checks — all passed, 20 Dec 05:00-05:15
+
+| Check | Result |
+|---|---|
+| Signed-out booking on a linked number | **PASS** — new unlinked record; the appointment points at it, the linked record untouched |
+| Admin booking for a customer | **PASS** — new unlinked record, nothing linked to the admin |
+| Walk-in ticket on a linked number | **PASS** — new unlinked record, stamped "Staff …, walk-in ticket" |
+| Second walk-in, same number | **PASS** — reuses the record, no third row, not restamped |
+| Client form with a duplicate number | **PASS** — saves, with a notice naming the other record |
+| Signed-in customer with an existing record | **PASS** — reuses it, no second record |
+
+Not separately tested: the edit variant of the duplicate-number form, and a
+signed-in booking by someone with no record of their own against a number that
+matches an existing walk-in. Both low risk.
+
+**Testing lesson:** the first attempt looked like a failure — no new record,
+booking visible in the account — but the booking had been made while signed
+in, which is correct behaviour. Use a private window and confirm the header
+shows no account before concluding anything about a signed-out path.
+
+### Guest stamp, added after the checks
+
+Guest-created records were getting no provenance while staff-created ones were.
+Now stamped "Guest, at booking" / "Guest, at checkout". **Not browser-checked** —
+it went in after the test round. Restart and make a guest booking if you want
+to see it.
+
+Records added from the **Customers page** are now stamped "Staff …, added by
+hand", confirmed in the browser.
+
+### Step 2a — staff Link and Unlink: DONE
+
+On the client details page, admin only. A Link button appears **only** where
+the record's contact number already belongs to a customer account — either on
+its profile or on a record that account owns. No search, no way to pick an
+arbitrary account, so the path step 1 closed cannot be reopened by hand.
+
+Matching counts a number on a linked record as well as the profile number,
+because Google sign-up supplies no phone number: profile-only matching would
+miss every customer who has only ever booked online.
+
+The confirmation states that linking shares the record's **whole** history —
+every repair, order, appointment, receipt and the contact details on them,
+including anything a guest booked with that number — and warns that *a
+matching number only means someone typed it*. Unlink has a lighter
+confirmation saying what the customer stops seeing and that nothing is
+deleted.
+
+Both actions stamp `linked_at` and `linked_by`. Unlink clears `user_id` but
+keeps the stamp. Neither is reachable by a non-admin, confirmed by a direct
+POST returning 403.
+
+All seven browser checks passed, 20 Dec 19:43-19:51.
+
+### Step 2b — the link offer at the point of entry: DONE
+
+Committed in `89de079`.
+
+- The walk-in ticket and admin booking forms show, as the number is typed, that
+  it matches a customer account, naming the holder and their email, with an
+  unticked box to link it. The box clears if the number changes.
+- Where the account already owns a record with that number, the job files onto
+  that record rather than creating another. **Consequence to know at a
+  counter:** the slip then shows that record's name, not what was typed.
+- The warning is lighter than the client page's, because a yes either adds
+  today's job to a record they already see or links a record containing only
+  today's job. That holds only because a yes never reuses an unlinked record.
+- The offer renders only for admins; the lookup endpoint returns 403 to a
+  customer. Both confirmed in the browser.
+- All seven checks passed.
+
+**Still open:** labelling linked records in the Add repair form, and the same
+offer on admin checkout.
+
+### Step 2c — label linked records in Add repair: NOT BUILT
+
+The Add repair form lets staff pick a client by hand from a list showing names
+only. Two records with the same name are indistinguishable, so a repair can
+still be filed onto the wrong one — including a linked one. Noted in CLAUDE.md
+and AGENTS.md as an open item.
+
+### The profile email — DONE
+
+The profile page let a user edit their account email while sign-in matched
+accounts by that email. A customer who changed it locked **themselves** out at
+the next sign-in and blocked the real owner of that address from ever having an
+account. An admin who changed it handed admin access to whoever owned the new
+address — **every** sign-in, not just the first — and a changed shop-admin
+address would stop the app starting.
+
+Fixed by removing the field rather than ignoring it: the address is displayed,
+not submitted, so there is nothing to bind. A forged parameter reaches nothing
+and the rest of the save proceeds normally instead of failing validation.
+Records added from the Customers page are now stamped too, so every client
+record records how it came to exist.
+
+Verified in the browser: a forged email POST is dropped while the save
+succeeds; the field cannot be typed into; sign-out and sign-in lands on the
+right account; hand-added records read "Staff …, added by hand".
+
+**If you ever retest this page, confirm the build first.** The first run of
+these checks was against a stale build and convincingly appeared to show the
+fix failing — it produced a comma-joined email and a validation error, and led
+to a wrong diagnosis. `document.querySelector('[name=email]')` must return
+`null` before any result on this page means anything.
+
+---
 
 ## 9. Lessons worth not relearning
 
@@ -677,6 +880,15 @@ fails if a listed QR is missing or not public.
   "never downgrade NOT_REFUNDABLE", and the docs already matched. Claude Code
   found this by reading the files. Three wrong calls were made on step 5 in one
   night — all from reasoning about the code rather than querying or reading it.
+- **Confirm the build before testing, and before writing an attack script.**
+  A whole round of profile-email testing ran against a build four hours old and
+  appeared to prove the fix had failed. Worse, the "forged value" script was
+  written for that stale build, where it *would* have locked an account out —
+  only an HTML validation quirk stopped it. Verify the running code first.
+- **A public commit advertises what it removed.** Claude Code declined to put
+  the hashes of the redaction commits into the public session log, because a
+  removal commit's diff shows exactly what was taken out. Worth remembering for
+  any cleanup work.
 - **Confirm which record you are testing.** A revive check meant for
   appointment 3 was run against 5, then 4, which muddied two rounds of
   evidence. Name the appointment id in the step and re-read the row before
