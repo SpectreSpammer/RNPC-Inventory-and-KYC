@@ -67,6 +67,10 @@
                 </div>
             </div>
 
+            <!-- Result of Link or Unlink (ClientController), passed as flash attributes. -->
+            <div class="clients-flash clients-flash-ok" role="status" th:if="${linkMessage != null}" th:text="${linkMessage}"></div>
+            <div class="clients-flash clients-flash-error" role="alert" th:if="${linkError != null}" th:text="${linkError}"></div>
+
             <div class="cd-banner" role="status" th:if="${archived}">
                 <strong>Archived customer</strong>
                 <span th:text="'Removed on ' + ${archivedOn} + '. Their contact details and photo ID were removed; their sales are kept below.'"></span>
@@ -98,7 +102,35 @@
                                 <dt>Sign-in account</dt>
                                 <dd th:class="${walkIn} ? 'cd-unset'" th:text="${account}"></dd>
                             </div>
+                            <th:block th:unless="${walkIn}">
+                                <div class="cd-row">
+                                    <dt>Account holder</dt>
+                                    <dd th:text="${ownerName}"></dd>
+                                </div>
+                                <div class="cd-row">
+                                    <dt>Linked</dt>
+                                    <dd th:text="${linkedNote}"></dd>
+                                </div>
+                            </th:block>
                         </dl>
+
+                        <button type="button" class="cd-btn cd-link-btn" th:if="${!walkIn and !archived}"
+                                data-bs-toggle="modal" data-bs-target="#cdUnlinkModal">Unlink account</button>
+
+                        <!-- Only accounts whose contact number matches this record's; no match, nothing here. -->
+                        <div class="cd-link" th:if="${!#lists.isEmpty(linkable)}">
+                            <p th:text="${#lists.size(linkable) == 1 ? 'An account uses this contact number:' : 'More than one account uses this contact number. Choose the right one:'}"></p>
+                            <ul class="cd-link-list">
+                                <li th:each="a : ${linkable}">
+                                    <span class="cd-link-who">
+                                        <strong th:text="${a.name}"></strong>
+                                        <span th:text="${a.email}"></span>
+                                    </span>
+                                    <button type="button" class="cd-btn" data-bs-toggle="modal"
+                                            th:attr="data-bs-target=|#cdLinkModal-${a.id}|">Link</button>
+                                </li>
+                            </ul>
+                        </div>
                     </div>
                 </section>
 
@@ -183,6 +215,56 @@
                 <form method="post" th:action="@{/client/delete/{id}(id=${view.id})}">
                     <input type="hidden" name="_method" value="delete"/>
                     <button type="submit" class="btn-accent-sm clients-btn-danger">Yes, delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Link confirmations, one per offered account, so the dialog always names the one chosen. -->
+<div class="modal fade" tabindex="-1" aria-hidden="true" th:each="a : ${linkable}" th:id="|cdLinkModal-${a.id}|">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" th:text="|Link this record to ${a.name}?|"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p><strong th:text="${a.name}"></strong> (<span th:text="${a.email}"></span>) will see this
+                    record's whole history, not just today's job: every repair, order, appointment and receipt,
+                    and the contact details on them, including any a guest booked with this phone number.
+                    They will also be able to cancel its orders and bookings and replace receipts.</p>
+                <p class="cd-delete-note">A matching number only means someone typed it. Link it only if you
+                    know this is their account.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="table-action" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" th:action="@{/client/link/{id}(id=${view.id})}">
+                    <input type="hidden" name="userId" th:value="${a.id}"/>
+                    <button type="submit" class="btn-accent-sm">Yes, link it</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="cdUnlinkModal" tabindex="-1" aria-hidden="true" aria-labelledby="cdUnlinkTitle" th:if="${!walkIn and !archived}">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="cdUnlinkTitle">Unlink account</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p><strong th:text="${ownerName}"></strong> will stop seeing the repairs, orders, appointments
+                    and receipts on this record.</p>
+                <p class="cd-delete-note">Nothing is deleted. You can link it again only while their account
+                    still has this contact number.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="table-action" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" th:action="@{/client/unlink/{id}(id=${view.id})}">
+                    <button type="submit" class="btn-accent-sm">Yes, unlink</button>
                 </form>
             </div>
         </div>

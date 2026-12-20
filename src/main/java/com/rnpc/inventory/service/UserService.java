@@ -6,6 +6,7 @@ import com.rnpc.inventory.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -21,6 +22,11 @@ public class UserService {
      */
     public Optional<User> findByUsername(String username) {
         return userRepository.findByUsername(username);
+    }
+
+    /** Every sign-in account - for matching a client record's contact number (ClientService). */
+    public List<User> findAll() {
+        return userRepository.findAll();
     }
 
     /**

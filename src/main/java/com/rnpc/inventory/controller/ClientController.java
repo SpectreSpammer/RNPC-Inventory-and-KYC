@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Controller
@@ -133,12 +134,79 @@ public class ClientController {
         }
         model.addAttribute("walkIn", client.getUser() == null);
         model.addAttribute("account", accountLabel(client.getUser()));
+        addLinkAttributes(client, model);
         // Only used to decide whether there is a photo; the page loads it from /files/client/{id}/photo.
         String photo = client.getImageFileName();
         model.addAttribute("photoFile", photo == null || photo.isBlank() ? null : photo);
         model.addAttribute("repairs", repairs.stream().map(AdminRepairView::from).collect(Collectors.toList()));
         addShellAttributes(authentication, model);
         return "clients/clientView";
+    }
+
+    // What the Account section offers: Unlink for a linked record (with who and when), Link for each
+    // account whose number matches an unlinked one, and nothing for an archived one.
+    private void addLinkAttributes(Client client, Model model) {
+        User owner = client.getUser();
+        model.addAttribute("ownerName", owner == null ? "" : holderName(owner));
+        model.addAttribute("linkedNote", client.getLinkedAt() == null ? "Date not recorded"
+                : new SimpleDateFormat("MMM d, yyyy", Locale.ENGLISH).format(client.getLinkedAt())
+                        + (client.getLinkedBy() == null ? "" : " - " + client.getLinkedBy()));
+        List<Map<String, Object>> linkable = owner != null || client.isArchived() ? List.of()
+                : service.accountsMatching(client, userService.findAll()).stream()
+                        .map(u -> Map.<String, Object>of("id", u.getId(), "name", holderName(u),
+                                "email", accountLabel(u)))
+                        .collect(Collectors.toList());
+        model.addAttribute("linkable", linkable);
+    }
+
+    /**
+     * Links a record to an account whose contact number matches it (ClientService.linkAccount).
+     * Admin-only through the filter chain, like the rest of /client/**.
+     */
+    @PostMapping("/link/{id}")
+    public String linkAccount(@PathVariable("id") Long id, @RequestParam("userId") Long userId,
+                              Authentication authentication, RedirectAttributes redirect) {
+        requireActive(id);
+        Optional<User> linked = service.linkAccount(id, userId, userService.findAll(),
+                staffOrigin(authentication, "linked by hand"));
+        if (linked.isPresent()) {
+            redirect.addFlashAttribute("linkMessage", "Linked to " + holderName(linked.get())
+                    + ". They can now see this record's history.");
+        } else {
+            redirect.addFlashAttribute("linkError", "Nothing was linked. The record may already be linked, "
+                    + "or that account's number no longer matches.");
+        }
+        return "redirect:/client/view/" + id;
+    }
+
+    @PostMapping("/unlink/{id}")
+    public String unlinkAccount(@PathVariable("id") Long id, Authentication authentication,
+                                RedirectAttributes redirect) {
+        requireActive(id);
+        Optional<User> was = service.unlinkAccount(id, staffOrigin(authentication, "unlinked by hand"));
+        if (was.isPresent()) {
+            redirect.addFlashAttribute("linkMessage",
+                    "Unlinked from " + holderName(was.get()) + ". Nothing was deleted.");
+        } else {
+            redirect.addFlashAttribute("linkError", "Nothing was changed: the record was not linked.");
+        }
+        return "redirect:/client/view/" + id;
+    }
+
+    // Unknown and archived records are a 404, as for edit, update and delete.
+    private void requireActive(Long id) {
+        try {
+            service.getActiveClientById(id);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Client not found");
+        }
+    }
+
+    // Who holds an account: their full name, else what the Sign-in account row shows - this page
+    // shows the email, never the username, unless there is nothing else.
+    private static String holderName(User user) {
+        return user.getFullName() == null || user.getFullName().isBlank()
+                ? accountLabel(user) : user.getFullName().trim();
     }
 
     /** "Walk-in client" without a linked sign-in account; otherwise their email, else their username. */
@@ -168,7 +236,7 @@ public class ClientController {
                                 RedirectAttributes redirectAttributes) {
         if (!result.hasErrors()) {
             try {
-                Client saved = service.saveClient(clientDto, addedBy(authentication));
+                Client saved = service.saveClient(clientDto, staffOrigin(authentication, "added by hand"));
                 noteSharedNumber(clientDto, saved.getClientId(), redirectAttributes);
                 return "redirect:/client";
             } catch (IllegalArgumentException ex) {
@@ -223,13 +291,13 @@ public class ClientController {
         return "clients/clientEdit";
     }
 
-    // Recorded on a record added here, worded like the other staff flows' linkedBy.
-    private String addedBy(Authentication authentication) {
+    // Recorded as linkedBy by the staff actions here, worded like the other staff flows'.
+    private String staffOrigin(Authentication authentication, String how) {
         String label = authentication == null ? null
                 : userService.findByUsername(authentication.getName())
                         .map(u -> u.getEmployeeLabel(DisplayNames.googleFirstName(authentication)))
                         .orElse(null);
-        return (label == null ? "Staff" : "Staff " + label) + ", added by hand";
+        return (label == null ? "Staff" : "Staff " + label) + ", " + how;
     }
 
     // Records may share a number (see ClientService.clientForBooking), so this never refuses a save.

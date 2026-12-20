@@ -157,7 +157,8 @@ ALTER TABLE rnpc_appointments
 ```
 
 **Two columns added to the existing `rnpc_clients`** (walk-in linking step 1; `Client.linkedAt`, a
-`java.util.Date`, and `linkedBy`, a `String`, both nullable - when and how the record was created;
+`java.util.Date`, and `linkedBy`, a `String`, both nullable - when and how the record was created, or
+last linked or unlinked by hand;
 null on every record made before this - **applied locally by
 `ddl-auto`, not yet on Railway**). `ddl-auto=update` adds them at the next start; for a managed
 database they are safe to run before the new build:
@@ -1539,9 +1540,18 @@ have no test and are checked by hand.
   ("Customer, at booking", "Guest, at checkout", "Staff {label}, walk-in ticket", and "Staff
   {label}, added by hand" from the Customers page), linked or not; a reused or edited record is not
   restamped. So **two or more records may share a number** - never write code that
-  assumes one. Nothing sets `user` on an existing record; staff Link and Unlink buttons are not built
-  yet, so an account holder does not see walk-in work until it is linked by hand. Tests:
+  assumes one. **Only staff Link and Unlink set `user` on an existing record** (below); no booking,
+  checkout or ticket does. Walk-in work stays unseen by an account holder until staff link it. Tests:
   `BookingLinkTest`.
+  **Link and Unlink** (`POST /client/link/{id}` with `userId`, `POST /client/unlink/{id}`; admin-only
+  through `/client/**`) are on the customer details page. The only accounts offered are **customer**
+  accounts whose contact number matches the record's - on their profile or on a record already theirs
+  (`ClientService.accountsMatching`); there is deliberately no search or free choice, and
+  `linkAccount` works the match out again, so a posted account id cannot force one. Linking shows the
+  account the record's **whole** history, and the confirmation says so. Nothing is moved or copied.
+  Both actions set `linkedAt` / `linkedBy` ("Staff {label}, linked by hand" / "unlinked by hand");
+  unlinking keeps the stamp. An archived record offers neither. Tests: `ClientLinkTest` and
+  `ClientLinkSecurityTest`.
   **Contact numbers have one format and one matcher, `util/PhoneNumbers`** - do not write a second
   copy. A Philippine mobile is stored and shown as `0917 234 5678` (eleven digits, grouped 4-3-4);
   anything else keeps what was typed, cleaned of stray characters. Two numbers are the same phone
@@ -1873,13 +1883,17 @@ Found and deliberately left for their own batches. Do not fix one as a side effe
   any of this app's forms with a signed-in person's session.
 - **Mark Paid doesn't check the order's status.** `OrderService.markAsPaid` will set any order PAID, so
   an old tab can revive a cancelled order, or silently drop a pending cancellation request.
-- **Walk-in linking step 2, decided but not built.** Besides Link and Unlink buttons, the walk-in
-  ticket form and the booking form an admin uses must say **at the point of entry** when the typed
-  number matches an existing customer account, and offer to link the new record to it there. The
-  admin is standing in front of the customer, so they are the one to confirm it - show the account's
-  name and email, because a matching number only means someone typed it. Silent skipping plus a
-  later cleanup was rejected. To settle then: these flows reuse an unlinked record when one exists,
-  so linking it would expose its earlier history (signed-out bookings included) to that account.
+- **Walk-in linking, the rest of step 2, decided but not built** (the Link and Unlink buttons are
+  built - see Clients).
+  - The walk-in ticket form and the booking form an admin uses must say **at the point of entry**
+    when the typed number matches an existing customer account, and offer to link the new record to
+    it there. The admin is standing in front of the customer, so they are the one to confirm it -
+    show the account's name and email, because a matching number only means someone typed it. Silent
+    skipping plus a later cleanup was rejected. To settle then: these flows reuse an unlinked record
+    when one exists, so linking it would expose its earlier history (signed-out bookings included) to
+    that account.
+  - The Add repair form's client picker shows names only, so a linked record cannot be told from an
+    unlinked one with the same name. Label the linked ones.
 
 ## Known dead code
 

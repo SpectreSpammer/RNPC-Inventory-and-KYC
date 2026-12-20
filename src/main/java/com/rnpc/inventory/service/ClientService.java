@@ -30,6 +30,8 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.stream.Collectors;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -162,6 +164,64 @@ public class ClientService {
         }
 
         return createStamped(typed, account, origin);
+    }
+
+    /**
+     * The accounts staff may link this record to: customer accounts whose contact number is the
+     * record's, either on their profile or on a record that is already theirs. There is deliberately
+     * no other way to choose an account. Empty for a linked or archived record, or one with no number.
+     * A match only means somebody typed that number, so staff confirm who it is.
+     */
+    public List<User> accountsMatching(Client record, List<User> accounts) {
+        String key = PhoneNumbers.matchKey(record.getContactNumber());
+        if (record.getUser() != null || record.isArchived() || key.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> owners = findAllByContactNumber(record.getContactNumber()).stream()
+                .filter(c -> c.getUser() != null)
+                .map(c -> c.getUser().getId())
+                .collect(Collectors.toSet());
+        return accounts.stream()
+                .filter(u -> u.getRole() == User.Role.CUSTOMER)
+                .filter(u -> owners.contains(u.getId()) || key.equals(PhoneNumbers.matchKey(u.getContactNumber())))
+                .sorted(Comparator.comparing(User::getId))
+                .toList();
+    }
+
+    /**
+     * Staff linking a record by hand, which shows that account everything filed under it. The match
+     * is worked out again here, so a stale page or a forged account id links nothing.
+     *
+     * @return the account linked, or empty when this record may not be linked to it
+     */
+    @Transactional
+    public Optional<User> linkAccount(Long clientId, Long userId, List<User> accounts, String origin) {
+        Client record = getActiveClientById(clientId);
+        Optional<User> match = accountsMatching(record, accounts).stream()
+                .filter(u -> u.getId().equals(userId))
+                .findFirst();
+        match.ifPresent(user -> setOwner(record, user, origin));
+        return match;
+    }
+
+    /**
+     * Takes the record away from its account. Nothing filed under it changes; the stamp says who did.
+     *
+     * @return the account it was linked to, or empty when it had none
+     */
+    @Transactional
+    public Optional<User> unlinkAccount(Long clientId, String origin) {
+        Client record = getActiveClientById(clientId);
+        Optional<User> owner = Optional.ofNullable(record.getUser());
+        owner.ifPresent(user -> setOwner(record, null, origin));
+        return owner;
+    }
+
+    private void setOwner(Client record, User owner, String origin) {
+        record.setUser(owner);
+        record.setLinkedAt(new Date());
+        record.setLinkedBy(origin);
+        repo.save(record);
     }
 
     private Client createStamped(ClientDto typed, User account, String origin) {
