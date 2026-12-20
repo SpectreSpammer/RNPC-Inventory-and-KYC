@@ -77,9 +77,20 @@ public class TicketController {
 
     @PostMapping("/create")
     public String createTicket(@Valid @ModelAttribute TicketDto ticketDto, BindingResult result,
+                                @RequestParam(value = "linkUserId", required = false) Long linkUserId,
                                 Authentication authentication, Model model) {
+        // Ticked by staff when the typed number matched a customer account. Absent is the normal case.
+        User link = null;
+        if (linkUserId != null && !result.hasFieldErrors("contactNumber")) {
+            link = clientService.accountToLink(ticketDto.getContactNumber(), linkUserId, userService.findAll())
+                    .orElse(null);
+            if (link == null) {
+                result.rejectValue("contactNumber", "link.mismatch", ClientService.LINK_MISMATCH);
+            }
+        }
         if (result.hasErrors()) {
             addShellAttributes(authentication, model);
+            model.addAttribute("linkUserId", linkUserId);
             return "tickets/ticketCreate";
         }
 
@@ -91,15 +102,18 @@ public class TicketController {
                 : userService.findByUsername(authentication.getName()).map(u -> u.getEmployeeLabel(DisplayNames.googleFirstName(authentication))).orElse(null);
 
         // A walk-in goes on an unlinked record with this number, or a new one - never one linked to
-        // an account (ClientService.clientForBooking). A matched record keeps whatever it already
-        // has: only a blank name/email/address is filled in from what was typed.
+        // an account (ClientService.clientForBooking) unless staff ticked that account, which files it
+        // under their record or a new linked one (clientForCounterLink). A matched record keeps
+        // whatever it already has: only a blank name/email/address is filled in from what was typed.
         ClientDto clientDto = new ClientDto();
         clientDto.setFullName(ticketDto.getFullName());
         clientDto.setContactNumber(ticketDto.getContactNumber());
         clientDto.setEmail(ticketDto.getEmail());
         clientDto.setAddress(ticketDto.getAddress());
-        Client client = clientService.clientForBooking(clientDto, null, true,
-                (receivedByEmployeeId == null ? "Staff" : "Staff " + receivedByEmployeeId) + ", walk-in ticket");
+        String staffLabel = receivedByEmployeeId == null ? "Staff" : "Staff " + receivedByEmployeeId;
+        Client client = link == null
+                ? clientService.clientForBooking(clientDto, null, true, staffLabel + ", walk-in ticket")
+                : clientService.clientForCounterLink(clientDto, link, staffLabel + ", linked at the counter, walk-in ticket");
         clientService.fillMissingDetails(client, ticketDto.getFullName(), ticketDto.getEmail(), ticketDto.getAddress());
 
         RepairRecord repairRecord = repairRecordService.createFromTicket(client, ticketDto, receivedByEmployeeId);

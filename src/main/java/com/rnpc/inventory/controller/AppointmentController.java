@@ -93,14 +93,27 @@ public class AppointmentController {
 
     @PostMapping("/create")
     public String createAppointment(@Valid @ModelAttribute AppointmentDto appointmentDto, BindingResult result,
+                                     @RequestParam(value = "linkUserId", required = false) Long linkUserId,
                                      Authentication authentication, HttpServletRequest request, Model model) {
         // A receipt that is not a real PNG or JPEG within 5 MB is refused here, before the client is
         // found or created, so a rejected upload leaves nothing behind - and the form comes back with
         // every other entry and the reason under the receipt field.
         rejectBadReceipt(appointmentDto.getReceiptFile(), result);
 
+        // This form is also the customers' and guests', so the account tick counts from an admin only.
+        boolean staff = isAdmin(authentication);
+        User link = null;
+        if (staff && linkUserId != null && !result.hasFieldErrors("contactNumber")) {
+            link = clientService.accountToLink(appointmentDto.getContactNumber(), linkUserId, userService.findAll())
+                    .orElse(null);
+            if (link == null) {
+                result.rejectValue("contactNumber", "link.mismatch", ClientService.LINK_MISMATCH);
+            }
+        }
+
         if (result.hasErrors()) {
             addLayoutAttributes(authentication, model);
+            model.addAttribute("linkUserId", linkUserId);
             return "appointments/appointmentCreate";
         }
 
@@ -109,15 +122,16 @@ public class AppointmentController {
         typed.setContactNumber(appointmentDto.getContactNumber());
         typed.setEmail(appointmentDto.getEmail());
         typed.setAddress(appointmentDto.getAddress());
-        boolean staff = isAdmin(authentication);
         User signedIn = isSignedIn(authentication)
                 ? userService.findByUsername(authentication.getName()).orElse(null) : null;
         String origin = staff
                 ? (signedIn == null ? "Staff"
                         : "Staff " + signedIn.getEmployeeLabel(DisplayNames.googleFirstName(authentication)))
-                        + ", admin booking"
+                        + (link == null ? "" : ", linked at the counter") + ", admin booking"
                 : (signedIn == null ? "Guest" : "Customer") + ", at booking";
-        Client client = clientService.clientForBooking(typed, staff ? null : signedIn, staff, origin);
+        Client client = link == null
+                ? clientService.clientForBooking(typed, staff ? null : signedIn, staff, origin)
+                : clientService.clientForCounterLink(typed, link, origin);
 
         Appointment appointment = appointmentService.createAppointment(client, appointmentDto);
         // This session may see the confirmation page and receipt, signed in or not.

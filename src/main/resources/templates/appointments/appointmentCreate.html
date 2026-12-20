@@ -205,6 +205,9 @@
                     <label for="contactNumber" class="form-label">Contact Number</label>
                     <input type="text" th:field="*{contactNumber}" data-phone-format inputmode="tel" required class="form-control" id="contactNumber" placeholder="e.g. 0917 234 5678">
                     <div class="text-danger appointment-field-error" th:if="${#fields.hasErrors('contactNumber')}" th:errors="*{contactNumber}"></div>
+                    <th:block th:if="${currentRole == 'Admin'}">
+                        <th:block th:replace="~{fragments/account-match :: offer(inputId='contactNumber', chosen=${linkUserId})}"></th:block>
+                    </th:block>
                 </div><div class="mb-3">
                     <label for="email" class="form-label">Email</label>
                     <input type="email" th:field="*{email}" required class="form-control" id="email" placeholder="Enter email address">
@@ -310,6 +313,7 @@
 <th:block th:replace="~{fragments/layout-app :: app-script}"></th:block>
 <th:block th:replace="~{fragments/appointment-ui :: script}"></th:block>
 <script th:src="@{/js/phone-format.js}"></script>
+<th:block th:if="${currentRole == 'Admin'}"><script th:src="@{/js/account-match.js}"></script></th:block>
 <script th:src="@{/js/payment-qr.js}"></script>
 
 <script>

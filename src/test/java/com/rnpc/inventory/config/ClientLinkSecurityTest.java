@@ -33,6 +33,7 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -98,8 +99,29 @@ class ClientLinkSecurityTest {
         return request.session(session);
     }
 
+    // Saying whether an account holds a number is as sensitive as linking one.
+    @Test
+    void nobodyButAnAdminCanAskWhichAccountsHoldANumber() throws Exception {
+        clearInvocations(clients);
+        String path = "/client/account-matches";
+        mvc.perform(post(path).param("number", "09171112222"))
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login"));
+        mvc.perform(as("ROLE_CUSTOMER", post(path).param("number", "09171112222")))
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/"));
+        mvc.perform(post(path).param("number", "09171112222").header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(as("ROLE_CUSTOMER", post(path).param("number", "09171112222"))
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(clients);
+
+        mvc.perform(as("ROLE_ADMIN", post(path).param("number", "09171112222"))).andExpect(status().isOk());
+        verify(clients).accountsForNumber(any(), any());
+    }
+
     @Test
     void nobodyButAnAdminReachesLinkOrUnlink() throws Exception {
+        clearInvocations(clients);
         for (String path : List.of("/client/link/5", "/client/unlink/5")) {
             mvc.perform(post(path).param("userId", "7"))
                     .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login"));

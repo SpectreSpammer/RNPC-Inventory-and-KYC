@@ -173,11 +173,17 @@ public class ClientService {
      * A match only means somebody typed that number, so staff confirm who it is.
      */
     public List<User> accountsMatching(Client record, List<User> accounts) {
-        String key = PhoneNumbers.matchKey(record.getContactNumber());
-        if (record.getUser() != null || record.isArchived() || key.isEmpty()) {
+        return record.getUser() != null || record.isArchived()
+                ? List.of() : accountsForNumber(record.getContactNumber(), accounts);
+    }
+
+    /** The customer accounts holding this number, on their profile or on a record that is theirs. */
+    public List<User> accountsForNumber(String contactNumber, List<User> accounts) {
+        String key = PhoneNumbers.matchKey(contactNumber);
+        if (key.isEmpty()) {
             return List.of();
         }
-        Set<Long> owners = findAllByContactNumber(record.getContactNumber()).stream()
+        Set<Long> owners = findAllByContactNumber(contactNumber).stream()
                 .filter(c -> c.getUser() != null)
                 .map(c -> c.getUser().getId())
                 .collect(Collectors.toSet());
@@ -186,6 +192,30 @@ public class ClientService {
                 .filter(u -> owners.contains(u.getId()) || key.equals(PhoneNumbers.matchKey(u.getContactNumber())))
                 .sorted(Comparator.comparing(User::getId))
                 .toList();
+    }
+
+    /** What the walk-in and booking forms say when a ticked account does not hold the typed number. */
+    public static final String LINK_MISMATCH =
+            "That account does not have this number, so nothing was saved. Check the number and the tick box.";
+
+    /** The account staff ticked at the counter, only while it still holds the typed number. */
+    public Optional<User> accountToLink(String contactNumber, Long userId, List<User> accounts) {
+        return accountsForNumber(contactNumber, accounts).stream()
+                .filter(u -> u.getId().equals(userId))
+                .findFirst();
+    }
+
+    /**
+     * The record for a walk-in ticket or admin booking when staff confirm the customer is this
+     * account (see accountToLink): the account's own record with the typed number, else a new one,
+     * linked. An unlinked record with the number is deliberately not reused - linking it would show
+     * the account its earlier history, which only the Link button on the record's page does.
+     */
+    public Client clientForCounterLink(ClientDto typed, User account, String origin) {
+        return findAllByContactNumber(typed.getContactNumber()).stream()
+                .filter(c -> c.getUser() != null && c.getUser().getId().equals(account.getId()))
+                .findFirst()
+                .orElseGet(() -> createStamped(typed, account, origin));
     }
 
     /**

@@ -63,8 +63,9 @@
                             <div class="pf-field">
                                 <label for="contactNumber">Contact number</label>
                                 <input type="text" th:field="*{contactNumber}" data-phone-format inputmode="tel" id="contactNumber" placeholder="e.g. 0917 234 5678"/>
-                                <span class="pf-hint">If this number already belongs to a client, the ticket is linked to them instead of creating a new one.</span>
+                                <span class="pf-hint">If this number is already on a walk-in record, the ticket is added to it instead of creating a new one.</span>
                                 <span class="pf-error" th:if="${#fields.hasErrors('contactNumber')}" th:errors="*{contactNumber}"></span>
+                                <th:block th:replace="~{fragments/account-match :: offer(inputId='contactNumber', chosen=${linkUserId})}"></th:block>
                             </div>
                             <div class="pf-field">
                                 <label for="email">Email <span class="pf-optional">(optional)</span></label>
@@ -133,5 +134,6 @@
 <th:block th:replace="~{fragments/layout-app :: scripts}"></th:block>
 <th:block th:replace="~{fragments/layout-app :: app-script}"></th:block>
 <script th:src="@{/js/phone-format.js}"></script>
+<script th:src="@{/js/account-match.js}"></script>
 </body>
 </html>

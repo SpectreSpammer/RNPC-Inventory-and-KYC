@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--/*
+  "This number has an account" on the walk-in ticket form and the booking form an admin uses. Hidden
+  and empty until static/js/account-match.js finds a customer account for the typed number. The box
+  is never pre-ticked; `chosen` only restores the admin's own tick when the form comes back with an
+  error. The wording lives here, once, for both forms.
+*/-->
+<div th:fragment="offer(inputId, chosen)" class="account-match" data-account-match hidden
+     th:attr="data-number-input=${inputId},data-url=@{/client/account-matches},data-chosen=${chosen}"
+     data-one="A customer account has this number."
+     data-many="More than one customer account has this number. Tick only the one the customer confirms."
+     data-failed="Could not check for an account with this number. You can link the customer later from their page.">
+    <link rel="stylesheet" th:href="@{/css/account-match.css}"/>
+    <p class="account-match-intro" data-account-intro></p>
+    <ul class="account-match-list" data-account-list></ul>
+    <p class="account-match-note" data-account-note>If you tick the box, they will be able to track this job
+        in their account. A matching number is not proof of identity, so ask them to confirm the email first.</p>
+    <template>
+        <li><label><input type="checkbox" name="linkUserId"/>
+            <span>Yes, this is them: <strong data-name></strong> (<span data-email></span>)</span></label></li>
+    </template>
+</div>
+
+</body>
+</html>

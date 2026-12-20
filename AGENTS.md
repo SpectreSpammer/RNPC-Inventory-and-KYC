@@ -1188,7 +1188,8 @@ leave a dangling " - " or an empty parenthesis.
 
 **A walk-in ticket goes on an unlinked record** with the typed number (matched via
 `PhoneNumbers.matchKey`), or a new one - never one linked to a sign-in account (`ClientService
-.clientForBooking`, see Clients under Feature slices). On a match, `ClientService.fillMissingDetails`
+.clientForBooking`, see Clients under Feature slices) unless staff tick a matching account on the form
+(see Linking at the counter, under Clients). On a match, `ClientService.fillMissingDetails`
 keeps every value the record already has and fills in only the blank fields - the typed name, email
 and address are a gap-filler, never an overwrite, so a walk-in typo can never silently replace a
 client's real details.
@@ -1541,8 +1542,18 @@ have no test and are checked by hand.
   {label}, added by hand" from the Customers page), linked or not; a reused or edited record is not
   restamped. So **two or more records may share a number** - never write code that
   assumes one. **Only staff Link and Unlink set `user` on an existing record** (below); no booking,
-  checkout or ticket does. Walk-in work stays unseen by an account holder until staff link it. Tests:
-  `BookingLinkTest`.
+  checkout or ticket does. Walk-in work stays unseen by an account holder until staff link it, or
+  tick the account at the counter. Tests: `BookingLinkTest`.
+  **Linking at the counter** (the walk-in ticket form, and the booking form **for an admin only** -
+  the same page serves customers and guests). When the typed number matches a customer account (same
+  rule as the Link button), `static/js/account-match.js` offers it through `POST
+  /client/account-matches` (admin-only; a POST so the number stays out of URLs), with the shared
+  wording in `fragments/account-match.html`. Never pre-ticked, and changing the number drops the
+  tick. Ticked, the job is filed under the account's own record with that number (not restamped), else
+  a **new** linked record stamped "Staff {label}, linked at the counter, ..."; an unlinked record
+  with the number is never reused then, since that would expose its history. The server rechecks the
+  match (a mismatch saves nothing) and ignores `linkUserId` from a non-admin. The admin checkout does
+  not offer it. Tests: `CounterLinkTest` and `CounterLinkRenderTest`.
   **Link and Unlink** (`POST /client/link/{id}` with `userId`, `POST /client/unlink/{id}`; admin-only
   through `/client/**`) are on the customer details page. The only accounts offered are **customer**
   accounts whose contact number matches the record's - on their profile or on a record already theirs
@@ -1883,17 +1894,9 @@ Found and deliberately left for their own batches. Do not fix one as a side effe
   any of this app's forms with a signed-in person's session.
 - **Mark Paid doesn't check the order's status.** `OrderService.markAsPaid` will set any order PAID, so
   an old tab can revive a cancelled order, or silently drop a pending cancellation request.
-- **Walk-in linking, the rest of step 2, decided but not built** (the Link and Unlink buttons are
-  built - see Clients).
-  - The walk-in ticket form and the booking form an admin uses must say **at the point of entry**
-    when the typed number matches an existing customer account, and offer to link the new record to
-    it there. The admin is standing in front of the customer, so they are the one to confirm it -
-    show the account's name and email, because a matching number only means someone typed it. Silent
-    skipping plus a later cleanup was rejected. To settle then: these flows reuse an unlinked record
-    when one exists, so linking it would expose its earlier history (signed-out bookings included) to
-    that account.
-  - The Add repair form's client picker shows names only, so a linked record cannot be told from an
-    unlinked one with the same name. Label the linked ones.
+- **Walk-in linking step 2c, not built** (the Link and Unlink buttons and the offer at the counter
+  are - see Clients): the Add repair form's client picker shows names only, so a linked record cannot
+  be told from an unlinked one with the same name. Label the linked ones.
 
 ## Known dead code
 

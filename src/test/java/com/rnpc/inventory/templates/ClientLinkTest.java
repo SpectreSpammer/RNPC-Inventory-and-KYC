@@ -201,6 +201,25 @@ class ClientLinkTest {
         assertNoLinkControls(html);
     }
 
+    // The lookup behind the walk-in and booking forms: the same matching as the Link button.
+    @Test
+    void theLookupNamesTheAccountsHoldingATypedNumber() throws Exception {
+        account(5, "Nami Navigator", "nami@example.com", "09171112222");
+        User booked = account(6, "Robin", "robin@example.com", null);
+        record(20, "0917 111 2222", booked);
+        account(7, "Other", "other@example.com", "09179999999");
+
+        String json = mvc.perform(post("/client/account-matches").param("number", "+63 917-111-2222")
+                        .principal(admin))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+        assertTrue(json.contains("nami@example.com") && json.contains("Nami Navigator"), json);
+        assertTrue(json.contains("robin@example.com"), json);
+        assertFalse(json.contains("other@example.com") || json.contains("admin@example.com"), json);
+        assertEquals("[]", mvc.perform(post("/client/account-matches").param("number", "").principal(admin))
+                .andReturn().getResponse().getContentAsString());
+    }
+
     // ---- Link --------------------------------------------------------------------------------------
 
     @Test

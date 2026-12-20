@@ -153,10 +153,26 @@ public class ClientController {
                         + (client.getLinkedBy() == null ? "" : " - " + client.getLinkedBy()));
         List<Map<String, Object>> linkable = owner != null || client.isArchived() ? List.of()
                 : service.accountsMatching(client, userService.findAll()).stream()
-                        .map(u -> Map.<String, Object>of("id", u.getId(), "name", holderName(u),
-                                "email", accountLabel(u)))
+                        .map(ClientController::accountRow)
                         .collect(Collectors.toList());
         model.addAttribute("linkable", linkable);
+    }
+
+    private static Map<String, Object> accountRow(User user) {
+        return Map.of("id", user.getId(), "name", holderName(user), "email", accountLabel(user));
+    }
+
+    /**
+     * The customer accounts holding a typed number, for the offer on the walk-in ticket and admin
+     * booking forms (static/js/account-match.js). It says whether an account exists, so it is
+     * admin-only through /client/**. A POST, to keep the number out of URLs and access logs.
+     */
+    @PostMapping("/account-matches")
+    @ResponseBody
+    public List<Map<String, Object>> accountMatches(@RequestParam("number") String number) {
+        return service.accountsForNumber(number, userService.findAll()).stream()
+                .map(ClientController::accountRow)
+                .collect(Collectors.toList());
     }
 
     /**
