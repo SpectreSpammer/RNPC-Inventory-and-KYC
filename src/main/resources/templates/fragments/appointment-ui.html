@@ -57,18 +57,6 @@
     .appointment-qr img{max-width:220px;width:100%;height:auto;}
     .appointment-detail-wrap{max-width:950px;margin:0 auto;}
     @media(max-width:1150px){.appointment-stats{grid-template-columns:repeat(2,minmax(0,1fr));}.appointment-booking-grid{grid-template-columns:minmax(0,1fr);}.appointment-summary{position:static;}}
-    @media(max-width:768px){
-        .appointment-page>.sidebar{position:fixed;top:0;left:0;width:264px;height:100dvh;z-index:30;transform:translateX(-100%);transition:transform .18s ease;box-shadow:var(--shadow-md);}
-        .appointment-page.appointment-nav-open>.sidebar{transform:translateX(0);}
-        .appointment-page>.main{width:100%;}
-        .appointment-page .topbar{gap:var(--space-2);padding:0 var(--space-3);}
-        .appointment-page .user-text{display:none;}
-        .appointment-page .user-menu{gap:var(--space-1);}
-        .appointment-page .user-avatar{width:32px;height:32px;}
-        .appointment-page .search-box-wrap{flex:1;max-width:none;min-width:0;}
-        .appointment-page .search-box{padding:var(--space-2);}
-        .appointment-page .topbar-spacer{display:none;}
-    }
     @media(max-width:640px){.appointment-content{padding:var(--space-3);}.appointment-stats,.appointment-fields,.appointment-device-options{grid-template-columns:minmax(0,1fr);}.appointment-stepper{grid-template-columns:repeat(2,minmax(0,1fr));padding:var(--space-4);}.appointment-stepper li::after{display:none;}}
 </style>
 <div th:fragment="receiptFeedback" class="modal fade" id="appointmentReceiptFeedback" tabindex="-1" aria-hidden="true">
@@ -80,45 +68,6 @@
 </div>
 <script th:fragment="script">
 document.addEventListener('DOMContentLoaded', function () {
-    // The desktop shell keeps its existing collapse behavior. On narrow appointment pages,
-    // overlay navigation instead of taking most of the form's available width.
-    const narrow = window.matchMedia('(max-width:768px)');
-    const sidebar = document.getElementById('sidebar');
-    const menu = document.getElementById('sidebarToggle');
-    function closeNavigation() {
-        document.body.classList.remove('appointment-nav-open');
-        if (narrow.matches) {
-            sidebar.inert = true;
-            menu.setAttribute('aria-expanded', 'false');
-        }
-    }
-    function sizeNavigation() {
-        closeNavigation();
-        sidebar.inert = narrow.matches;
-        sidebar.classList.toggle('icons-only', !narrow.matches && localStorage.getItem('rnSidebarIconsOnly') === 'true');
-        if (!narrow.matches) menu.removeAttribute('aria-expanded');
-    }
-    if (sidebar && menu) {
-        menu.setAttribute('aria-controls', 'sidebar');
-        sizeNavigation();
-        narrow.addEventListener('change', sizeNavigation);
-        menu.addEventListener('click', function (event) {
-            if (!narrow.matches) return;
-            event.stopImmediatePropagation();
-            const open = document.body.classList.toggle('appointment-nav-open');
-            sidebar.inert = !open;
-            menu.setAttribute('aria-expanded', String(open));
-            if (open) sidebar.querySelector('a,button').focus();
-        }, true);
-        document.addEventListener('click', function (event) {
-            if (narrow.matches && !sidebar.contains(event.target) && !menu.contains(event.target)) closeNavigation();
-        });
-        document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape' && document.body.classList.contains('appointment-nav-open')) {
-                closeNavigation(); menu.focus();
-            }
-        });
-    }
     const rows = Array.from(document.querySelectorAll('#appointmentsTable tbody tr'));
     const filters = Array.from(document.querySelectorAll('.appt-filter-device'));
     filters.forEach(function (input) {
