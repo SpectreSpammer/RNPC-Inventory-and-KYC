@@ -1,5 +1,6 @@
 package com.rnpc.inventory.controller;
 
+import com.rnpc.inventory.dto.ClientOption;
 import com.rnpc.inventory.dto.AdminRepairView;
 import com.rnpc.inventory.dto.RepairRecordDto;
 import com.rnpc.inventory.dto.RepairView;
@@ -185,11 +186,14 @@ public class RepairRecordController {
             return "redirect:/repair";
         }
         RepairRecordDto repairRecordDto = new RepairRecordDto();
-        if (clientId != null) {
+        List<Client> clients = clientService.getActiveClients();
+        // Only a client the picker offers: the choice travels in a hidden field, so one the picker
+        // cannot show would be posted without anyone seeing it.
+        if (clientId != null && clients.stream().anyMatch(c -> clientId.equals(c.getClientId()))) {
             repairRecordDto.setClientId(clientId);
         }
         model.addAttribute("repairRecordDto", repairRecordDto);
-        model.addAttribute("clients", clientService.getActiveClients());
+        addClientPicker(model, clients, repairRecordDto);
         addShellAttributes(authentication, model);
         return "repairs/repairCreate";
     }
@@ -211,7 +215,7 @@ public class RepairRecordController {
                 result.rejectValue("imageFile", "invalid", ex.getMessage());
             }
         }
-        model.addAttribute("clients", clientService.getActiveClients());
+        addClientPicker(model, clientService.getActiveClients(), repairRecordDto);
         addShellAttributes(authentication, model);
         return "repairs/repairCreate";
     }
@@ -243,14 +247,23 @@ public class RepairRecordController {
         model.addAttribute("repairId", id);
         model.addAttribute("jobOrderNumber", repairRecord.getJobOrderNumber());
         model.addAttribute("currentImage", repairRecord.getImageFileName());
-        model.addAttribute("clients", pickerClients(repairRecord));
+        addClientPicker(model, pickerClients(repairRecord), repairRecordDto);
         // The saved record, for the header pill and the Record card - never the posted values.
         model.addAttribute("repair", repairRecord);
         addShellAttributes(authentication, model);
         return "repairs/repairEdit";
     }
 
-    // The edit form's client select: the active clients, plus this repair's own client when that one
+    // What the client picker needs: the choices, and the chosen one's label for the box on load.
+    private void addClientPicker(Model model, List<Client> clients, RepairRecordDto dto) {
+        List<ClientOption> options = ClientOption.listFrom(clients);
+        model.addAttribute("clientOptions", options);
+        model.addAttribute("chosenClientLabel", options.stream()
+                .filter(o -> o.getId().equals(dto.getClientId()))
+                .map(ClientOption::getLabel).findFirst().orElse(null));
+    }
+
+    // The edit form's client picker: the active clients, plus this repair's own client when that one
     // has been archived (customers batch D1) - a kept sale still belongs to it, and without the
     // option the form could not be saved without moving the repair to someone else.
     private List<Client> pickerClients(RepairRecord repair) {
@@ -287,7 +300,7 @@ public class RepairRecordController {
         model.addAttribute("repairId", id);
         model.addAttribute("jobOrderNumber", existing.getJobOrderNumber());
         model.addAttribute("currentImage", existing.getImageFileName());
-        model.addAttribute("clients", pickerClients(existing));
+        addClientPicker(model, pickerClients(existing), repairRecordDto);
         model.addAttribute("repair", existing);
         addShellAttributes(authentication, model);
         return "repairs/repairEdit";

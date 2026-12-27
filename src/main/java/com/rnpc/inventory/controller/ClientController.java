@@ -1,6 +1,7 @@
 package com.rnpc.inventory.controller;
 
 import com.rnpc.inventory.dto.ClientDto;
+import com.rnpc.inventory.dto.ClientOption;
 import com.rnpc.inventory.dto.AdminRepairView;
 import com.rnpc.inventory.dto.ClientDeleteSummary;
 import com.rnpc.inventory.dto.ClientView;
@@ -133,7 +134,7 @@ public class ClientController {
             model.addAttribute("deleteSummary", service.deleteSummaryFor(client));
         }
         model.addAttribute("walkIn", client.getUser() == null);
-        model.addAttribute("account", accountLabel(client.getUser()));
+        model.addAttribute("account", ClientOption.accountLabel(client.getUser()));
         addLinkAttributes(client, model);
         // Only used to decide whether there is a photo; the page loads it from /files/client/{id}/photo.
         String photo = client.getImageFileName();
@@ -159,7 +160,7 @@ public class ClientController {
     }
 
     private static Map<String, Object> accountRow(User user) {
-        return Map.of("id", user.getId(), "name", holderName(user), "email", accountLabel(user));
+        return Map.of("id", user.getId(), "name", holderName(user), "email", ClientOption.accountLabel(user));
     }
 
     /**
@@ -222,22 +223,9 @@ public class ClientController {
     // shows the email, never the username, unless there is nothing else.
     private static String holderName(User user) {
         return user.getFullName() == null || user.getFullName().isBlank()
-                ? accountLabel(user) : user.getFullName().trim();
+                ? ClientOption.accountLabel(user) : user.getFullName().trim();
     }
 
-    /** "Walk-in client" without a linked sign-in account; otherwise their email, else their username. */
-    private static String accountLabel(User user) {
-        if (user == null) {
-            return "Walk-in client";
-        }
-        if (user.getEmail() != null && !user.getEmail().isBlank()) {
-            return user.getEmail().trim();
-        }
-        if (user.getUsername() != null && !user.getUsername().isBlank()) {
-            return user.getUsername().trim();
-        }
-        return "Linked account";
-    }
 
     @GetMapping("/create")
     public String showCreatePage(Authentication authentication, Model model) {

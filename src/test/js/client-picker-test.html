@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>client-picker.js tests</title>
+</head>
+<body>
+<!-- Tests for static/js/client-picker.js. The Maven suite runs no JavaScript, so open this file in a
+     browser: the heading reads "N of N passed", and any failure is listed under it.
+     Keys are sent as synthetic events: they prove the script cancels Enter, not what a browser then
+     does with it. Press Enter on the real form to check that too. -->
+<h1 id="summary">Running...</h1>
+<ul id="results"></ul>
+<p id="outside">outside the pickers</p>
+<div id="fixtures"></div>
+<script src="../../main/resources/static/js/client-picker.js"></script>
+<script>
+(function () {
+    'use strict';
+
+    var CLIENTS = [
+        ['1', 'Nami San', '09171112222', 'nami san · 0917 111 2222 · Walk-in client'],
+        ['2', 'nami san', '09173334444', 'nami san · 0917 333 4444 · linked to nami@example.com'],
+        ['3', 'Robin', '', 'Robin · no number · Walk-in client'],
+        ['4', 'Zoro', '09175556666', 'Zoro · 0917 555 6666 · Walk-in client']
+    ];
+    var made = 0;
+
+    // The markup the repair forms render. "chosen" is the client the server put on the form.
+    function picker(chosen, width) {
+        made++;
+        var form = document.createElement('form');
+        form.innerHTML = '<div data-client-picker><input type="hidden" name="clientId">'
+            + '<input type="text" role="combobox" aria-expanded="false" aria-describedby="m' + made + '">'
+            + '<ul role="listbox" hidden></ul></div><span id="m' + made + '"></span><input type="text" data-next>';
+        var root = form.querySelector('[data-client-picker]');
+        var hidden = root.querySelector('input[type=hidden]');
+        var input = root.querySelector('[role=combobox]');
+        var list = root.querySelector('ul');
+        hidden.value = chosen;
+        if (width) input.style.width = width;
+        CLIENTS.forEach(function (c) {
+            var item = document.createElement('li');
+            item.setAttribute('role', 'option');
+            item.id = 'f' + made + '-client-' + c[0];
+            item.setAttribute('data-id', c[0]);
+            item.setAttribute('data-name', c[1]);
+            item.setAttribute('data-digits', c[2]);
+            item.textContent = c[3];
+            list.appendChild(item);
+        });
+        document.getElementById('fixtures').appendChild(form);
+        window.RnpcClientPicker.attach(root);
+
+        function items() {
+            return Array.prototype.slice.call(list.querySelectorAll('[role=option]'));
+        }
+
+        return {
+            input: input,
+            hidden: hidden,
+            form: form,
+            focus: function () { input.dispatchEvent(new FocusEvent('focus')); },
+            type: function (text) { input.value = text; input.dispatchEvent(new Event('input')); },
+            key: function (name) {
+                var event = new KeyboardEvent('keydown', { key: name, cancelable: true, bubbles: true });
+                input.dispatchEvent(event);
+                return event.defaultPrevented;
+            },
+            focusOut: function (to) {
+                input.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: to }));
+            },
+            click: function (id) { list.querySelector('[data-id="' + id + '"]').click(); },
+            isOpen: function () { return !list.hidden; },
+            offered: function () {
+                return items().filter(function (o) { return !o.hidden; })
+                    .map(function (o) { return o.getAttribute('data-id'); }).join(',');
+            },
+            highlighted: function () {
+                return items().filter(function (o) { return o.classList.contains('is-active'); })
+                    .map(function (o) { return o.getAttribute('data-id'); }).join(',');
+            },
+            notes: function () {
+                return Array.prototype.map.call(list.querySelectorAll('[role=presentation]'),
+                    function (o) { return o.textContent; }).join(' | ');
+            },
+            message: function () { return form.querySelector('span').textContent; },
+            posted: function () { return new FormData(form).get('clientId'); }
+        };
+    }
+
+    function equal(actual, expected) {
+        if (actual !== expected) throw new Error('expected "' + expected + '" but got "' + actual + '"');
+    }
+
+    function label(id) {
+        return CLIENTS.filter(function (c) { return c[0] === id; })[0][3];
+    }
+
+    var tests = {
+        'focusing shows the whole list and highlights nothing': function () {
+            var p = picker('');
+            equal(p.isOpen(), false);
+            p.focus();
+            equal(p.isOpen(), true);
+            equal(p.input.getAttribute('aria-expanded'), 'true');
+            equal(p.offered(), '1,2,3,4');
+            equal(p.highlighted(), '');
+        },
+        'filters by name, ignoring case': function () {
+            var p = picker('');
+            p.type('NAMI');
+            equal(p.offered(), '1,2');
+            equal(p.message(), '2 of 4 clients match.');
+        },
+        'filters by number, however it is typed': function () {
+            var p = picker('');
+            ['0917 333 4444', '09173334444', '917-333', '+63 917 333 4444', '4444'].forEach(function (query) {
+                p.type(query);
+                equal(p.offered(), '2');
+            });
+        },
+        'a name and part of a number narrow two records under one name': function () {
+            var p = picker('');
+            p.type('nami 2222');
+            equal(p.offered(), '1');
+            equal(p.message(), '1 of 4 clients matches.');
+        },
+        'the account wording is not searched': function () {
+            var p = picker('');
+            p.type('walk');
+            equal(p.offered(), '');
+            p.type('example.com');
+            equal(p.offered(), '');
+        },
+        'a single match is never chosen by itself': function () {
+            var p = picker('');
+            p.type('zoro');
+            equal(p.offered(), '4');
+            equal(p.highlighted(), '');
+            equal(p.key('Enter'), true);
+            equal(p.posted(), '');
+            p.key('Tab');
+            equal(p.posted(), '');
+            equal(p.input.value, '');
+        },
+        'Down and Up move through what is listed and stop at the ends': function () {
+            var p = picker('');
+            p.type('nami');
+            equal(p.key('ArrowDown'), true);
+            equal(p.highlighted(), '1');
+            equal(p.input.getAttribute('aria-activedescendant').slice(-9), '-client-1');
+            p.key('ArrowDown');
+            equal(p.highlighted(), '2');
+            p.key('ArrowDown');
+            equal(p.highlighted(), '2');
+            p.key('ArrowUp');
+            p.key('ArrowUp');
+            equal(p.highlighted(), '1');
+            equal(p.posted(), '');
+        },
+        'Up with nothing highlighted starts at the bottom': function () {
+            var p = picker('');
+            p.focus();
+            p.key('ArrowUp');
+            equal(p.highlighted(), '4');
+        },
+        'Enter picks the highlighted entry and shows its whole label': function () {
+            var p = picker('');
+            p.type('nami');
+            p.key('ArrowDown');
+            p.key('ArrowDown');
+            equal(p.key('Enter'), true);
+            equal(p.posted(), '2');
+            equal(p.input.value, label('2'));
+            equal(p.isOpen(), false);
+        },
+        'Enter in the box is always cancelled, so it never saves the form': function () {
+            var p = picker('3');
+            p.focus();
+            equal(p.key('Enter'), true);
+            equal(p.isOpen(), true);
+            p.key('ArrowDown');
+            equal(p.key('Enter'), true);
+            equal(p.isOpen(), false);
+            equal(p.key('Enter'), true);
+        },
+        'Escape closes without changing the choice, and Down opens again': function () {
+            var p = picker('3');
+            p.type('zoro');
+            p.key('ArrowDown');
+            equal(p.highlighted(), '4');
+            equal(p.key('Escape'), true);
+            equal(p.isOpen(), false);
+            equal(p.posted(), '3');
+            equal(p.input.value, label('3'));
+            p.key('ArrowDown');
+            equal(p.isOpen(), true);
+            equal(p.offered(), '1,2,3,4');
+        },
+        'Tab closes without changing the choice, even with another entry highlighted': function () {
+            var p = picker('3');
+            p.type('zoro');
+            p.key('ArrowDown');
+            equal(p.key('Tab'), false);
+            equal(p.isOpen(), false);
+            equal(p.posted(), '3');
+            equal(p.input.value, label('3'));
+        },
+        'focus moving to another control closes the list': function () {
+            var p = picker('3');
+            p.type('zoro');
+            p.focusOut(p.form.querySelector('[data-next]'));
+            equal(p.isOpen(), false);
+            equal(p.posted(), '3');
+        },
+        'focus going nowhere, as when a phone keyboard is dismissed, leaves the list open': function () {
+            var p = picker('');
+            p.type('nami');
+            p.focusOut(null);
+            equal(p.isOpen(), true);
+            equal(p.offered(), '1,2');
+        },
+        'clicking elsewhere on the page closes the list': function () {
+            var p = picker('3');
+            p.type('zoro');
+            document.getElementById('outside').click();
+            equal(p.isOpen(), false);
+            equal(p.posted(), '3');
+            equal(p.input.value, label('3'));
+        },
+        'clicking an entry selects it': function () {
+            var p = picker('');
+            p.focus();
+            p.click('4');
+            equal(p.posted(), '4');
+            equal(p.input.value, label('4'));
+            equal(p.isOpen(), false);
+        },
+        'the edit form shows its client on load and posts it': function () {
+            var p = picker('3');
+            equal(p.input.value, label('3'));
+            equal(p.posted(), '3');
+            p.focus();
+            equal(p.offered(), '1,2,3,4');
+            p.key('ArrowDown');
+            equal(p.highlighted(), '4');
+        },
+        'clearing the text keeps the choice, says so, and puts the label back': function () {
+            var p = picker('3');
+            p.type('');
+            equal(p.posted(), '3');
+            equal(p.offered(), '1,2,3,4');
+            equal(p.message(), 'Still selected: ' + label('3'));
+            p.key('Tab');
+            equal(p.input.value, label('3'));
+            equal(p.posted(), '3');
+        },
+        'a current client the search hides is noted above the matches, and the arrows skip it': function () {
+            var p = picker('3');
+            p.type('nami');
+            equal(p.offered(), '1,2');
+            equal(p.notes(), 'Current choice (does not match): ' + label('3'));
+            equal(p.message(), '2 of 4 clients match. Still selected: ' + label('3'));
+            p.key('ArrowDown');
+            equal(p.highlighted(), '1');
+            equal(p.posted(), '3');
+        },
+        'no match says so, in the list and under the box': function () {
+            var p = picker('');
+            p.type('luffy');
+            equal(p.isOpen(), true);
+            equal(p.offered(), '');
+            equal(p.notes(), 'No client matches');
+            equal(p.message(), 'No client matches "luffy". Clear the box to see everyone.');
+            p.key('ArrowDown');
+            equal(p.key('Enter'), true);
+            equal(p.posted(), '');
+        },
+        'only the chosen id is posted by the picker': function () {
+            var p = picker('1');
+            p.type('zoro');
+            var keys = [];
+            new FormData(p.form).forEach(function (value, key) { keys.push(key); });
+            equal(keys.join(), 'clientId');
+            equal(p.posted(), '1');
+        },
+        'an id the list does not offer is dropped rather than posted unseen': function () {
+            var p = picker('99');
+            equal(p.posted(), '');
+            equal(p.input.value, '');
+        },
+        'a label too long for the box is repeated whole underneath': function () {
+            var p = picker('2', '80px');
+            equal(p.message(), 'Selected: ' + label('2'));
+            equal(p.input.title, label('2'));
+            equal(picker('2', '900px').message(), '');
+        }
+    };
+
+    var names = Object.keys(tests), passed = 0;
+    names.forEach(function (name) {
+        var item = document.createElement('li');
+        try {
+            tests[name]();
+            passed++;
+            item.textContent = 'ok - ' + name;
+        } catch (error) {
+            item.textContent = 'FAILED - ' + name + ': ' + error.message;
+        }
+        document.getElementById('results').appendChild(item);
+    });
+    document.getElementById('summary').textContent = passed + ' of ' + names.length + ' passed';
+    document.getElementById('fixtures').hidden = true;
+})();
+</script>
+</body>
+</html>

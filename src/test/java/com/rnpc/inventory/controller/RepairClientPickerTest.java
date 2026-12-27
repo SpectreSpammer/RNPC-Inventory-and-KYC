@@ -1,6 +1,7 @@
 package com.rnpc.inventory.controller;
 
 import com.rnpc.inventory.dto.AdminRepairView;
+import com.rnpc.inventory.dto.ClientOption;
 import com.rnpc.inventory.entity.Client;
 import com.rnpc.inventory.entity.RepairRecord;
 import com.rnpc.inventory.entity.RepairRecord.RepairStatus;
@@ -25,7 +26,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 /**
- * The repair forms' client select (customers batch D1): the add form never offers an archived
+ * The repair forms' client picker (customers batch D1): the add form never offers an archived
  * client, and the edit form offers the active clients plus the repair's own client even when that
  * one is archived, so a kept sale can still be saved. A kept sale also keeps its client's name.
  * Real RepairRecordController, mocked services, views not rendered.
@@ -69,9 +70,10 @@ class RepairClientPickerTest {
     }
 
     @SuppressWarnings("unchecked")
-    private List<Client> clientsOf(String url) throws Exception {
-        return (List<Client>) mvc.perform(get(url).principal(admin)).andReturn()
-                .getModelAndView().getModel().get("clients");
+    private List<Long> offeredOn(String url) throws Exception {
+        List<ClientOption> options = (List<ClientOption>) mvc.perform(get(url).principal(admin)).andReturn()
+                .getModelAndView().getModel().get("clientOptions");
+        return options.stream().map(ClientOption::getId).toList();
     }
 
     @Test
@@ -79,7 +81,7 @@ class RepairClientPickerTest {
         Client active = client(1, "Nand Test", false);
         when(clientService.getActiveClients()).thenReturn(List.of(active));
 
-        assertEquals(List.of(active), clientsOf("/repair/create"));
+        assertEquals(List.of(1L), offeredOn("/repair/create"));
     }
 
     @Test
@@ -89,7 +91,7 @@ class RepairClientPickerTest {
         when(clientService.getActiveClients()).thenReturn(List.of(active));
         when(repairService.getRepairRecordById(5L)).thenReturn(repairOf(archived));
 
-        assertEquals(List.of(active, archived), clientsOf("/repair/edit/5"));
+        assertEquals(List.of(2L, 1L), offeredOn("/repair/edit/5"));
     }
 
     @Test
@@ -98,7 +100,7 @@ class RepairClientPickerTest {
         when(clientService.getActiveClients()).thenReturn(List.of(active));
         when(repairService.getRepairRecordById(5L)).thenReturn(repairOf(active));
 
-        assertEquals(List.of(active), clientsOf("/repair/edit/5"));
+        assertEquals(List.of(1L), offeredOn("/repair/edit/5"));
     }
 
     @Test

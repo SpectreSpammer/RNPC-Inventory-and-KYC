@@ -1,13 +1,16 @@
 package com.rnpc.inventory.templates;
 
 import com.rnpc.inventory.controller.RepairRecordController;
+import com.rnpc.inventory.dto.RepairRecordDto;
 import com.rnpc.inventory.entity.Client;
+import com.rnpc.inventory.entity.User;
 import com.rnpc.inventory.entity.RepairRecord;
 import com.rnpc.inventory.entity.RepairRecord.RepairStatus;
 import com.rnpc.inventory.service.ClientService;
 import com.rnpc.inventory.service.NotificationService;
 import com.rnpc.inventory.service.RepairRecordService;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -25,9 +28,12 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -143,6 +149,25 @@ class RepairFormsRenderTest {
         return visibleMarkup(markup).replaceAll("<[^>]*>", " ").replaceAll("\\s+", " ");
     }
 
+    /** What would be posted for the client: the hidden field's value. */
+    private static String postedClient(String html) {
+        Matcher m = Pattern.compile("<input[^>]*type=\"hidden\"[^>]*name=\"clientId\"[^>]*>").matcher(html);
+        assertTrue(m.find(), html);
+        return attribute(m.group(), "value");
+    }
+
+    /** What the search box reads when the page loads. */
+    private static String boxText(String html) {
+        Matcher m = Pattern.compile("<input[^>]*role=\"combobox\"[^>]*>").matcher(html);
+        assertTrue(m.find(), html);
+        return attribute(m.group(), "value");
+    }
+
+    private static String attribute(String tag, String name) {
+        Matcher m = Pattern.compile("\\b" + name + "=\"([^\"]*)\"").matcher(tag);
+        return m.find() ? m.group(1) : "";
+    }
+
     // ---- Edit form: header, shell, sections -------------------------------------------------------
 
     @Test
@@ -191,12 +216,13 @@ class RepairFormsRenderTest {
     }
 
     @Test
-    void theClientSelectListsEveryClientWithTheRepairsOwnSelected() throws Exception {
+    void theEditFormShowsItsClientAndListsEveryClient() throws Exception {
         String html = editForm(repair(RepairStatus.PENDING));
 
-        assertTrue(Pattern.compile("<option[^>]*value=\"1\"[^>]*selected").matcher(html).find(), html);
-        assertFalse(Pattern.compile("<option[^>]*value=\"2\"[^>]*selected").matcher(html).find(), html);
-        assertTrue(html.contains(">robin</option>"), html);
+        assertEquals("1", postedClient(html));
+        assertEquals("Nand Test · no number · Walk-in client", boxText(html));
+        assertTrue(html.contains(">Nand Test · no number · Walk-in client</li>"), html);
+        assertTrue(html.contains(">robin · no number · Walk-in client</li>"), html);
         assertTrue(readable(html).contains("Changing the client moves this repair to their record."));
     }
 
@@ -330,6 +356,63 @@ class RepairFormsRenderTest {
         assertTrue(readable(html).contains("Job order JO-00005 for the client."), readable(html));
     }
 
+    // Two records under one name are the normal case since linking: each form has to tell them apart.
+    @Test
+    void bothFormsShowEachRecordsNumberAndAccount() throws Exception {
+        Client walkIn = client(1L, "nami san");
+        walkIn.setContactNumber("09171112222");
+        Client linked = client(2L, "nami san");
+        linked.setContactNumber("09171112222");
+        User account = new User();
+        account.setUsername("nami@example.com");
+        account.setEmail("nami@example.com");
+        linked.setUser(account);
+        when(clientService.getActiveClients()).thenReturn(List.of(linked, walkIn));
+
+        for (String html : List.of(editForm(repair(RepairStatus.PENDING)), render(get("/repair/create")))) {
+            assertTrue(html.contains(">nami san · 0917 111 2222 · Walk-in client</li>"), html);
+            assertTrue(html.contains(">nami san · 0917 111 2222 · linked to nami@example.com</li>"), html);
+        }
+    }
+
+    // The searching and the keyboard are JavaScript (src/test/js/client-picker-test.html); this is
+    // what it needs from the page: one box, one posted field, no second dropdown.
+    @Test
+    void bothFormsCarryOneSearchBoxAHiddenIdAndTheListItSearches() throws Exception {
+        Client walkIn = client(1L, "nami san");
+        walkIn.setContactNumber("+63 917 111 2222");
+        when(clientService.getActiveClients()).thenReturn(List.of(walkIn));
+
+        for (String html : List.of(editForm(repair(RepairStatus.PENDING)), render(get("/repair/create")))) {
+            Matcher box = Pattern.compile("<input[^>]*role=\"combobox\"[^>]*>").matcher(html);
+            assertTrue(box.find(), html);
+            assertFalse(box.group().contains("name="), "the search text must not be posted: " + box.group());
+            assertFalse(box.find(), "only one search box");
+            assertEquals(1, Pattern.compile("name=\"clientId\"").matcher(html).results().count(), html);
+            assertFalse(Pattern.compile("<select[^>]*id=\"clientId\"").matcher(html).find(), html);
+            assertTrue(Pattern.compile("<ul[^>]*role=\"listbox\"[^>]*hidden").matcher(html).find(), html);
+            assertTrue(Pattern.compile("<li[^>]*role=\"option\"[^>]*data-id=\"1\"[^>]*data-name=\"nami san\""
+                    + "[^>]*data-digits=\"09171112222\"").matcher(html).find(), html);
+            assertTrue(html.contains("aria-describedby=\"clientPickerStatus\""), html);
+            assertTrue(html.contains("id=\"clientPickerStatus\""), html);
+            assertTrue(html.contains("src=\"/js/client-picker.js\""), html);
+        }
+    }
+
+    // The hidden field is all the form sends for the client, so it has to reach the save as it is.
+    @Test
+    void savingSendsThePickedClientsId() throws Exception {
+        when(repairService.getRepairRecordById(5L)).thenReturn(repair(RepairStatus.PENDING));
+
+        render(put("/repair/update/5")
+                .param("clientId", "2").param("deviceType", "Laptop").param("issueDescription", "no display")
+                .param("repairDate", "2026-10-02").param("cost", "0").param("status", "PENDING"));
+
+        ArgumentCaptor<RepairRecordDto> saved = ArgumentCaptor.forClass(RepairRecordDto.class);
+        verify(repairService).updateRepairRecord(eq(5L), saved.capture());
+        assertEquals(2L, saved.getValue().getClientId());
+    }
+
     // ---- Edit form: a rejected save keeps everything, errors sit under the field ----------------------
 
     @Test
@@ -349,7 +432,8 @@ class RepairFormsRenderTest {
         // every other entry is kept
         assertTrue(html.contains("value=\"Keep this model\""), html);
         assertTrue(html.contains("Keep this remark"), html);
-        assertTrue(Pattern.compile("<option[^>]*value=\"2\"[^>]*selected").matcher(html).find(), html);
+        assertEquals("2", postedClient(html));
+        assertEquals("robin · no number · Walk-in client", boxText(html));
         // the header and Record card still describe the saved repair, not the posted values
         assertTrue(text.contains("Job order JO-00005 for Nand Test."), text);
         assertNoNullWord(html);
@@ -384,7 +468,24 @@ class RepairFormsRenderTest {
     void theAddFormPreselectsTheClientFromTheQueryString() throws Exception {
         String html = render(get("/repair/create").param("clientId", "2"));
 
-        assertTrue(Pattern.compile("<option[^>]*value=\"2\"[^>]*selected").matcher(html).find(), html);
-        assertFalse(Pattern.compile("<option[^>]*value=\"1\"[^>]*selected").matcher(html).find(), html);
+        assertEquals("2", postedClient(html));
+        assertEquals("robin · no number · Walk-in client", boxText(html));
+    }
+
+    @Test
+    void theAddFormStartsWithNobodyChosen() throws Exception {
+        String html = render(get("/repair/create"));
+
+        assertEquals("", postedClient(html));
+        assertEquals("", boxText(html));
+    }
+
+    // An archived or unknown id in the address has no entry to show, so it must not be carried.
+    @Test
+    void theAddFormDoesNotCarryAClientItCannotShow() throws Exception {
+        String html = render(get("/repair/create").param("clientId", "99"));
+
+        assertEquals("", postedClient(html));
+        assertEquals("", boxText(html));
     }
 }

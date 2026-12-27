@@ -174,6 +174,49 @@ class ClientLinkTest {
         assertNoLinkControls(page(12));
     }
 
+    // Nobody can sign in to an account with no email, so it is never offered - and the page says nothing.
+    @Test
+    void anAccountWithNoEmailIsNotOfferedAndCannotBeForced() throws Exception {
+        Client walkIn = record(12, "0917 111 2222", null);
+        account(5, "Legacy", null, "09171112222");
+        account(6, "Blank", " ", "09171112222");
+
+        assertNoLinkControls(page(12));
+        assertEquals("[]", mvc.perform(post("/client/account-matches").param("number", "09171112222")
+                .principal(admin)).andReturn().getResponse().getContentAsString());
+        mvc.perform(post("/client/link/12").param("userId", "5").principal(admin))
+                .andExpect(flash().attributeExists("linkError"));
+        assertNull(walkIn.getUser());
+        verify(repo, never()).save(any());
+    }
+
+    @Test
+    void onlyTheAccountWithAnEmailIsOfferedWhenBothHoldTheNumber() throws Exception {
+        record(12, "0917 111 2222", null);
+        account(5, "Legacy", null, "09171112222");
+        account(6, "Nami", "nami@example.com", "09171112222");
+
+        String html = page(12);
+
+        assertTrue(html.contains("An account uses this contact number:"), html);
+        assertTrue(html.contains("cdLinkModal-6"), html);
+        assertFalse(html.contains("cdLinkModal-5"), html);
+    }
+
+    @Test
+    void aRecordAlreadyLinkedToAnAccountWithNoEmailKeepsItsUnlinkButton() throws Exception {
+        User legacy = account(5, "Legacy Holder", null, "09171112222");
+        Client c = record(12, "0917 111 2222", legacy);
+
+        String html = page(12);
+
+        assertTrue(html.contains("action=\"/client/unlink/12\""), html);
+        assertTrue(html.contains("Unlink account"), html);
+        assertNoLinkControls(html);
+        assertEquals(legacy, c.getUser());
+        verify(repo, never()).save(any());
+    }
+
     @Test
     void aLinkedRecordNamesItsAccountWhenAndByWhomAndOffersOnlyUnlink() throws Exception {
         Client c = record(12, "0917 111 2222", account(5, "Nami Navigator", "nami@example.com", "09171112222"));

@@ -120,11 +120,11 @@ class ClientDetailsControllerTest {
     }
 
     @Test
-    void aLinkedAccountWithABlankEmailFallsBackToTheUsername() throws Exception {
+    void aLinkedAccountWithABlankEmailIsNotNamedByItsUsername() throws Exception {
         when(service.getClientById(12L)).thenReturn(client(account("nand-user", "  "), null));
 
         var model = mvc.perform(get("/client/view/12").principal(admin)).andReturn().getModelAndView().getModel();
-        assertEquals("nand-user", model.get("account"));
+        assertEquals("an account with no email", model.get("account"));
     }
 
     @Test

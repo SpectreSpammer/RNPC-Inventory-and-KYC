@@ -59,12 +59,19 @@
                         <div class="pf-section">
                             <h2>Client and device</h2>
                             <div class="pf-grid">
-                                <div class="pf-field">
-                                    <label for="clientId">Client</label>
-                                    <select th:field="*{clientId}" id="clientId">
-                                        <option value="">Select a client</option>
-                                        <option th:each="c : ${clients}" th:value="${c.clientId}" th:text="${c.fullName}"></option>
-                                    </select>
+                                <div class="pf-field pf-full">
+                                    <label for="clientSearch">Client</label>
+                                    <div class="rf-picker" data-client-picker>
+                                        <input type="hidden" th:field="*{clientId}"/>
+                                        <input type="text" id="clientSearch" role="combobox" aria-expanded="false" aria-controls="clientList"
+                                               aria-autocomplete="list" aria-describedby="clientPickerStatus" th:value="${chosenClientLabel}"
+                                               placeholder="Type a name or number" autocomplete="off" spellcheck="false"/>
+                                        <ul class="rf-picker-list" id="clientList" role="listbox" aria-label="Clients" hidden="hidden">
+                                            <li role="option" th:each="o : ${clientOptions}" th:id="'client-option-' + ${o.id}" th:text="${o.label}"
+                                                th:attr="data-id=${o.id},data-name=${o.name},data-digits=${o.digits}"></li>
+                                        </ul>
+                                    </div>
+                                    <span class="pf-hint" id="clientPickerStatus" role="status"></span>
                                     <small class="pf-hint">Changing the client moves this repair to their record.</small>
                                     <span class="pf-error" th:if="${#fields.hasErrors('clientId')}" th:errors="*{clientId}"></span>
                                 </div>
@@ -227,6 +234,7 @@
 
 <th:block th:replace="~{fragments/layout-app :: scripts}"></th:block>
 <th:block th:replace="~{fragments/layout-app :: app-script}"></th:block>
+<script th:src="@{/js/client-picker.js}"></script>
 <script th:replace="~{fragments/parts-form :: remove-photo-script}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {

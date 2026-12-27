@@ -31,6 +31,23 @@
 .rf-page .pf-field input[type=date]:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
 .rf-page .pf-field textarea { resize: vertical; }
 
+/* The client picker (js/client-picker.js): one search box, with the list opening under it. */
+.rf-page .rf-card { overflow: visible; } /* parts-form clips its cards; the list may run past one */
+.rf-picker { position: relative; }
+.rf-picker-list {
+    position: absolute; z-index: 20; top: calc(100% + var(--space-1)); left: 0; right: 0;
+    max-height: min(320px, 50vh); overflow-y: auto; margin: 0; padding: var(--space-1) 0; list-style: none;
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-md);
+}
+.rf-picker-list[hidden], .rf-picker-list li[hidden] { display: none; }
+.rf-picker-list li { padding: 11px 12px; font-size: 13.5px; line-height: 1.35; overflow-wrap: anywhere; }
+.rf-picker-list li[role=option] { cursor: pointer; }
+.rf-picker-list li[role=option]:hover { text-decoration: underline; }
+.rf-picker-list li[aria-selected=true] { background: var(--accent-subtle); font-weight: 700; }
+/* What Enter will pick. Hover deliberately looks different. */
+.rf-picker-list li.is-active { background: var(--accent-hover); color: #fff; }
+.rf-picker-list li.rf-picker-note { color: var(--text-muted); }
+
 /* Job order number: shown, never posted. */
 .rf-page .pf-field input.rf-readonly { background: var(--bg-page); color: var(--text-muted); cursor: default; }
 

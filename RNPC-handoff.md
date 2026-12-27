@@ -300,28 +300,10 @@ independently re-verified checks 1 and 5 against `logs/app.log` before editing.
 
 ---
 
-## 5. Database state (as of 18 Dec 2026, 04:00)
+## 5. Database
 
-`rnpc_appointments`:
-
-| id | status | date | time | refund_status |
-|---|---|---|---|---|
-After the revive checks, 19 Dec 02:40:
-
-| id | status | date | time | refund_status | repair |
-|---|---|---|---|---|---|
-| 1 | CONFIRMED | 2026-09-18 | 13:32 | — | JO-00001 Released |
-| 2 | EXPIRED | 2026-10-05 | 13:32 | NOT_REFUNDABLE | JO-00002 Cancelled |
-| 3 | CONFIRMED | 2027-02-17 | 14:35 | NOT_REFUNDABLE | JO-00003 Pending |
-| 4 | CANCELLED | 2026-12-31 | 11:13 | NOT_REFUNDABLE | JO-00008 |
-| 5 | PENDING | 2027-01-12 | 17:36 | — | JO-00009 Pending |
-| 6 | CANCELLED | 2026-12-17 | 21:10 | NOT_REFUNDABLE | — |
-| 7 | PENDING | 2026-12-20 | 09:09 | — | — |
-
-Admin cards: Total 7, Confirmed 2, Pending 2, Cancelled 2, Expired 1.
-
-Appointment 2 is the **only remaining Expired booking** — keep it if you need an
-expired case to test against before the data wipe.
+The data is throwaway test data and a clean wipe is pending, so no snapshot of
+it is kept here.
 
 Database is `rnpc`. Log in with `mysql -u root -p` from `C:\xampp\mysql\bin`
 and press Enter at the password prompt; root has no password.

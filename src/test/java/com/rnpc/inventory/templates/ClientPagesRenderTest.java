@@ -235,14 +235,15 @@ class ClientPagesRenderTest {
     }
 
     @Test
-    void aLinkedAccountWithNoEmailShowsItsUsername() throws Exception {
+    void aLinkedAccountWithNoEmailSaysSoAndNeverShowsItsUsername() throws Exception {
         Client c = linked();
         c.getUser().setEmail("");
         when(clientService.getClientById(12L)).thenReturn(c);
 
         String text = readable(render(get("/client/view/12")));
 
-        assertTrue(text.contains("nand-user"), text);
+        assertTrue(text.contains("an account with no email"), text);
+        assertFalse(text.contains("nand-user"), text);
     }
 
     // ---- Back link on both client forms -------------------------------------------------------------

@@ -114,6 +114,7 @@ class CounterLinkTest {
         User u = new User();
         u.setId(id);
         u.setUsername(username);
+        u.setEmail(username);
         u.setRole(User.Role.CUSTOMER);
         u.setContactNumber(number);
         accounts.add(u);
@@ -250,6 +251,20 @@ class CounterLinkTest {
             assertTrue(errors.hasFieldErrors("contactNumber"), "account " + userId);
             assertEquals(userId, booking(ADMIN, NUMBER, userId).getModelAndView().getModel().get("linkUserId"));
         }
+
+        assertTrue(table.isEmpty());
+        verify(repairs, never()).createFromTicket(any(), any(), any());
+        verify(appointments, never()).save(any());
+    }
+
+    @Test
+    void aTickForAnAccountWithNoEmailSavesNothingOnEitherForm() throws Exception {
+        nami.setEmail(null);
+
+        BindingResult errors = (BindingResult) ticket(NUMBER, 5L).getModelAndView().getModel()
+                .get(BindingResult.MODEL_KEY_PREFIX + "ticketDto");
+        assertTrue(errors.hasFieldErrors("contactNumber"));
+        booking(ADMIN, NUMBER, 5L);
 
         assertTrue(table.isEmpty());
         verify(repairs, never()).createFromTicket(any(), any(), any());

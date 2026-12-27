@@ -177,7 +177,11 @@ public class ClientService {
                 ? List.of() : accountsForNumber(record.getContactNumber(), accounts);
     }
 
-    /** The customer accounts holding this number, on their profile or on a record that is theirs. */
+    /**
+     * The customer accounts holding this number, on their profile or on a record that is theirs. An
+     * account with no email is left out: Google sign-in finds accounts by email, so nobody can open it
+     * and linking to it would show the customer nothing. An existing link to one is not touched.
+     */
     public List<User> accountsForNumber(String contactNumber, List<User> accounts) {
         String key = PhoneNumbers.matchKey(contactNumber);
         if (key.isEmpty()) {
@@ -189,6 +193,7 @@ public class ClientService {
                 .collect(Collectors.toSet());
         return accounts.stream()
                 .filter(u -> u.getRole() == User.Role.CUSTOMER)
+                .filter(u -> u.getEmail() != null && !u.getEmail().isBlank())
                 .filter(u -> owners.contains(u.getId()) || key.equals(PhoneNumbers.matchKey(u.getContactNumber())))
                 .sorted(Comparator.comparing(User::getId))
                 .toList();

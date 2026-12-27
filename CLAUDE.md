@@ -1371,8 +1371,19 @@ the left-aligned Save / Cancel row). Both used to be bare Bootstrap pages.
   still `repairRecordDto`, every message is the same, and the Fix and Cost group rules for Completed
   or Released apply exactly as before. Cost is still a primitive `double` prefilled with 0, so its
   help text reads "Leave at 0 until assessed" - **when cost becomes nullable (batch 1b) that and the
-  Cancelled hint's "Leave it at 0" become "Leave it blank"**. The client select is a plain select
-  (the project has no searchable-select pattern). The photo note "PNG or JPEG, up to 5 MB." is printed under the
+  Cancelled hint's "Leave it at 0" become "Leave it blank"**. The client is picked in **one search box**
+  (`static/js/client-picker.js`): a `role="combobox"` text input over a `role="listbox"` of
+  `dto/ClientOption` entries, with the chosen id in a hidden `clientId` field, which is all that is
+  posted. Entries are sorted by name, then number, each reading "name · number · Walk-in client" or
+  "· linked to email", as the customer details page words it, because records may share a name and a
+  number; ones that would still read alike get the date added, then the record number. Typing
+  searches the name and number only. Only a click, or Enter on an entry reached with the arrows,
+  changes the choice; Enter in the box never submits; closing the list puts the chosen label back.
+  `?clientId=` preselects only a client the list offers. The suite runs no JavaScript, so the
+  script's tests are `src/test/js/client-picker-test.html`, opened in a browser.
+  ⚠️ **Whenever `client-picker.js` changes, run that page by hand in a browser** - it is not in the
+  Maven suite, so nothing else will catch a break. An account
+  with no email is named by its holder plus "(no email)", never by username. The photo note "PNG or JPEG, up to 5 MB." is printed under the
   Photo heading, because repair photos are validated by the shared `util/ImageUploadValidator` (see
   Repairs).
 - ⚠️ **The Cancelled cost hint** under Cost (id `cancelledCostHint`, driven by the Status select id
@@ -1558,7 +1569,9 @@ have no test and are checked by hand.
   through `/client/**`) are on the customer details page. The only accounts offered are **customer**
   accounts whose contact number matches the record's - on their profile or on a record already theirs
   (`ClientService.accountsMatching`); there is deliberately no search or free choice, and
-  `linkAccount` works the match out again, so a posted account id cannot force one. Linking shows the
+  `linkAccount` works the match out again, so a posted account id cannot force one. An account with no
+  email is never offered, here or at the counter (nobody can sign in to it), and a record already
+  linked to one keeps its Unlink button. Linking shows the
   account the record's **whole** history, and the confirmation says so. Nothing is moved or copied.
   Both actions set `linkedAt` / `linkedBy` ("Staff {label}, linked by hand" / "unlinked by hand");
   unlinking keeps the stamp. An archived record offers neither. Tests: `ClientLinkTest` and
@@ -1894,9 +1907,6 @@ Found and deliberately left for their own batches. Do not fix one as a side effe
   any of this app's forms with a signed-in person's session.
 - **Mark Paid doesn't check the order's status.** `OrderService.markAsPaid` will set any order PAID, so
   an old tab can revive a cancelled order, or silently drop a pending cancellation request.
-- **Walk-in linking step 2c, not built** (the Link and Unlink buttons and the offer at the counter
-  are - see Clients): the Add repair form's client picker shows names only, so a linked record cannot
-  be told from an unlinked one with the same name. Label the linked ones.
 
 ## Known dead code
 
