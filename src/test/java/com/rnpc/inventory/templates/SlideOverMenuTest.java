@@ -68,4 +68,26 @@ class SlideOverMenuTest {
             assertTrue(all.get(page).contains("layout-app :: app-script"), page);
         }
     }
+
+    @Test
+    void everyPageWithTheSidebarDeclaresTheViewport() throws IOException {
+        Map<String, String> all = templates();
+
+        for (String page : matching(all, "layout-app :: sidebar\\(")) {
+            // preview.html is the developers' look at the shell, not a page anyone uses.
+            if (page.startsWith("fragments/") || page.equals("preview.html")) continue;
+            assertTrue(all.get(page).contains("<meta name=\"viewport\""), page);
+        }
+    }
+
+    @Test
+    void bothOrdersTablesScrollInsideTheirCard() throws IOException {
+        Map<String, String> all = templates();
+
+        for (String page : List.of("orders/adminOrderIndex.html", "orders/orderIndex.html")) {
+            assertTrue(Pattern.compile("<div class=\"table-scroll\">\\s*<table class=\"rn-table\" id=\"ordersTable\">")
+                    .matcher(all.get(page)).find(), page);
+        }
+        assertTrue(all.get("fragments/table-card.html").contains(".table-scroll{ overflow-x:auto; }"));
+    }
 }

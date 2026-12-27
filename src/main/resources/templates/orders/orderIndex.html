@@ -2,6 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Order Summary - RNPC</title>
     <th:block th:replace="~{fragments/layout-app :: assets}"></th:block>
     <th:block th:replace="~{fragments/layout-app :: app-styles}"></th:block>
@@ -111,69 +112,71 @@
                     <h2 class="card-title">Orders</h2>
                 </div>
             </div>
-            <table class="rn-table" id="ordersTable">
-                <thead>
-                <tr>
-                    <th>Order #</th>
-                    <th>Items</th>
-                    <th>Total</th>
-                    <th>Payment</th>
-                    <th>Status</th>
-                    <th>Date</th>
-                    <th>Action</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="order : ${orders}" class="order-row"
-                    th:attr="data-status=${order.buildStage != null ? order.buildStage.name() : order.status.name()}">
-                    <td th:text="${order.orderNumber}"></td>
-                    <td>
-                        <span th:if="${not #lists.isEmpty(order.items)}"
-                              th:text="${order.items[0].brand} + ' ' + ${order.items[0].modelName}"></span>
-                        <span th:if="${#lists.size(order.items) > 1}" class="text-muted-sm"
-                              th:text="' +' + (${#lists.size(order.items)} - 1) + ' more items'"></span>
-                    </td>
-                    <td th:insert="~{fragments/money :: amount(amount=${order.totalAmount})}"></td>
-                    <td th:text="${#strings.replace(order.paymentMethod.name(), '_', ' ')}"></td>
-                    <td>
-                        <th:block th:if="${order.buildStage == null}">
-                            <span th:replace="~{fragments/status-badge :: badge(status=${order.status})}"></span>
-                        </th:block>
-                        <span th:if="${order.buildStage != null}" class="badge-pill"
-                              th:classappend="${order.buildStage.name() == 'COMPLETED' ? 'badge-completed' : (order.buildStage.name() == 'READY' ? 'badge-confirmed' : 'badge-in-progress')}"
-                              th:text="${buildStageLabels.get(order.orderId)}"></span>
-                    </td>
-                    <td th:text="${#dates.format(order.createdAt, 'MMM dd, yyyy')}"></td>
-                    <td style="white-space:nowrap">
-                        <a class="table-action search-result-link" href="/order"
-                           th:attr="data-entity-type='ORDER', data-entity-id=${order.orderId}">
-                            <i data-feather="eye"></i>View
-                        </a>
-                        <button type="button" class="table-action"
-                                th:if="${order.status.name() == 'AWAITING_PAYMENT' and currentUsername != null and order.client.user != null and order.client.user.username == currentUsername}"
-                                data-bs-toggle="modal" th:attr="data-bs-target='#uploadReceiptModal' + ${order.orderId}">
-                            <i data-feather="upload"></i>Upload Receipt
-                        </button>
-                        <span th:if="${order.status.name() == 'CANCELLATION_REQUESTED'}" class="text-muted-sm">Awaiting admin approval</span>
-                        <th:block th:with="cancelEligible=${order.status.name() == 'AWAITING_PAYMENT' or (order.status.name() == 'PAID' and currentUsername != null and order.client.user != null and order.client.user.username == currentUsername)}">
-                            <form th:if="${cancelEligible and order.withinCancellationWindow}"
-                                  th:action="@{/order/cancel/{id}(id=${order.orderId})}" method="post" class="table-action-form">
-                                <input type="hidden" name="_method" value="put"/>
-                                <button type="submit" class="table-action"
-                                        th:attr="data-confirm-message=${order.status.name() != 'PAID'} ? 'Cancel this order?' : 'This order is already paid - your cancellation will be submitted to admin for approval before any refund is processed. Continue?'">
+            <div class="table-scroll">
+                <table class="rn-table" id="ordersTable">
+                    <thead>
+                    <tr>
+                        <th>Order #</th>
+                        <th>Items</th>
+                        <th>Total</th>
+                        <th>Payment</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                        <th>Action</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="order : ${orders}" class="order-row"
+                        th:attr="data-status=${order.buildStage != null ? order.buildStage.name() : order.status.name()}">
+                        <td th:text="${order.orderNumber}"></td>
+                        <td>
+                            <span th:if="${not #lists.isEmpty(order.items)}"
+                                  th:text="${order.items[0].brand} + ' ' + ${order.items[0].modelName}"></span>
+                            <span th:if="${#lists.size(order.items) > 1}" class="text-muted-sm"
+                                  th:text="' +' + (${#lists.size(order.items)} - 1) + ' more items'"></span>
+                        </td>
+                        <td th:insert="~{fragments/money :: amount(amount=${order.totalAmount})}"></td>
+                        <td th:text="${#strings.replace(order.paymentMethod.name(), '_', ' ')}"></td>
+                        <td>
+                            <th:block th:if="${order.buildStage == null}">
+                                <span th:replace="~{fragments/status-badge :: badge(status=${order.status})}"></span>
+                            </th:block>
+                            <span th:if="${order.buildStage != null}" class="badge-pill"
+                                  th:classappend="${order.buildStage.name() == 'COMPLETED' ? 'badge-completed' : (order.buildStage.name() == 'READY' ? 'badge-confirmed' : 'badge-in-progress')}"
+                                  th:text="${buildStageLabels.get(order.orderId)}"></span>
+                        </td>
+                        <td th:text="${#dates.format(order.createdAt, 'MMM dd, yyyy')}"></td>
+                        <td style="white-space:nowrap">
+                            <a class="table-action search-result-link" href="/order"
+                               th:attr="data-entity-type='ORDER', data-entity-id=${order.orderId}">
+                                <i data-feather="eye"></i>View
+                            </a>
+                            <button type="button" class="table-action"
+                                    th:if="${order.status.name() == 'AWAITING_PAYMENT' and currentUsername != null and order.client.user != null and order.client.user.username == currentUsername}"
+                                    data-bs-toggle="modal" th:attr="data-bs-target='#uploadReceiptModal' + ${order.orderId}">
+                                <i data-feather="upload"></i>Upload Receipt
+                            </button>
+                            <span th:if="${order.status.name() == 'CANCELLATION_REQUESTED'}" class="text-muted-sm">Awaiting admin approval</span>
+                            <th:block th:with="cancelEligible=${order.status.name() == 'AWAITING_PAYMENT' or (order.status.name() == 'PAID' and currentUsername != null and order.client.user != null and order.client.user.username == currentUsername)}">
+                                <form th:if="${cancelEligible and order.withinCancellationWindow}"
+                                      th:action="@{/order/cancel/{id}(id=${order.orderId})}" method="post" class="table-action-form">
+                                    <input type="hidden" name="_method" value="put"/>
+                                    <button type="submit" class="table-action"
+                                            th:attr="data-confirm-message=${order.status.name() != 'PAID'} ? 'Cancel this order?' : 'This order is already paid - your cancellation will be submitted to admin for approval before any refund is processed. Continue?'">
+                                        <i data-feather="x-circle"></i>Cancel
+                                    </button>
+                                </form>
+                                <button type="button" class="table-action" disabled
+                                        th:if="${cancelEligible and !order.withinCancellationWindow}"
+                                        title="The 7-day warranty claim window for this order has passed">
                                     <i data-feather="x-circle"></i>Cancel
                                 </button>
-                            </form>
-                            <button type="button" class="table-action" disabled
-                                    th:if="${cancelEligible and !order.withinCancellationWindow}"
-                                    title="The 7-day warranty claim window for this order has passed">
-                                <i data-feather="x-circle"></i>Cancel
-                            </button>
-                        </th:block>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
+                            </th:block>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
             <div class="order-footer">
                 <span th:text="${#lists.size(orders)} + ' order(s) total'"></span>
             </div>

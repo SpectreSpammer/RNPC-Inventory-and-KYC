@@ -36,6 +36,8 @@
 
 <style th:fragment="table-card-styles">
     table.rn-table{ width:100%; border-collapse:collapse; }
+    /* A wide table scrolls inside its card instead of pushing the whole page sideways. */
+    .table-scroll{ overflow-x:auto; }
     table.rn-table thead th{ text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); font-weight:700; padding:0 var(--space-2) var(--space-2); border-bottom:1px solid var(--border); white-space:nowrap; }
     table.rn-table tbody td{ padding:10px var(--space-2); border-bottom:1px solid var(--border); font-size:13px; color:var(--text); vertical-align:middle; }
     table.rn-table tbody tr:last-child td{ border-bottom:none; }
