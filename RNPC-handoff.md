@@ -412,12 +412,14 @@ same database, and phone usability.
 7. One minute, whenever convenient: make a guest booking and confirm the new
    record is stamped "Guest, at booking". That stamp went in after the step 1
    test round and has never been seen in a browser.
-8. **Small-screen layout** — viewport tag plus a collapsing sidebar, done
-   together. Testers will mostly be on phones, and the sidebar is fixed at
-   264px, which leaves about 110px of content on a 375px screen. A
-   report-and-plan prompt for this already exists; plan before building.
-   **Also blocks the repair forms on phones:** the client search box is about
-   29px wide there. The alternative is an ordinary dropdown on touch screens.
+8. ~~Small-screen layout~~ — **DONE, not yet tried on a real phone.** At 768px
+   and below the shared layout slides its menu over the page, and the top bar
+   makes room for search. Twelve pages already did this in three copies; there
+   is now one, in `layout-app.html`. **Correction to an earlier note:** the
+   repair-form client search box was 29px wide at 375px only with the sidebar
+   expanded — one tap on the menu button made it 217px. It is 293px now.
+   Still cramped: the PC builder's banner and step bar. Checkout, order
+   confirmation and notifications are on the old layout and unchanged.
 9. **Decide VA admin access.** Only the shop's Gmail is set up as an admin
    account. Decide whether the VA needs one before testing starts.
 10. **CSRF protection** — still absent.
@@ -460,7 +462,7 @@ dashboard and bell; converting `notificationIndex`; repeated admin cancel
 re-sending the notice; the 404 stack trace, unstyled modal buttons, and
 bare error page on >10MB uploads.
 
-**Hard** — needs planning first: small-screen layout; CSRF; converting
+**Hard** — needs planning first: CSRF; converting
 checkout then confirmation; the landing and login pages; the history
 rewrite; the sales report fixes; the data wipe.
 
@@ -490,7 +492,7 @@ rewrite; the sales report fixes; the data wipe.
    had it. Adding it to the few that lacked it, with the sidebar fixed at
    264px, would leave ~110px of content on a 375px phone. Recorded in
    CLAUDE.md as an outstanding task: viewport plus a small-screen sidebar,
-   done together.
+   done together. **Done 28 Dec** (item 8 in section 7).
 3. **A saved PC build is lost after sign-in** — the resume lives on the landing
    page, but signing in sends the customer to the dashboard.
 4. **"Request Receipt" does nothing** when the order popup is opened from the
@@ -820,7 +822,8 @@ invisible to an account holding the same phone number.
 **Run `src/test/js/client-picker-test.html` in a browser whenever
 `client-picker.js` changes.** The Maven suite runs no JavaScript.
 
-**Not usable at phone width** until the small-screen layout is done (item 8).
+**At phone width** the box was 29px wide with the sidebar expanded and 217px
+once the menu button was tapped. With the slide-over menu it is 293px.
 
 ### The profile email — DONE
 

@@ -502,7 +502,7 @@
        ProfilePhotoService - up to 16 million pixels, no resize), so the <img> needs its own sizing
        here rather than relying on the initial-letter fallback's span dimensions above: fill the
        same circle the initial occupies, cropped (not stretched) to fit. Percentage-based, so it
-       follows a page's own .user-avatar override (e.g. admin/dashboard.html's 32px one) automatically. */
+       follows any .user-avatar size override (e.g. the 32px one on phones) automatically. */
     .user-avatar img{ display:block; width:100%; height:100%; object-fit:cover; border-radius:50%; }
     .user-text{ display:flex; flex-direction:column; line-height:1.25; text-align:left; }
     .user-name{ font-size:15px; font-weight:700; color:var(--text); }

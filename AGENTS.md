@@ -1710,6 +1710,13 @@ provides the `assets`, `scripts`, `sidebar(active, currentUsername, currentRole)
 `app-styles` and `app-script` fragments. The sidebar renders a customer or staff menu off
 `${navIsAdmin}`. Supporting fragments: `page-header`, `stat-card`, `appointment-ui`.
 
+**On a phone (768px and below)** the menu button slides the sidebar over the page, and the top bar
+hides the user's name so search can shrink. Both live only in `fragments/layout-app.html`
+(`app-styles`, `app-script`): never give a page its own copy, or two scripts will toggle one button.
+A new page on the shell needs the viewport tag, and a wide table needs a scrolling wrapper
+(`.table-scroll` in `table-card-styles`). Guarded by `SlideOverMenuTest`, which runs no JavaScript,
+so check the menu in a browser after changing it.
+
 The brand mark is the image at `static/img/rn-pc-logo.png` (it used to be the letters "RN"), and
 the shop name reads "RN PC", not "RNPC". The topbar avatar shows the uploaded profile photo when
 `${hasProfilePhoto}` is true and otherwise the first letter of the shown name (see The name shown
@@ -1898,11 +1905,9 @@ Found and deliberately left for their own batches. Do not fix one as a side effe
 
 - **`/computer` searches only brand and model**, while the removed list pages searched every column
   (the socket on CPUs, the efficiency rating on PSUs). Worth adding to `/computer` later.
-- **No small-screen sidebar.** The shared layout's 264px sidebar stays on a phone, leaving about
-  110px of content on a 375px screen. It and the viewport tag are one task: most shared-layout pages
-  declare the tag themselves, while both order lists, the PC builder, My Builds, search, `/preview`,
-  checkout, order confirmation, notifications and `static/index.html` do not, and adding it without a
-  small-screen sidebar makes the shared-layout ones worse.
+- **Still cramped on a phone.** The PC builder's banner and step bar don't fit at 375px. Checkout,
+  order confirmation, notifications and `static/index.html` are on the old layout and have no viewport
+  tag, and neither does `/preview`.
 - **No CSRF protection.** Disabled app-wide and no form carries a token, so another site can submit
   any of this app's forms with a signed-in person's session.
 - **Mark Paid doesn't check the order's status.** `OrderService.markAsPaid` will set any order PAID, so
