@@ -1,11 +1,11 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 20 December 2026, 23:28 (Asia/Manila)
+**Last updated:** 28 December 2026, 03:30 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
 **The GitHub repo is PUBLIC** — `github.com/SpectreSpammer/RNPC-Inventory-and-KYC`,
-134 commits, one fork. See section 10 before committing anything with personal
+156 commits, one fork. See section 10 before committing anything with personal
 data in it.
 **Owner:** Mugiwara — RN PC Repair Shop
 
@@ -57,7 +57,7 @@ midnight, start the new day's file around 23:45.
 | Database | MariaDB 10.4.32 via XAMPP, localhost |
 | App port | 9090 |
 | Build | Maven |
-| Tests | 730 passing as of 20 Dec (`InventoryApplicationTests` excluded) |
+| Tests | 745 passing as of 28 Dec (`InventoryApplicationTests` excluded) |
 | Dev tooling | Spring DevTools active, LiveReload on 35729 |
 | Time zone | `TimeZone.setDefault(Asia/Manila)` pinned as the first line of `main()` |
 | Deploy | Railway — **paused**. Pushes deploy nothing right now. |
@@ -406,9 +406,8 @@ same database, and phone usability.
    browser checks passed including a 403 on a direct POST from a customer.
 4. ~~Step 2b — the link offer at the point of entry~~ — **DONE.** Committed,
    pushed, seven browser checks passed. Detail in section 11.
-5. **Step 2c — label linked records in the Add repair form.** It still lets
-   staff pick a client by hand from a list showing names only, so two records
-   with the same name look identical.
+5. ~~Step 2c — label linked records in the Add repair form~~ — **DONE.**
+   Committed; twelve browser checks passed. Detail in section 11.
 6. **The same link offer on admin checkout**, which step 2b did not cover.
 7. One minute, whenever convenient: make a guest booking and confirm the new
    record is stamped "Guest, at booking". That stamp went in after the step 1
@@ -417,6 +416,8 @@ same database, and phone usability.
    together. Testers will mostly be on phones, and the sidebar is fixed at
    264px, which leaves about 110px of content on a 375px screen. A
    report-and-plan prompt for this already exists; plan before building.
+   **Also blocks the repair forms on phones:** the client search box is about
+   29px wide there. The alternative is an ordinary dropdown on touch screens.
 9. **Decide VA admin access.** Only the shop's Gmail is set up as an admin
    account. Decide whether the VA needs one before testing starts.
 10. **CSRF protection** — still absent.
@@ -678,10 +679,10 @@ and RCBC codes when they arrive. `PublicImages.java` holds an allow-list — a
 new image will not load unless it is added there, and `PublicImagesTest` now
 fails if a listed QR is missing or not public.
 
-## 11. Client record linking — steps 1, 2a and 2b DONE, 2c open
+## 11. Client record linking — steps 1, 2a, 2b and 2c DONE
 
-**Steps 1, 2a and 2b are committed, pushed and logged. 730 tests passing. Every
-browser check passed.**
+**Steps 1, 2a, 2b and 2c are committed, pushed and logged. 745 tests passing.
+Every browser check passed.**
 
 ### The bug
 
@@ -797,15 +798,29 @@ Committed in `89de079`.
   customer. Both confirmed in the browser.
 - All seven checks passed.
 
-**Still open:** labelling linked records in the Add repair form, and the same
-offer on admin checkout.
+**Accounts with no email are never offered** (28 Dec), on the client page or at
+the counter: sign-in matches by email, so nobody can open one. An existing link
+to one is left alone and keeps Unlink, but cannot be made again once removed.
 
-### Step 2c — label linked records in Add repair: NOT BUILT
+**Still open:** the same offer on admin checkout.
 
-The Add repair form lets staff pick a client by hand from a list showing names
-only. Two records with the same name are indistinguishable, so a repair can
-still be filed onto the wrong one — including a linked one. Noted in CLAUDE.md
-and AGENTS.md as an open item.
+### Step 2c — one client search box on the repair forms: DONE
+
+Committed in `279b92e`. The Add and Edit repair forms pick the client in one
+search box over the whole list, narrowing by name and number. Entries read
+"name · number · Walk-in client" or "· linked to email", so records sharing a
+name are told apart. Nothing is auto-selected, Enter in the box never saves,
+and the chosen id travels in a hidden field. An interim filter box over the old
+dropdown was never committed.
+
+Twelve browser checks passed, including that the selection survives a failed
+server-side validation, and that a repair on an unlinked walk-in record stays
+invisible to an account holding the same phone number.
+
+**Run `src/test/js/client-picker-test.html` in a browser whenever
+`client-picker.js` changes.** The Maven suite runs no JavaScript.
+
+**Not usable at phone width** until the small-screen layout is done (item 8).
 
 ### The profile email — DONE
 
