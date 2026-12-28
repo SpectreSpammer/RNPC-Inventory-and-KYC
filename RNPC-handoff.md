@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 28 December 2026, 03:30 (Asia/Manila)
+**Last updated:** 28 December 2026, 13:31 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -389,6 +389,19 @@ mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQLDATABASE"
 
 ## 7. Pending tasks
 
+### Next task — submenus in the desktop icon strip
+
+With the sidebar shrunk to its 76px icon strip, the **Appointments, Tickets,
+Parts and Customers** submenus cannot be opened. Items without a submenu work.
+It is older than the 28 Dec layout commits, not caused by them.
+
+From the code: `.sidebar.icons-only .accordion-body` is hidden in
+`layout-app.html`, so the button toggles a panel with nothing to show. The
+customer menu's Build a PC and Appointment submenus fall under the same rule.
+
+**Working precedent:** the slide-over menu at 375px opens the same submenus
+correctly, because on a phone the sidebar drops the icon-strip class.
+
 ### Immediate
 
 **Context that reorders everything below:** the owner intends to hand the app
@@ -412,7 +425,8 @@ same database, and phone usability.
 7. One minute, whenever convenient: make a guest booking and confirm the new
    record is stamped "Guest, at booking". That stamp went in after the step 1
    test round and has never been seen in a browser.
-8. ~~Small-screen layout~~ — **DONE, not yet tried on a real phone.** At 768px
+8. ~~Small-screen layout~~ — **DONE; browser checks passed 28 Dec, not yet
+   tried on a real phone.** At 768px
    and below the shared layout slides its menu over the page, and the top bar
    makes room for search. Twelve pages already did this in three copies; there
    is now one, in `layout-app.html`. **Correction to an earlier note:** the
@@ -420,6 +434,11 @@ same database, and phone usability.
    expanded — one tap on the menu button made it 217px. It is 293px now.
    Still cramped: the PC builder's banner and step bar. Checkout, order
    confirmation and notifications are on the old layout and unchanged.
+   Checked in a browser: desktop pages unchanged and the icon strip still
+   remembered; at 375px the menu slides over, opens its submenus and closes
+   on an outside tap, the Orders table scrolls inside its card, and the
+   repair-form client search box is usable (the input cuts off a long label;
+   the full selection is shown below it).
 9. **Decide VA admin access.** Only the shop's Gmail is set up as an admin
    account. Decide whether the VA needs one before testing starts.
 10. **CSRF protection** — still absent.
