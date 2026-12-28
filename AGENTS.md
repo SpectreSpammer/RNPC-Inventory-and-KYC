@@ -1717,6 +1717,12 @@ A new page on the shell needs the viewport tag, and a wide table needs a scrolli
 (`.table-scroll` in `table-card-styles`). Guarded by `SlideOverMenuTest`, which runs no JavaScript,
 so check the menu in a browser after changing it.
 
+**In the icon strip** (wider than 768px, sidebar collapsed) a submenu opens as a pop-out beside its
+icon, on its own `popout` class, so the accordion's `show` state is left for the full sidebar. It is
+never open on page load (the current section's icon is highlighted instead), and it closes on a click
+or focus elsewhere, Escape, scrolling the menu, resizing or expanding. Also only in
+`fragments/layout-app.html`, and also untested by Maven: check it in a browser.
+
 The brand mark is the image at `static/img/rn-pc-logo.png` (it used to be the letters "RN"), and
 the shop name reads "RN PC", not "RNPC". The topbar avatar shows the uploaded profile photo when
 `${hasProfilePhoto}` is true and otherwise the first letter of the shown name (see The name shown

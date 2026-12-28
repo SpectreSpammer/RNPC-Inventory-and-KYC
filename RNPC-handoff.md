@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 28 December 2026, 13:31 (Asia/Manila)
+**Last updated:** 28 December 2026, 13:52 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -389,18 +389,14 @@ mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQLDATABASE"
 
 ## 7. Pending tasks
 
-### Next task — submenus in the desktop icon strip
+### Submenus in the desktop icon strip — DONE, owner's click-through pending
 
-With the sidebar shrunk to its 76px icon strip, the **Appointments, Tickets,
-Parts and Customers** submenus cannot be opened. Items without a submenu work.
-It is older than the 28 Dec layout commits, not caused by them.
-
-From the code: `.sidebar.icons-only .accordion-body` is hidden in
-`layout-app.html`, so the button toggles a panel with nothing to show. The
-customer menu's Build a PC and Appointment submenus fall under the same rule.
-
-**Working precedent:** the slide-over menu at 375px opens the same submenus
-correctly, because on a phone the sidebar drops the icon-strip class.
+With the sidebar shrunk to its 76px icon strip, no submenu could be opened
+(admin: Appointments, Tickets, Parts, Customers; customer: Build a PC,
+Appointment). Each now opens as a **pop-out beside its icon**; the strip stays
+narrow. Owner's decisions: never open on page load (the current section's icon
+is highlighted instead), and a followed link leaves the strip collapsed. All in
+`layout-app.html`; the Maven suite runs no JavaScript, so check it in a browser.
 
 ### Immediate
 

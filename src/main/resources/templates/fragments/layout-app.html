@@ -354,7 +354,7 @@
     }
     .sidebar.icons-only{ width:76px; }
     .sidebar.icons-only .brand-text, .sidebar.icons-only .nav-label,
-    .sidebar.icons-only .nav-caret, .sidebar.icons-only .accordion-body,
+    .sidebar.icons-only .nav-caret,
     .sidebar.icons-only .status-text, .sidebar.icons-only .nav-badge-text,
     .sidebar.icons-only .nav-section-label{ display:none !important; }
     .sidebar.icons-only .status-block{ justify-content:center; }
@@ -400,6 +400,22 @@
     .accordion-body a.active{ color:var(--accent); font-weight:600; opacity:1; }
     .collapse-panel{ overflow:hidden; max-height:0; transition:max-height .2s ease; }
     .collapse-panel.show{ max-height:220px; }
+
+    /* The icon strip has no room for a submenu, so its icon opens it as a pop-out beside the strip
+       (app-script adds "popout" and sets how far down it sits). Fixed, or the sidebar's
+       overflow:hidden would cut it off. */
+    .sidebar.icons-only .collapse-panel{ display:none; }
+    .sidebar.icons-only .collapse-panel.popout{
+        display:block; position:fixed; left:76px; z-index:30; min-width:220px; max-height:none; overflow:visible;
+        padding:var(--space-2); background:var(--sidebar-bg); border:1px solid rgba(255,255,255,.08);
+        border-radius:var(--radius-sm); box-shadow:var(--shadow-md);
+    }
+    .sidebar.icons-only .accordion-body{ padding:0; margin:0; }
+    .sidebar.icons-only .accordion-body a{ white-space:nowrap; }
+    .sidebar.icons-only .nav-toggle[aria-expanded="true"]{ background:rgba(255,255,255,.06); color:#fff; }
+    /* The section the page is in: its submenu stays closed, so the icon carries the highlight. */
+    .sidebar.icons-only .nav-toggle.current{ background:var(--accent); color:#fff; box-shadow:var(--shadow-sm); }
+    .sidebar.icons-only .nav-toggle.current .nav-icon-chip{ background:rgba(255,255,255,.22); }
 
     .status-block{
         margin:var(--space-3); padding:var(--space-3); border-radius:var(--radius-sm); background:rgba(255,255,255,.05);
@@ -532,17 +548,49 @@
   Same behavior as the mockup: accordion click toggles one panel at a time; on a wide screen the
   hamburger toggles icons-only and remembers it in localStorage (server-rendered multi-page app, not an SPA - a
   full reload happens between pages, so localStorage, not in-memory JS state, is what "persists
-  across page loads" means here). At 768px and below the hamburger instead slides the menu over the
-  page; a tap outside it or Escape closes it.
+  across page loads" means here). In the icon strip a submenu opens as a pop-out beside its icon. At
+  768px and below the hamburger instead slides the menu over the page; a tap outside it or Escape
+  closes it.
 -->
 <script th:fragment="app-script">
     document.addEventListener('DOMContentLoaded', function () {
         if (window.feather) { feather.replace(); }
 
+        var sidebar = document.getElementById('sidebar');
+        var panelFor = function (btn) {
+            return document.querySelector('.collapse-panel[data-panel="' + btn.getAttribute('data-toggle') + '"]');
+        };
+
+        // The icon strip's pop-out. It has its own class, "popout", so the submenu the server opens
+        // for the current section ("show") is left as it is for the full sidebar.
+        var popout = null;   // the button whose pop-out is open
+        var closePopout = function () {
+            if (!popout) return;
+            panelFor(popout).classList.remove('popout');
+            popout.setAttribute('aria-expanded', 'false');
+            popout = null;
+        };
+        var openPopout = function (btn) {
+            var panel = panelFor(btn);
+            closePopout();
+            panel.classList.add('popout');
+            // Level with its icon, but never past the bottom of the window.
+            var lowest = window.innerHeight - panel.offsetHeight - 8;
+            panel.style.top = Math.max(8, Math.min(btn.getBoundingClientRect().top, lowest)) + 'px';
+            btn.setAttribute('aria-expanded', 'true');
+            popout = btn;
+            panel.querySelector('a').focus();
+        };
+
         document.querySelectorAll('.nav-toggle').forEach(function (btn) {
+            var panel = panelFor(btn);
+            if (panel.querySelector('a.active')) btn.classList.add('current');
             btn.addEventListener('click', function () {
-                var key = btn.getAttribute('data-toggle');
-                var panel = document.querySelector('.collapse-panel[data-panel="' + key + '"]');
+                if (sidebar.classList.contains('icons-only')) {
+                    if (popout === btn) closePopout();
+                    else openPopout(btn);
+                    return;
+                }
                 var isOpen = panel.classList.contains('show');
 
                 document.querySelectorAll('.collapse-panel').forEach(function (p) { p.classList.remove('show'); });
@@ -557,9 +605,16 @@
 
         // The menu button. On a phone it slides the whole menu over the page (the 768px rules in
         // app-styles); wider, it shrinks the sidebar to icons and remembers that.
-        var sidebar = document.getElementById('sidebar');
         var toggle = document.getElementById('sidebarToggle');
         if (sidebar && toggle) {
+            // In the strip aria-expanded says whether the pop-out is open; in the full sidebar,
+            // whether the submenu under the button is.
+            var syncExpanded = function () {
+                var strip = sidebar.classList.contains('icons-only');
+                sidebar.querySelectorAll('.nav-toggle').forEach(function (btn) {
+                    btn.setAttribute('aria-expanded', String(!strip && panelFor(btn).classList.contains('show')));
+                });
+            };
             var narrow = window.matchMedia('screen and (max-width:768px)');
             var setOpen = function (open) {
                 document.body.classList.toggle('nav-open', open);
@@ -569,15 +624,19 @@
                 else toggle.removeAttribute('aria-expanded');
             };
             var size = function () {
+                closePopout();
                 setOpen(false);
                 sidebar.classList.toggle('icons-only', !narrow.matches && localStorage.getItem('rnSidebarIconsOnly') === 'true');
+                syncExpanded();
             };
             toggle.setAttribute('aria-controls', 'sidebar');
             size();
             narrow.addEventListener('change', size);
             toggle.addEventListener('click', function () {
                 if (!narrow.matches) {
+                    closePopout();
                     var collapsed = sidebar.classList.toggle('icons-only');
+                    syncExpanded();
                     localStorage.setItem('rnSidebarIconsOnly', collapsed ? 'true' : 'false');
                     return;
                 }
@@ -594,6 +653,24 @@
                     toggle.focus();
                 }
             });
+
+            // The pop-out closes like a menu: a click or focus anywhere else, Escape, or anything
+            // that would leave it in the wrong place.
+            var elsewhere = function (event) {
+                if (popout && !popout.contains(event.target) && !panelFor(popout).contains(event.target)) closePopout();
+            };
+            document.addEventListener('click', elsewhere);
+            document.addEventListener('focusin', elsewhere);
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && popout) {
+                    var btn = popout;
+                    closePopout();
+                    btn.focus();
+                }
+            });
+            sidebar.querySelector('.sidebar-nav').addEventListener('scroll', closePopout);
+            window.addEventListener('resize', closePopout);
+            window.addEventListener('pageshow', closePopout);   // coming back with the Back button
         }
 
         // Reloads the current page (not a redirect to /notification) so the bell badge and each
