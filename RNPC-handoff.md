@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 28 December 2026, 13:52 (Asia/Manila)
+**Last updated:** 28 December 2026, 16:55 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -389,7 +389,11 @@ mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQLDATABASE"
 
 ## 7. Pending tasks
 
-### Submenus in the desktop icon strip — DONE, owner's click-through pending
+### Submenus in the desktop icon strip — DONE
+
+**Checked by the owner in the running app, 28 Dec, and passed:** admin and
+customer pop-outs, closing, a short window, tooltips, the expanded sidebar and
+the 375px slide-over. Detail in that day's session log.
 
 With the sidebar shrunk to its 76px icon strip, no submenu could be opened
 (admin: Appointments, Tickets, Parts, Customers; customer: Build a PC,
