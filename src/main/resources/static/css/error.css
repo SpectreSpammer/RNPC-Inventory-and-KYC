@@ -1,0 +1,78 @@
+/*
+  The error page (templates/error.html) only. A popup can put that page's markup, stylesheet links
+  included, inside another page, so every rule here is scoped to a class of its own - never a bare
+  element selector. The colours are theme.css's.
+*/
+body.error-body {
+  margin: 0;
+  padding: var(--space-6) var(--space-4);
+  background: var(--bg-page);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.error-card {
+  box-sizing: border-box;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+}
+
+.error-card-wide {
+  max-width: 1000px;
+}
+
+.error-logo {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.error-title {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: 22px;
+}
+
+.error-text {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.error-code {
+  margin: var(--space-3) 0 var(--space-5);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.error-home {
+  display: inline-block;
+  padding: var(--space-2) var(--space-4);
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+  color: var(--bg-card);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.error-home:hover,
+.error-home:focus {
+  background: var(--accent-hover);
+  color: var(--bg-card);
+}
+
+.error-trace {
+  margin: var(--space-5) 0 0;
+  padding: var(--space-3);
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.45;
+}

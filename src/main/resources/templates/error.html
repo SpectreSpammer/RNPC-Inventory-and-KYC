@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<!--/*
+  Spring Boot shows this for every error that reaches /error. It is standalone on purpose: no shared
+  layout, and nothing from the model beyond what Spring gives every error (status, trace), so it still
+  renders when the database, or a page's own data, is the thing that failed.
+  A popup can drop this markup into another page, so error.css styles nothing outside its own classes.
+*/-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${status == 404} ? 'Page not found - RN PC' : 'Something went wrong - RN PC'">Something went wrong - RN PC</title>
+    <link rel="stylesheet" th:href="@{/css/theme.css}">
+    <link rel="stylesheet" th:href="@{/css/error.css}">
+</head>
+<body class="error-body">
+<main class="error-card" th:classappend="${trace != null} ? 'error-card-wide'">
+    <img class="error-logo" th:src="@{/img/rn-pc-logo.png}" alt="RN PC">
+
+    <div th:switch="${status}">
+        <th:block th:case="404">
+            <h1 class="error-title">Page not found</h1>
+            <p class="error-text">There is nothing at this address. The link may be old, or what it
+                pointed to may have been removed.</p>
+        </th:block>
+        <th:block th:case="403">
+            <h1 class="error-title">You can't open this page</h1>
+            <p class="error-text">Your account isn't allowed to see it.</p>
+        </th:block>
+        <th:block th:case="401">
+            <h1 class="error-title">Please sign in</h1>
+            <p class="error-text">You need to be signed in to do that.</p>
+        </th:block>
+        <th:block th:case="400">
+            <h1 class="error-title">That didn't work</h1>
+            <p class="error-text">The request couldn't be read. Go back and try again.</p>
+        </th:block>
+        <th:block th:case="*">
+            <h1 class="error-title">Something went wrong</h1>
+            <p class="error-text">The page couldn't be shown. Please try again in a moment.</p>
+        </th:block>
+    </div>
+
+    <p class="error-code">Error <span th:text="${status}">500</span></p>
+    <a class="error-home" th:href="@{/}">Go to the home page</a>
+
+    <!--/* Spring fills trace only when it is set to: by DevTools on a developer's machine. */-->
+    <pre class="error-trace" th:if="${trace != null}" th:text="${trace}"></pre>
+</main>
+</body>
+</html>

@@ -480,7 +480,7 @@ the Expired stat card using Pending's orange; MySQL as a service;
 order and the duplicate-order double-press; notifications (unread
 highlighting, paging, date format); "Request Receipt" dead from the admin
 dashboard and bell; converting `notificationIndex`; repeated admin cancel
-re-sending the notice; the 404 stack trace, unstyled modal buttons, and
+re-sending the notice; unstyled modal buttons, and
 bare error page on >10MB uploads.
 
 **Hard** — needs planning first: CSRF; converting
@@ -554,9 +554,21 @@ rewrite; the sales report fixes; the data wipe.
   its `?error` message never fires.
 - `/computer` free-text search covers only brand and model.
 - Category tabs on `/computer` don't update the address bar.
-- The 404 page shows a stack trace.
+- ~~The 404 page shows a stack trace~~ — **local only; it was not a public
+  leak.** The trace comes from DevTools, which is on when the app runs from
+  IntelliJ. The built jar leaves DevTools out and shows no trace and no error
+  message. A plain error page replaced the Whitelabel one on 29 Dec; it shows
+  the trace only when DevTools supplies it. It still matters in two cases:
+  **testers using the app on the owner's machine** while it runs from IntelliJ
+  (they see full traces), and **a Railway start command that does not run the
+  jar** (`spring-boot:run`, for one). Nothing in the repo sets a start command,
+  so check Railway's settings before redeploying. A deploy log from 9 Sep shows
+  it was running the jar then. Do not set `include-stacktrace=never` in
+  `application.properties`: it removes the local traces too.
 - Parts and laptop delete modals have unstyled buttons.
-- Files over 10 MB give a bare error page.
+- Files over 10 MB give a bare error page. The new error page does not reach
+  this one: building it reads the upload again, which fails again, so the
+  response is empty.
 - An empty file counts as "no upload" with no warning to the user.
 
 ### Backlog — orders, sales, data

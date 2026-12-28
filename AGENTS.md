@@ -1796,6 +1796,18 @@ Approve/Deny Cancellation). Keep both in sync when changing shared behaviour.
   `rn-page-header-text`/`rn-page-header-actions` markup directly instead of calling the fragment,
   reusing its CSS classes (and the `page-header-styles` fragment) without the broken param.
 
+### The error page
+
+`templates/error.html` (styles in `static/css/error.css`) is what an error reaching `/error` shows.
+It is standalone on purpose - no `layout-app`, no database, nothing from the model beyond `status`
+and `trace` - and because a popup can drop its markup into another page, every CSS rule is scoped to
+an `error-` class. The trace block appears only when Spring supplies one, which is DevTools on a
+developer's machine; the built jar shows no trace and no message.
+
+⚠️ **Do not set `server.error.include-stacktrace=never`** in `application.properties`: it overrides
+DevTools and removes the local traces. A file over the multipart cap does not reach this page (the
+413 comes back empty). Test: `ErrorPageRenderTest`.
+
 ## Uploads and static resources
 
 Product, repair, order and appointment images are written by the services directly (no storage
