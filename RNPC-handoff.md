@@ -523,16 +523,21 @@ rewrite; the sales report fixes; the data wipe.
 
 ### Backlog — UI and UX
 
-- Four pages still on the old layout: `orderCheckout` (218 lines),
-  `orderConfirmation` (292), `notificationIndex` (157), and the landing page
+- Four pages still on the old layout: `orderCheckout` (216 lines),
+  `orderConfirmation` (290), `notificationIndex` (155), and the landing page
   (`index.html`, 286, a static file not a template). A **fifth**, 
   `login/login.html`, was found in the audit and has two sign-in mockups
   already; do it alongside the landing page.
 - Raw values leak to the UI: "Php 40390.0", `STORAGE_SSD`, `PAID`, `PENDING`.
+  **Seen on screen 29 Dec:** the checkout order summary shows "Php 8760.0" on
+  the line item above a Total of "Php 8,760.00" (`orderCheckout.html`; the
+  Total is already formatted), and the order Details popup shows "Php 4300.0"
+  (`orderConfirmation.html`, whose line items, total and confirmation
+  sentences all print the raw number).
 - The confirmation heading always reads "Order Placed", even for an old or
   cancelled order.
-- ~~Bootstrap is loaded twice on three templates~~ — **removed 29 Dec; the
-  owner's click-through is still to do.** This line used to say it could leave a
+- ~~Bootstrap is loaded twice on three templates~~ — **DONE 29 Dec, clicked
+  through by the owner in the running app.** This line used to say it could leave a
   stuck grey backdrop behind popups. It could not: the second copy had a wrong
   `integrity` hash, so the browser blocked it and it never ran, and no backdrop
   stuck in testing even with the hash corrected. Do not add the second copy
