@@ -472,7 +472,7 @@ Easy first, in small steps, then medium, then hard.
 
 **Easy** — minutes each, no decisions: raw values leaking to the UI
 (`Php 40390.0`, `STORAGE_SSD`, `PAID`, `PENDING`); the confirmation heading
-always reading "Order Placed"; Bootstrap loaded twice on three templates;
+always reading "Order Placed";
 the Expired stat card using Pending's orange; MySQL as a service;
 `MariaDBDialect` to silence HHH000511; `.gitattributes` for line endings.
 
@@ -531,8 +531,15 @@ rewrite; the sales report fixes; the data wipe.
 - Raw values leak to the UI: "Php 40390.0", `STORAGE_SSD`, `PAID`, `PENDING`.
 - The confirmation heading always reads "Order Placed", even for an old or
   cancelled order.
-- Bootstrap is loaded twice on three templates, which can leave a stuck grey
-  backdrop behind popups.
+- ~~Bootstrap is loaded twice on three templates~~ — **removed 29 Dec; the
+  owner's click-through is still to do.** This line used to say it could leave a
+  stuck grey backdrop behind popups. It could not: the second copy had a wrong
+  `integrity` hash, so the browser blocked it and it never ran, and no backdrop
+  stuck in testing even with the hash corrected. Do not add the second copy
+  back with a good hash: the top menu then closes as soon as it is clicked.
+- On the notifications page, pressing Cancel in a popup opened from inside the
+  detail popup closes both. It happens with one copy of Bootstrap too, so
+  removing the second copy neither caused nor fixed it.
 - Unread highlighting on notifications never shows — they are marked read
   before the page is drawn.
 - A failed popup load puts an error page, or the whole Orders page, inside the
