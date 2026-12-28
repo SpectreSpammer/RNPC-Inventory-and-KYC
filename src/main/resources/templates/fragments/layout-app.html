@@ -673,6 +673,20 @@
             window.addEventListener('pageshow', closePopout);   // coming back with the Back button
         }
 
+        // The strip shows icons only, so each gets its name as a hover tooltip; the full sidebar
+        // already prints it. Watches the class, so it follows the strip however it is switched.
+        if (sidebar) {
+            var nameIcons = function () {
+                var strip = sidebar.classList.contains('icons-only');
+                sidebar.querySelectorAll('.nav-item, .nav-toggle').forEach(function (item) {
+                    if (strip) item.title = item.querySelector('.nav-label').textContent.trim();
+                    else item.removeAttribute('title');
+                });
+            };
+            new MutationObserver(nameIcons).observe(sidebar, { attributes: true, attributeFilter: ['class'] });
+            nameIcons();
+        }
+
         // Reloads the current page (not a redirect to /notification) so the bell badge and each
         // item's unread dot re-render from fresh data - see NotificationController.markAllRead.
         var markAllReadBtn = document.getElementById('markAllReadBtn');

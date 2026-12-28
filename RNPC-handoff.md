@@ -397,6 +397,8 @@ Appointment). Each now opens as a **pop-out beside its icon**; the strip stays
 narrow. Owner's decisions: never open on page load (the current section's icon
 is highlighted instead), and a followed link leaves the strip collapsed. All in
 `layout-app.html`; the Maven suite runs no JavaScript, so check it in a browser.
+Every icon in the strip also has a hover tooltip, committed separately so it can
+be reverted alone.
 
 ### Immediate
 
