@@ -144,14 +144,18 @@ public class ClientController {
         return "clients/clientView";
     }
 
-    // What the Account section offers: Unlink for a linked record (with who and when), Link for each
-    // account whose number matches an unlinked one, and nothing for an archived one.
+    // What the Account section shows and offers: the record's stamp (linkedAt / linkedBy), Unlink for a
+    // linked record, Link for each account whose number matches an unlinked one, and neither button for
+    // an archived one. The stamp is where the record came from, or its last link or unlink by hand, so
+    // it is not only about links. A linked record always has the row; a walk-in one only when stamped.
     private void addLinkAttributes(Client client, Model model) {
         User owner = client.getUser();
         model.addAttribute("ownerName", owner == null ? "" : holderName(owner));
-        model.addAttribute("linkedNote", client.getLinkedAt() == null ? "Date not recorded"
+        String recorded = client.getLinkedAt() == null ? null
                 : new SimpleDateFormat("MMM d, yyyy", Locale.ENGLISH).format(client.getLinkedAt())
-                        + (client.getLinkedBy() == null ? "" : " - " + client.getLinkedBy()));
+                        + (client.getLinkedBy() == null ? "" : " - " + client.getLinkedBy());
+        model.addAttribute("recordedNote", recorded != null ? recorded
+                : owner == null ? null : "Date not recorded");
         List<Map<String, Object>> linkable = owner != null || client.isArchived() ? List.of()
                 : service.accountsMatching(client, userService.findAll()).stream()
                         .map(ClientController::accountRow)

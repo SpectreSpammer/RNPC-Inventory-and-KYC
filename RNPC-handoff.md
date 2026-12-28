@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 28 December 2026, 16:55 (Asia/Manila)
+**Last updated:** 28 December 2026, 17:24 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -773,12 +773,20 @@ shows no account before concluding anything about a signed-out path.
 ### Guest stamp, added after the checks
 
 Guest-created records were getting no provenance while staff-created ones were.
-Now stamped "Guest, at booking" / "Guest, at checkout". **Not browser-checked** —
-it went in after the test round. Restart and make a guest booking if you want
-to see it.
+Now stamped "Guest, at booking" / "Guest, at checkout".
 
-Records added from the **Customers page** are now stamped "Staff …, added by
-hand", confirmed in the browser.
+**Correction, 28 Dec:** this section used to say a guest booking would let you
+see the stamp. It could not. The customer details page printed the stamp only for
+linked records, and a guest's record is unlinked (linking it replaces the stamp),
+so no walk-in record's stamp could be read there. The page now shows every stamp,
+under **"Recorded"** — one neutral heading, because a stamp may be an origin, a
+link or an unlink. Checked by the owner in the running app, 28 Dec, and passed.
+
+**"Guest, at booking" has still never been seen rendered:** no record carries a
+guest stamp yet. What changed is that it can now render.
+
+Records added from the **Customers page** are stamped "Staff …, added by hand",
+seen on the details page on 28 Dec.
 
 ### Step 2a — staff Link and Unlink: DONE
 

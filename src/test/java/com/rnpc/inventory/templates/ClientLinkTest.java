@@ -217,6 +217,42 @@ class ClientLinkTest {
         verify(repo, never()).save(any());
     }
 
+    // Every stamp sits under the one neutral heading, on a walk-in record too: before this, a walk-in
+    // record's stamp was stored and never shown.
+    @Test
+    void aWalkInRecordShowsItsStampWhateverItRecords() throws Exception {
+        Client c = record(12, "0917 111 2222", null);
+        c.setLinkedAt(new java.text.SimpleDateFormat("yyyy-MM-dd").parse("2026-12-20"));
+        for (String stamp : List.of("Guest, at booking", "Guest, at checkout", "Staff Test Admin-1, walk-in ticket",
+                "Staff Test Admin-1, added by hand", "Staff Test Admin-1, unlinked by hand")) {
+            c.setLinkedBy(stamp);
+
+            String flat = page(12).replaceAll("\\s+", " ");
+
+            assertTrue(flat.contains("<dt>Recorded</dt> <dd>Dec 20, 2026 - " + stamp + "</dd>"), flat);
+            assertFalse(flat.contains("<dt>Account holder</dt>"), flat);
+        }
+    }
+
+    @Test
+    void aWalkInRecordWithNoStampHasNoRecordedRow() throws Exception {
+        record(12, "0917 111 2222", null);
+
+        String html = page(12);
+
+        assertFalse(html.contains("<dt>Recorded</dt>"), html);
+        assertFalse(html.contains("Date not recorded"), html);
+    }
+
+    @Test
+    void aLinkedRecordWithNoStampSaysTheDateWasNotRecorded() throws Exception {
+        record(12, "0917 111 2222", account(5, "Nami Navigator", "nami@example.com", "09171112222"));
+
+        String flat = page(12).replaceAll("\\s+", " ");
+
+        assertTrue(flat.contains("<dt>Recorded</dt> <dd>Date not recorded</dd>"), flat);
+    }
+
     @Test
     void aLinkedRecordNamesItsAccountWhenAndByWhomAndOffersOnlyUnlink() throws Exception {
         Client c = record(12, "0917 111 2222", account(5, "Nami Navigator", "nami@example.com", "09171112222"));

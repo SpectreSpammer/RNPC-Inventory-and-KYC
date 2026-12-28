@@ -1551,7 +1551,9 @@ have no test and are checked by hand.
   typed that number first. Every record these flows create carries `linkedAt` / `linkedBy`
   ("Customer, at booking", "Guest, at checkout", "Staff {label}, walk-in ticket", and "Staff
   {label}, added by hand" from the Customers page), linked or not; a reused or edited record is not
-  restamped. So **two or more records may share a number** - never write code that
+  restamped. The customer details page shows the stamp as **"Recorded"**, on walk-in records too -
+  keep that heading neutral, since a stamp may be an origin, a link or an unlink. So **two or more
+  records may share a number** - never write code that
   assumes one. **Only staff Link and Unlink set `user` on an existing record** (below); no booking,
   checkout or ticket does. Walk-in work stays unseen by an account holder until staff link it, or
   tick the account at the counter. Tests: `BookingLinkTest`.

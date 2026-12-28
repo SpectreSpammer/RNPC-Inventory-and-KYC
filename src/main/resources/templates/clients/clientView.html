@@ -102,16 +102,15 @@
                                 <dt>Sign-in account</dt>
                                 <dd th:class="${walkIn} ? 'cd-unset'" th:text="${account}"></dd>
                             </div>
-                            <th:block th:unless="${walkIn}">
-                                <div class="cd-row">
-                                    <dt>Account holder</dt>
-                                    <dd th:text="${ownerName}"></dd>
-                                </div>
-                                <div class="cd-row">
-                                    <dt>Linked</dt>
-                                    <dd th:text="${linkedNote}"></dd>
-                                </div>
-                            </th:block>
+                            <div class="cd-row" th:unless="${walkIn}">
+                                <dt>Account holder</dt>
+                                <dd th:text="${ownerName}"></dd>
+                            </div>
+                            <!-- Neutral on purpose: the stamp may be an origin, a link or an unlink. -->
+                            <div class="cd-row" th:if="${recordedNote != null}">
+                                <dt>Recorded</dt>
+                                <dd th:text="${recordedNote}"></dd>
+                            </div>
                         </dl>
 
                         <button type="button" class="cd-btn cd-link-btn" th:if="${!walkIn and !archived}"
