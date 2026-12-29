@@ -73,3 +73,18 @@ public/images/*
 *.p12
 *.jks
 application-*.properties
+
+### A local folder and the old parts list pages: not part of the project ###
+/image/
+/src/main/resources/templates/products/caseParts.html
+/src/main/resources/templates/products/cellphoneCreateParts.html
+/src/main/resources/templates/products/cellphoneEditParts.html
+/src/main/resources/templates/products/coolerParts.html
+/src/main/resources/templates/products/cpuParts.html
+/src/main/resources/templates/products/gpuParts.html
+/src/main/resources/templates/products/laptopCreateParts.html
+/src/main/resources/templates/products/laptopEditParts.html
+/src/main/resources/templates/products/motherboardParts.html
+/src/main/resources/templates/products/psuParts.html
+/src/main/resources/templates/products/ramParts.html
+/src/main/resources/templates/products/storageParts.html
