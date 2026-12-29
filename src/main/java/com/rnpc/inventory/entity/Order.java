@@ -38,14 +38,9 @@ public class Order {
 
     private Date createdAt;
 
-    private String paymentSessionId;
-
-    @Column(length = 1000)
-    private String paymentLinkUrl;
-
-    // Customer-entered proof of a manual bank/e-wallet transfer - collected at checkout since
-    // Xendit is temporarily out of the flow (see OrderController) and payment isn't verified
-    // automatically; an admin cross-checks this against their own records before marking PAID.
+    // Customer-entered proof of a manual bank/e-wallet transfer, collected at checkout. Payment
+    // isn't verified automatically; an admin cross-checks this against their own records before
+    // marking PAID.
     private String referenceNumber;
 
     // Optional screenshot of the payment the customer uploaded at checkout, so an admin can
@@ -192,22 +187,6 @@ public class Order {
 
     public void setItems(List<OrderItem> items) {
         this.items = items;
-    }
-
-    public String getPaymentSessionId() {
-        return paymentSessionId;
-    }
-
-    public void setPaymentSessionId(String paymentSessionId) {
-        this.paymentSessionId = paymentSessionId;
-    }
-
-    public String getPaymentLinkUrl() {
-        return paymentLinkUrl;
-    }
-
-    public void setPaymentLinkUrl(String paymentLinkUrl) {
-        this.paymentLinkUrl = paymentLinkUrl;
     }
 
     public String getReferenceNumber() {

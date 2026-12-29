@@ -252,9 +252,8 @@ public class OrderController {
         return "redirect:/order/" + order.getOrderId();
     }
 
-    // Xendit is temporarily out of the flow (business can't verify it yet) - a checkout submit
-    // now IS the customer's payment claim, backed by the bank they picked and the reference
-    // number they entered, so the order can be created directly with no external payment call.
+    // A checkout submit IS the customer's payment claim, backed by the bank they picked and the
+    // reference number they entered, so the order is created directly with no external payment call.
     // An admin cross-checks the reference number manually and marks the order PAID (see markPaid).
     private Order placeOrderInternal(CheckoutDto checkoutDto, Map<String, Integer> selections,
                                       Authentication authentication) {

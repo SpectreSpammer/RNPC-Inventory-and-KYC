@@ -79,7 +79,7 @@ works unmodified in both places.
 `spring.jpa.hibernate.ddl-auto=update`, so `@Entity` changes apply on next start. There are no
 migration scripts, and no rollback - be deliberate about entity edits.
 
-Secrets (e.g. the Xendit key) live in `application-secrets.properties`, which is gitignored and
+Secrets (the Google OAuth client id and secret) live in `application-secrets.properties`, which is gitignored and
 imported optionally, so the app still starts when it's missing.
 
 **Time zone is pinned to `Asia/Manila`**: the first line of `InventoryApplication.main` calls
@@ -1408,9 +1408,9 @@ have no test and are checked by hand.
   re-listing categories.
 - **Orders** - `OrderController` (`/order`). Checkout re-reads brand/model/price from the live
   catalog in `OrderService.resolveSelections`, so a tampered client-side price can never be
-  persisted. Xendit is **out of the flow**: a checkout submit is the customer's payment claim
-  (bank + reference number + optional receipt image), and an admin verifies it manually and marks
-  the order PAID. `XenditService` exists but nothing calls it.
+  persisted. There is no payment gateway: a checkout submit is the customer's payment claim
+  (bank + reference number + optional receipt image) after paying by QR code, and an admin
+  verifies it manually and marks the order PAID.
   **Cancelling** (`PUT /order/cancel/{id}`): admin, the owning customer or the session that placed it
   (`RecordAccess.canViewOrder`), anyone else 404; within 7 days of placing. A refund is recorded as
   owed (`RefundStatus.PENDING`) whenever a **paid** order is cancelled - by an admin, or by an admin
@@ -1960,8 +1960,6 @@ Found and deliberately left for their own batches. Do not fix one as a side effe
 ## Known dead code
 
 - `UserService.getRedirectUrl` hardcodes `http://localhost:9090/...` and has **no callers**.
-- `XenditService`, `Order.paymentSessionId` / `paymentLinkUrl` and `XenditSessionResponse` are
-  leftovers from the removed payment-gateway flow.
 - `CustomOAuth2UserService` never fires while Google is the only provider.
 - The `mssql-jdbc` dependency in `pom.xml` is unused.
 

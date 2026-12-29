@@ -145,13 +145,6 @@ public class OrderService {
         return repo.save(order);
     }
 
-    public void attachPaymentSession(Long id, String paymentSessionId, String paymentLinkUrl) {
-        Order order = getOrderById(id);
-        order.setPaymentSessionId(paymentSessionId);
-        order.setPaymentLinkUrl(paymentLinkUrl);
-        repo.save(order);
-    }
-
     public void markAsPaid(Long id, String verifiedByEmployeeId) {
         Order order = getOrderById(id);
         order.setStatus(Order.OrderStatus.PAID);
