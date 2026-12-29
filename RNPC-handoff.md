@@ -1,11 +1,11 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 28 December 2026, 17:24 (Asia/Manila)
+**Last updated:** 29 December 2026, 12:52 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
 **The GitHub repo is PUBLIC** — `github.com/SpectreSpammer/RNPC-Inventory-and-KYC`,
-156 commits, one fork. See section 10 before committing anything with personal
+168 commits, one fork. See section 10 before committing anything with personal
 data in it.
 **Owner:** Mugiwara — RN PC Repair Shop
 
@@ -562,13 +562,18 @@ rewrite; the sales report fixes; the data wipe.
   **testers using the app on the owner's machine** while it runs from IntelliJ
   (they see full traces), and **a Railway start command that does not run the
   jar** (`spring-boot:run`, for one). Nothing in the repo sets a start command,
-  so check Railway's settings before redeploying. A deploy log from 9 Sep shows
-  it was running the jar then. Do not set `include-stacktrace=never` in
+  so check the service's deploy settings before redeploying. Railway ran the
+  packaged jar in September (deploy log of 9 Sep), so DevTools was off in
+  production then. Do not set `include-stacktrace=never` in
   `application.properties`: it removes the local traces too.
 - Parts and laptop delete modals have unstyled buttons.
-- Files over 10 MB give a bare error page. The new error page does not reach
-  this one: building it reads the upload again, which fails again, so the
-  response is empty.
+- An upload over 10 MB returns an empty response, so the browser shows its own
+  error page. Cause: Spring refuses the upload, then fails again while building
+  the error page, because that reads the upload a second time. **The support
+  form is affected too:** its "too large" message sits in a handler inside the
+  controller, which never runs, because Spring reads the upload before it picks
+  a controller. Confirmed 29 Dec on a throwaway app of the same shape, not on
+  the real page. `CLAUDE.md` and `AGENTS.md` still say that handler works.
 - An empty file counts as "no upload" with no warning to the user.
 
 ### Backlog — orders, sales, data
