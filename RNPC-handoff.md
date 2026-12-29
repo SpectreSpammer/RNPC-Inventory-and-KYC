@@ -1,11 +1,11 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 29 December 2026, 17:33 (Asia/Manila)
+**Last updated:** 30 December 2026, 03:55 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
 **The GitHub repo is PUBLIC** — `github.com/SpectreSpammer/RNPC-Inventory-and-KYC`,
-174 commits, one fork. See section 10 before committing anything with personal
+176 commits, one fork. See section 10 before committing anything with personal
 data in it.
 **Owner:** Mugiwara — RN PC Repair Shop
 
@@ -57,7 +57,7 @@ midnight, start the new day's file around 23:45.
 | Database | MariaDB 10.4.32 via XAMPP, localhost |
 | App port | 9090 |
 | Build | Maven |
-| Tests | 764 passing as of 29 Dec (`InventoryApplicationTests` excluded) |
+| Tests | 764 passing as of 30 Dec (`InventoryApplicationTests` excluded) |
 | Dev tooling | Spring DevTools active, LiveReload on 35729 |
 | Time zone | `TimeZone.setDefault(Asia/Manila)` pinned as the first line of `main()` |
 | Deploy | Railway — **paused**. Pushes deploy nothing right now. |
@@ -542,6 +542,9 @@ rewrite; the sales report fixes; the data wipe.
   Total is already formatted), and the order Details popup shows "Php 4300.0"
   (`orderConfirmation.html`, whose line items, total and confirmation
   sentences all print the raw number).
+  **Confirmed again 30 Dec:** the order confirmation page and the admin order
+  Details popup both show "Php 10000.0". The popup is the same card as the page
+  (`orderConfirmation.html :: orderCard`), so one fix covers both.
 - The confirmation heading always reads "Order Placed", even for an old or
   cancelled order.
 - ~~Bootstrap is loaded twice on three templates~~ — **DONE 29 Dec, clicked
@@ -593,6 +596,16 @@ rewrite; the sales report fixes; the data wipe.
 - Nullable cost (batch 1b) — needs hand SQL.
 - A "Diagnostic fees" line in the sales report.
 - The three sales report findings in section 3.
+- **At the data wipe, not before:** the Xendit code was removed on 29 Dec, so
+  two columns on `rnpc_orders` are no longer used. They are harmless where they
+  are. Optional, on each database, and only once the running build is the one
+  without the two fields (an older build still reads them):
+
+  ```sql
+  ALTER TABLE rnpc_orders
+      DROP COLUMN payment_session_id,
+      DROP COLUMN payment_link_url;
+  ```
 
 ### Backlog — non-repair IT work through General Consultation
 
