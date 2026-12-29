@@ -1,11 +1,11 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 29 December 2026, 12:52 (Asia/Manila)
+**Last updated:** 29 December 2026, 16:42 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
 **The GitHub repo is PUBLIC** — `github.com/SpectreSpammer/RNPC-Inventory-and-KYC`,
-168 commits, one fork. See section 10 before committing anything with personal
+171 commits, one fork. See section 10 before committing anything with personal
 data in it.
 **Owner:** Mugiwara — RN PC Repair Shop
 
@@ -480,8 +480,8 @@ the Expired stat card using Pending's orange; MySQL as a service;
 order and the duplicate-order double-press; notifications (unread
 highlighting, paging, date format); "Request Receipt" dead from the admin
 dashboard and bell; converting `notificationIndex`; repeated admin cancel
-re-sending the notice; unstyled modal buttons, and
-bare error page on >10MB uploads.
+re-sending the notice; unstyled modal buttons; and
+checking the file type of parts photos.
 
 **Hard** — needs planning first: CSRF; converting
 checkout then confirmation; the landing and login pages; the history
@@ -567,13 +567,16 @@ rewrite; the sales report fixes; the data wipe.
   production then. Do not set `include-stacktrace=never` in
   `application.properties`: it removes the local traces too.
 - Parts and laptop delete modals have unstyled buttons.
-- An upload over 10 MB returns an empty response, so the browser shows its own
-  error page. Cause: Spring refuses the upload, then fails again while building
-  the error page, because that reads the upload a second time. **The support
-  form is affected too:** its "too large" message sits in a handler inside the
-  controller, which never runs, because Spring reads the upload before it picks
-  a controller. Confirmed 29 Dec on a throwaway app of the same shape, not on
-  the real page. `CLAUDE.md` and `AGENTS.md` still say that handler works.
+- ~~An upload over 10 MB returns an empty response~~ — **DONE 29 Dec, checked by
+  the owner in the running app.** Every upload box now refuses a too-large file
+  in the browser; one global handler shows a "too large, nothing was saved" page
+  as the backstop; the support controller's handler, which never ran, is gone.
+  Past about 50 MB with the browser check bypassed, the connection is still
+  reset. `max-swallow-size` is 51 MB so that a refused upload is never read
+  further than the largest one the app accepts.
+- Parts photos (all the parts forms) are not checked for file type or content:
+  anything up to 10 MB is stored as a part's photo. Client photos, repair photos
+  and receipts are checked. Admin-only upload routes.
 - An empty file counts as "no upload" with no warning to the user.
 
 ### Backlog — orders, sales, data
