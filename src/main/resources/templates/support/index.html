@@ -6,7 +6,6 @@
 <a href="/" class="card-link"><i data-feather="arrow-left"></i>Back to Dashboard</a>
 <header class="support-heading"><span><i data-feather="headphones"></i></span><div><h1>Contact Support</h1><p>Need help? We're here to assist with your orders, repairs, appointments, or questions.</p></div></header>
 <div th:if="${success}" class="support-success" role="status" th:text="${success}"></div>
-<div th:if="${uploadError}" class="support-errors" role="alert" th:text="${uploadError}"></div>
 <div class="support-grid"><div><section class="card"><div class="card-head"><div class="card-head-left"><span class="card-icon card-icon-blue"><i data-feather="file-text"></i></span><h2 class="card-title">Submit a Ticket</h2></div></div>
 <p class="support-sub">Describe your concern. Your ticket will appear below after submission.</p>
 <form th:action="@{/support}" th:object="${ticketForm}" method="post" enctype="multipart/form-data" id="supportForm">
@@ -15,7 +14,7 @@
 <select id="topic" th:field="*{topic}" class="form-select" required><option value="">Select a topic</option><option th:each="topic : ${topics}" th:value="${topic}" th:text="${topic.label}"></option></select>
 <label for="message" class="support-label">Message <span class="support-required">*</span></label>
 <textarea id="message" th:field="*{message}" rows="6" maxlength="5000" class="form-control" placeholder="Describe your concern in detail..." required></textarea>
-<div class="support-upload"><i data-feather="paperclip"></i><div><label for="supportFiles" class="support-label">Attach Files (Optional)</label><p class="support-sub">Images, documents, or screenshots to help explain your concern.</p><small>Up to 5 files (PNG, JPG, PDF), 10 MB each.</small></div><input id="supportFiles" name="files" type="file" accept=".png,.jpg,.jpeg,.pdf" multiple/></div>
+<div class="support-upload"><i data-feather="paperclip"></i><div><label for="supportFiles" class="support-label">Attach Files (Optional)</label><p class="support-sub">Images, documents, or screenshots to help explain your concern.</p><small>Up to 5 files (PNG, JPG, PDF), 10 MB each.</small></div><input id="supportFiles" name="files" type="file" accept=".png,.jpg,.jpeg,.pdf" multiple data-own-size-check/></div>
 <p id="fileError" class="support-errors" role="alert" hidden></p>
 <div class="support-actions"><button type="submit" class="btn-accent-sm"><i data-feather="send"></i>Submit a Ticket</button></div>
 </form></section><section class="card" id="recentTickets">

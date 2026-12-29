@@ -199,7 +199,7 @@
                             <div class="modal-body">
                                 <label th:for="'receiptFile' + ${order.orderId}">Receipt image for order
                                     <strong th:text="${order.orderNumber}"></strong></label>
-                                <input type="file" name="receiptFile" th:id="'receiptFile' + ${order.orderId}" accept="image/*" required/>
+                                <input type="file" name="receiptFile" th:id="'receiptFile' + ${order.orderId}" accept="image/*" data-max-mb="5" required/>
                                 <div class="form-text">PNG or JPEG, up to 5 MB.</div>
                             </div>
                             <div class="modal-footer">

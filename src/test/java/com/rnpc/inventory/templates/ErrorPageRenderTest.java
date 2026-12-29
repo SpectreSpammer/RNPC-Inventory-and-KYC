@@ -52,6 +52,7 @@ class ErrorPageRenderTest {
                 403, "You can't open this page",
                 401, "Please sign in",
                 400, "That didn't work",
+                413, "That file is too large",
                 500, "Something went wrong",
                 405, "Something went wrong");
         titles.forEach((status, title) -> {
@@ -61,6 +62,11 @@ class ErrorPageRenderTest {
             assertTrue(html.contains("Error <span>" + status + "</span>"), html);
             assertTrue(html.contains("href=\"/\""), html);
         });
+    }
+
+    @Test
+    void aTooLargeUploadSaysNothingWasSaved() {
+        assertTrue(render(413, null).contains("Nothing was saved."));
     }
 
     @Test

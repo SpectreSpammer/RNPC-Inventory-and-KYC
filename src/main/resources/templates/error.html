@@ -35,6 +35,10 @@
             <h1 class="error-title">That didn't work</h1>
             <p class="error-text">The request couldn't be read. Go back and try again.</p>
         </th:block>
+        <th:block th:case="413">
+            <h1 class="error-title">That file is too large</h1>
+            <p class="error-text">Nothing was saved. Go back, choose a smaller file, and send it again.</p>
+        </th:block>
         <th:block th:case="*">
             <h1 class="error-title">Something went wrong</h1>
             <p class="error-text">The page couldn't be shown. Please try again in a moment.</p>

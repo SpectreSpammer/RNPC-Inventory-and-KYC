@@ -1513,8 +1513,8 @@ have no test and are checked by hand.
   the record is touched or any file written, and `RepairRecordController` turns the
   `InvalidPhotoException` into a field error on `imageFile` with every other entry kept (tested by
   `RepairPhotoUploadTest`). No new upload is unaffected and photos already stored are not re-checked.
-  A file over the 10 MB multipart cap never reaches the controller: the container answers 413 (an
-  error page, not a form message) before any of this runs.
+  A file over the 10 MB multipart cap never reaches the controller: see Upload size limits under
+  Uploads and static resources.
 - **Support tickets** - `SupportController`, `SupportTicketService`, and three entities. This slice
   does *not* follow the per-category quintet pattern; it's one controller over three tables. See
   its own section below.
@@ -1658,8 +1658,9 @@ compares `dto.getVersion()` against the ticket's `@Version` and rejects a stale 
 to set ANSWERED without a reply body. Creating a ticket calls `notifyAdmin`, replying calls
 `notifyCustomer`, both with `Notification.EntityType.SUPPORT_TICKET`.
 
-`MaxUploadSizeExceededException` is handled inside the controller, flashing `uploadError` and
-redirecting to `/support` - this is why `max-request-size` is 51MB while `max-file-size` is 10MB.
+`max-request-size` is 51MB, while `max-file-size` is 10MB, so that five full-size attachments fit
+in one request. The form checks count and size in the browser; a request over the server's limits
+never reaches this controller (see Upload size limits).
 
 ### Sales report
 
@@ -1805,8 +1806,8 @@ an `error-` class. The trace block appears only when Spring supplies one, which 
 developer's machine; the built jar shows no trace and no message.
 
 ⚠️ **Do not set `server.error.include-stacktrace=never`** in `application.properties`: it overrides
-DevTools and removes the local traces. A file over the multipart cap does not reach this page (the
-413 comes back empty). Test: `ErrorPageRenderTest`.
+DevTools and removes the local traces. An upload over the multipart limits shows this page with
+status 413 and "Nothing was saved" (see Upload size limits). Test: `ErrorPageRenderTest`.
 
 ## Uploads and static resources
 
@@ -1820,6 +1821,28 @@ photos, below.
 
 `spring.servlet.multipart.max-file-size=10MB`, `max-request-size=51MB` (five support attachments
 plus overhead).
+
+### Upload size limits
+
+Three layers, outermost first.
+
+1. **In the browser**, `static/js/upload-limit.js` empties a file box as soon as a file over its
+   limit is chosen and says why, so nothing typed is lost. The default is 10 MB (parts photos);
+   `data-max-mb="5"` on receipts, client photos and repair photos; `data-own-size-check` on the two
+   pages with a check of their own (support, profile photo). `layout-app :: scripts` loads it, and
+   `orderCheckout`, `orderConfirmation` and `notificationIndex` load it themselves. A new upload box
+   outside `products/` must say which it is, or `UploadLimitTemplatesTest` fails. Maven does not run
+   the script, so check it in a browser after changing it.
+2. **The app's own 5 MB rules** (`ImageUploadValidator`, `ProfilePhotoService`) answer with a form
+   message. Parts photos have no size rule of their own.
+3. **The multipart limits.** Spring refuses these before it picks a controller, so a handler inside
+   a controller, or an advice limited to some packages, **never runs**. `config/UploadTooLargeAdvice`
+   is deliberately unrestricted and shows `error.html` with status 413, not a redirect (checkout
+   cannot be redirected back to). Tomcat must still read the rest of a refused upload for the browser
+   to see that page: `server.tomcat.max-swallow-size=51MB`, the same as `max-request-size`, so a
+   refused request is never read further than the largest accepted one. Past about 50 MB the
+   connection is reset and the browser shows its own error. Test: `UploadTooLargeServerTest` (a real
+   Tomcat, no database).
 
 ### Who may load an uploaded file
 
@@ -1852,8 +1875,8 @@ mapping for it, and `files/FileController` serves every file and decides who may
   "Upload Receipt". On the checkout and booking forms a refused one is an error on the receipt field
   with every other entry kept, checked before the client is found or created; on the later upload it
   is a `receiptError` banner on the list it returns to. Nothing is written and an earlier receipt is
-  kept; receipts already stored are not re-checked, and a file over the 10 MB multipart cap is the
-  container's 413. Tests: `ReceiptUploadValidationTest`, `ReceiptScreeningServiceTest`.
+  kept; receipts already stored are not re-checked. A file over the 10 MB multipart cap is covered
+  under Upload size limits. Tests: `ReceiptUploadValidationTest`, `ReceiptScreeningServiceTest`.
 - **Who owns what** is one class, `util/RecordAccess`, used by these routes and by the record pages:
   **`GET /order/{id}` and `GET /appointment/{id}` are admin-or-owner too**, with a 404 for everyone
   else. A guest has no account, so placing an order or booking remembers the id in the HTTP session

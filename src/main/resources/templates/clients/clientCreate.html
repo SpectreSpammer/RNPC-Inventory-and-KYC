@@ -91,7 +91,7 @@
                             <div class="pf-upload-text">
                                 <strong>Choose a photo or ID for this client</strong>
                                 <small class="pf-hint">PNG or JPG, up to 5 MB. Used to confirm identity on pickup.</small>
-                                <input type="file" th:field="*{imageFile}" id="imageFile" accept="image/png,image/jpeg"/>
+                                <input type="file" th:field="*{imageFile}" id="imageFile" accept="image/png,image/jpeg" data-max-mb="5"/>
                             </div>
                         </div>
                         <span class="pf-error" th:if="${#fields.hasErrors('imageFile')}" th:errors="*{imageFile}"></span>

@@ -195,7 +195,7 @@
                             <div class="rf-nophoto" th:unless="${currentImage}">No photo yet</div>
                             <div class="pf-field rf-file">
                                 <label for="imageFile" class="rf-sr-only">Photo file</label>
-                                <input type="file" th:field="*{imageFile}" id="imageFile"/>
+                                <input type="file" th:field="*{imageFile}" id="imageFile" data-max-mb="5"/>
                             </div>
                             <span class="pf-error" th:if="${#fields.hasErrors('imageFile')}" th:errors="*{imageFile}"></span>
                         </div>

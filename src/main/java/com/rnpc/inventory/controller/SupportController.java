@@ -9,7 +9,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.http.*;
@@ -83,6 +82,4 @@ public class SupportController {
                 .header("X-Content-Type-Options","nosniff").cacheControl(CacheControl.noStore())
                 .contentType(MediaType.parseMediaType(file.getContentType())).body(file.getData());
     }
-    @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public String tooLarge(RedirectAttributes flash){flash.addFlashAttribute("uploadError","Upload up to five files, 10 MB each. Please select smaller files and submit again.");return "redirect:/support";}
 }
