@@ -1,11 +1,11 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 29 December 2026, 16:42 (Asia/Manila)
+**Last updated:** 29 December 2026, 17:27 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
 **The GitHub repo is PUBLIC** — `github.com/SpectreSpammer/RNPC-Inventory-and-KYC`,
-171 commits, one fork. See section 10 before committing anything with personal
+173 commits, one fork. See section 10 before committing anything with personal
 data in it.
 **Owner:** Mugiwara — RN PC Repair Shop
 
@@ -57,10 +57,18 @@ midnight, start the new day's file around 23:45.
 | Database | MariaDB 10.4.32 via XAMPP, localhost |
 | App port | 9090 |
 | Build | Maven |
-| Tests | 745 passing as of 28 Dec (`InventoryApplicationTests` excluded) |
+| Tests | 764 passing as of 29 Dec (`InventoryApplicationTests` excluded) |
 | Dev tooling | Spring DevTools active, LiveReload on 35729 |
 | Time zone | `TimeZone.setDefault(Asia/Manila)` pinned as the first line of `main()` |
 | Deploy | Railway — **paused**. Pushes deploy nothing right now. |
+
+### The project moved off OneDrive (29 Dec)
+
+OneDrive was restoring deleted files and syncing was broken. The project now
+lives in a fresh clone in the owner's Downloads folder; do not work in the old
+OneDrive copy. A clone holds only what git tracks, so anything ignored or never
+committed (local secrets, uploads, some design mockups) has to be copied over
+by hand.
 
 ### DevTools gotcha — read this before testing anything scheduled
 
