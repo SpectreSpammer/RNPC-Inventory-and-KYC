@@ -1521,8 +1521,11 @@ have no test and are checked by hand.
 - **Notifications** - `NotificationController` (`/notification`), plus a topbar dropdown.
   `Notification.EntityType` is `ORDER`, `REPAIR`, `APPOINTMENT`, `SUPPORT_TICKET`; each maps to a
   `/{thing}/{id}/modal` fragment endpoint that the UI fetches into a shared modal. **Adding an
-  `EntityType` means adding its URL to two JS maps** - in `fragments/layout-app.html` and in
-  `notifications/notificationIndex.html`.
+  `EntityType` means adding its URL to the one JS map** in `fragments/layout-app.html`
+  (`notifFragmentUrls`). `notifications/notificationIndex.html` uses the same handler, popup and map:
+  never give it a second one, because two Bootstrap instances on one popup can leave the grey
+  backdrop stuck. Its own script only does "Request Receipt", which the shared handler does not.
+  Test: `NotificationPageTest`.
 - **Search** - `SearchController` (`/search`, `/search/suggest`), signed-in customers only (admins
   are redirected). `SearchService` filters only the four already-per-user lists (orders, repairs,
   appointments, saved builds) in memory; it never calls a get-all method or a repository directly.
@@ -1744,17 +1747,19 @@ Current nav layout, which is not symmetric between the two menus:
   legacy New Ticket / View Tickets entries - so that accordion mixes the support system and the
   legacy repair-intake system.
 - **Notifications was removed from both sidebars.** It is still reachable at `/notification` via
-  the topbar bell dropdown's "View All", and `notifications/notificationIndex.html` is still an
-  unconverted Bootstrap page. Don't assume a missing sidebar entry means a missing route.
+  the topbar bell dropdown's "View All" (`notifications/notificationIndex.html`, on the shared
+  layout, styled by `static/css/notifications.css`). That is on purpose - the owner decided the
+  bell is the route, so don't add a sidebar entry. Don't assume a missing sidebar entry means a
+  missing route.
 
 **The migration to it is well past half done.** Converted: `dashboard.html`, `admin/dashboard.html`,
 all five `appointments/`, both `orders/` index pages, `build/`, `repairs/repairIndex.html`,
 `repairs/customerRepairIndex.html`, `repairs/repairEdit.html`, `repairs/repairCreate.html`,
 `sales/salesReport.html`, `search/searchResults.html`,
 `profile/profileEdit.html`, all three
-`support/`, all three `clients/`, both `tickets/`, and all 63 `products/` templates (below). Still
-unconverted: `orders/orderCheckout.html` and `orderConfirmation.html`, `login/login.html`, and
-`notifications/notificationIndex.html`.
+`support/`, all three `clients/`, both `tickets/`, `notifications/notificationIndex.html`, and all
+63 `products/` templates (below). Still unconverted: `orders/orderCheckout.html` and
+`orderConfirmation.html`, and `login/login.html`.
 When converting a page, follow one that's already done rather than inventing a new structure.
 
 `products/` holds 63 templates, all converted: 19 at the top level, 24 in `products/laptop/` and 20
@@ -1830,7 +1835,7 @@ Three layers, outermost first.
    limit is chosen and says why, so nothing typed is lost. The default is 10 MB (parts photos);
    `data-max-mb="5"` on receipts, client photos and repair photos; `data-own-size-check` on the two
    pages with a check of their own (support, profile photo). `layout-app :: scripts` loads it, and
-   `orderCheckout`, `orderConfirmation` and `notificationIndex` load it themselves. A new upload box
+   `orderCheckout` and `orderConfirmation` load it themselves. A new upload box
    outside `products/` must say which it is, or `UploadLimitTemplatesTest` fails. Maven does not run
    the script, so check it in a browser after changing it.
 2. **The app's own 5 MB rules** (`ImageUploadValidator`, `ProfilePhotoService`) answer with a form
@@ -1950,8 +1955,8 @@ Found and deliberately left for their own batches. Do not fix one as a side effe
 - **`/computer` searches only brand and model**, while the removed list pages searched every column
   (the socket on CPUs, the efficiency rating on PSUs). Worth adding to `/computer` later.
 - **Still cramped on a phone.** The PC builder's banner and step bar don't fit at 375px. Checkout,
-  order confirmation, notifications and `static/index.html` are on the old layout and have no viewport
-  tag, and neither does `/preview`.
+  order confirmation and `static/index.html` are on the old layout and have no viewport tag, and
+  neither does `/preview`.
 - **No CSRF protection.** Disabled app-wide and no form carries a token, so another site can submit
   any of this app's forms with a signed-in person's session.
 - **Mark Paid doesn't check the order's status.** `OrderService.markAsPaid` will set any order PAID, so

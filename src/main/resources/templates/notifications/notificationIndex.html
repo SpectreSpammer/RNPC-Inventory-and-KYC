@@ -1,152 +1,75 @@
-<!DOCTYPE HTML>
+<!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-    <title>PC and Cellphone Repair Shop</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css"
-          rel="stylesheet"
-          integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC"
-          crossorigin="anonymous">
-    <link rel="stylesheet" th:href="@{/css/demo.css}"/>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
-    <style>
-        .notif-item {
-            display: block;
-            padding: 14px 16px;
-            border: 1px solid #e3dfd5;
-            border-left: 4px solid #cfc9ba;
-            border-radius: 6px;
-            margin-bottom: 10px;
-            text-decoration: none;
-            color: #1b211f;
-            background: #fff;
-        }
-        .notif-item:hover {
-            box-shadow: 0 2px 10px -4px rgba(27,33,31,0.18);
-            color: #1b211f;
-        }
-        .notif-item.unread {
-            border-left-color: #1c7a73;
-            background: #f3faf9;
-        }
-        .notif-message {
-            font-size: 0.95em;
-        }
-        .notif-time {
-            font-size: 0.78em;
-            color: #8b958f;
-            margin-top: 4px;
-        }
-        .notif-empty {
-            color: #8b958f;
-            text-align: center;
-            padding: 40px 0;
-        }
-        .notif-item {
-            cursor: pointer;
-            width: 100%;
-            text-align: left;
-            font: inherit;
-        }
-        .notif-item:disabled {
-            cursor: default;
-            opacity: 0.7;
-        }
-    </style>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Notifications - RNPC</title>
+    <th:block th:replace="~{fragments/layout-app :: assets}"></th:block>
+    <th:block th:replace="~{fragments/layout-app :: app-styles}"></th:block>
+    <!-- The popup shows order, booking, repair and support cards; these are the styles the Orders
+         pages give it, so a card looks the same from here as from there. -->
+    <th:block th:replace="~{fragments/card :: card-styles}"></th:block>
+    <th:block th:replace="~{fragments/table-card :: table-card-styles}"></th:block>
+    <th:block th:replace="~{fragments/page-header :: page-header-styles}"></th:block>
+    <th:block th:replace="~{fragments/status-badge :: badge-styles}"></th:block>
+    <th:block th:replace="~{fragments/empty-state :: empty-state-styles}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/notifications.css}"/>
 </head>
-<body>
-<div class="container">
-        <h1 class="text-center my-4">Notifications</h1>
-</div>
+<body class="notifications-page">
 
-<div class="content-wrapper">
-    <nav class="sidebar" th:replace="~{fragments/nav :: sidebar}"></nav>
+<div th:replace="~{fragments/layout-app :: sidebar(active='notifications', currentUsername=${currentUsername}, currentRole=${currentRole})}"></div>
 
-    <main class="main-content">
-    <div th:replace="~{fragments/nav :: back}"></div>
+<div class="main">
+    <div th:replace="~{fragments/layout-app :: topbar(currentUsername=${currentUsername}, currentRole=${currentRole}, unreadNotifications=${unreadNotifications}, recentNotifications=${recentNotifications})}"></div>
+    <!-- Filled by app-script's click handler in layout-app.html, for the bell's rows and the
+         .notif-item rows below alike. Do not add a second handler or Bootstrap modal for it here:
+         two instances on one popup can leave the grey backdrop stuck. -->
+    <div th:replace="~{fragments/layout-app :: notifDetailModal}"></div>
 
-    <div th:if="${#lists.isEmpty(notifications)}" class="notif-empty">
-        <i class="fas fa-bell-slash fa-2x mb-2"></i>
-        <div>No notifications yet.</div>
-    </div>
+    <main class="content">
+        <div th:replace="~{fragments/page-header :: header(title='Notifications', subtitle=null, actions=null)}"></div>
 
-    <div th:each="notif : ${notifications}">
-        <button type="button" class="notif-item" th:classappend="${!notif.read} ? 'unread' : ''"
-                th:disabled="${notif.entityType == null or notif.entityId == null}"
-                th:attr="data-entity-type=${notif.entityType},data-entity-id=${notif.entityId}">
-            <div class="notif-message" th:text="${notif.message}"></div>
-            <div class="notif-time" th:text="${#dates.format(notif.createdAt, 'MMM dd, yyyy hh:mm a')}"></div>
-        </button>
-    </div>
-
-    <!-- Shared detail modal - populated via JS from whichever notification was clicked, fetching
-         that record's own card fragment instead of navigating away from this list. -->
-    <div class="modal fade" id="notifDetailModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Details</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body" id="notifDetailModalBody">
-                    <div class="text-center text-muted py-4">Loading...</div>
-                </div>
-            </div>
+        <div th:if="${#lists.isEmpty(notifications)}" class="card">
+            <div th:replace="~{fragments/empty-state :: state(icon='bell-off', message='No notifications yet.', actions=null)}"></div>
         </div>
-    </div>
 
-    <div class="modal fade" id="requestReceiptSentModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-body text-center py-4">
-                    Request receipt message has been sent
-                </div>
-                <div class="modal-footer justify-content-center">
-                    <button type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button>
-                </div>
-            </div>
+        <div th:each="notif : ${notifications}">
+            <button type="button" class="notif-item" th:classappend="${!notif.read} ? 'unread' : ''"
+                    th:disabled="${notif.entityType == null or notif.entityId == null}"
+                    th:attr="data-entity-type=${notif.entityType},data-entity-id=${notif.entityId}">
+                <span class="notif-message" th:text="${notif.message}"></span>
+                <span class="notif-time" th:text="${#dates.format(notif.createdAt, 'MMM dd, yyyy hh:mm a')}"></span>
+            </button>
         </div>
-    </div>
     </main>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
-<script th:replace="~{fragments/nav :: sidebarScript}"></script>
-<script th:src="@{/js/upload-limit.js}"></script>
+
+<div class="modal fade" id="requestReceiptSentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center py-4">
+                Request receipt message has been sent
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn-accent-sm" data-bs-dismiss="modal">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout-app :: scripts}"></th:block>
+<th:block th:replace="~{fragments/layout-app :: app-script}"></th:block>
 <script>
+    // The shared popup handler has nothing for "Request Receipt", which the order and booking cards
+    // offer an admin. Delegated, because the button arrives with the fetched card.
     document.addEventListener('DOMContentLoaded', function () {
-        var modalEl = document.getElementById('notifDetailModal');
-        var modalBody = document.getElementById('notifDetailModalBody');
-        var modal = new bootstrap.Modal(modalEl);
-        var fragmentUrls = { ORDER: '/order/', REPAIR: '/repair/', APPOINTMENT: '/appointment/', SUPPORT_TICKET: '/support/tickets/' };
-
-        document.querySelectorAll('.notif-item').forEach(function (btn) {
-            if (btn.disabled) return;
-            btn.addEventListener('click', function () {
-                var type = btn.getAttribute('data-entity-type');
-                var id = btn.getAttribute('data-entity-id');
-                var base = fragmentUrls[type];
-                if (!base) return;
-
-                modalBody.innerHTML = '<div class="text-center text-muted py-4">Loading...</div>';
-                modal.show();
-                fetch(base + id + '/modal')
-                    .then(function (res) { return res.text(); })
-                    .then(function (html) { modalBody.innerHTML = html; })
-                    .catch(function () {
-                        modalBody.innerHTML = '<div class="text-danger text-center py-4">Failed to load details.</div>';
-                    });
-            });
-        });
-
-        var requestReceiptSentModal = new bootstrap.Modal(document.getElementById('requestReceiptSentModal'));
-        // Delegated: the button lives inside modalBody's fetched HTML, which doesn't exist yet
-        // when this listener is attached (see fetch above).
-        modalBody.addEventListener('click', function (e) {
+        document.getElementById('notifDetailModalBody').addEventListener('click', function (e) {
             var btn = e.target.closest('.request-receipt-btn');
             if (!btn) return;
             fetch(btn.getAttribute('data-request-receipt-url'), { method: 'PUT' })
                 .then(function (res) {
                     if (res.ok) {
-                        requestReceiptSentModal.show();
+                        bootstrap.Modal.getOrCreateInstance(document.getElementById('requestReceiptSentModal')).show();
                     }
                 });
         });

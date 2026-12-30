@@ -323,9 +323,8 @@
 </header>
 
 <!--
-  Shared modal target for topbar notification click-through (see app-script below) - same
-  fetch-a-fragment-into-a-modal pattern and the same two ids notificationIndex.html:83-95 already
-  uses, so a page including this fragment behaves identically to the full /notification page.
+  Shared modal target for notification click-through (see app-script below): the topbar bell,
+  the search suggestions and the /notification page's own rows all open into it.
   Include once per page, anywhere in <body>:
     <div th:replace="~{fragments/layout-app :: notifDetailModal}"></div>
 -->
@@ -698,8 +697,8 @@
             });
         }
 
-        // Same fetch-a-fragment-into-a-modal click-through as notificationIndex.html:120,124-138 -
-        // a delegated listener (one addEventListener on document, not one bound per-item) so it
+        // Fetch-a-fragment-into-a-modal click-through: the bell's rows, search suggestions and the
+        // /notification page's rows. A delegated listener (one addEventListener on document, not one bound per-item) so it
         // also covers .search-result-link rows the search-suggestion dropdown below builds with
         // createElement AFTER this fires - a per-item listener attached only at DOMContentLoaded
         // would never see those. Still only intercepts the click when both data attributes resolve
@@ -710,7 +709,7 @@
             var notifFragmentUrls = { ORDER: '/order/', REPAIR: '/repair/', APPOINTMENT: '/appointment/', SUPPORT_TICKET: '/support/tickets/' };
 
             document.addEventListener('click', function (e) {
-                var item = e.target.closest('.notif-dropdown-item, .search-result-link');
+                var item = e.target.closest('.notif-dropdown-item, .search-result-link, .notif-item');
                 if (!item) { return; }
 
                 var type = item.getAttribute('data-entity-type');
@@ -738,7 +737,7 @@
         // fired as the user types instead of only on Enter. Every row's text comes straight from
         // JSON field values (the signed-in user's own record labels), so rows are built with
         // createElement + textContent only - never innerHTML or a template string - the same rule
-        // notificationIndex.html/this file already follow for message/label text elsewhere.
+        // this file already follows for message/label text elsewhere.
         var searchInput = document.getElementById('topbarSearchInput');
         var searchForm = document.getElementById('topbarSearchForm');
         var searchSuggestEl = document.getElementById('topbarSearchSuggest');

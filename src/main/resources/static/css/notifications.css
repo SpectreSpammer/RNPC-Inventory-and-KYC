@@ -1,0 +1,48 @@
+/* The Notifications list (/notification). Colours come from theme.css. */
+.notif-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    color: var(--text);
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: var(--space-3) var(--space-4);
+    margin-bottom: var(--space-3);
+    cursor: pointer;
+}
+
+.notif-item:hover {
+    box-shadow: var(--shadow-md);
+}
+
+.notif-item.unread {
+    border-left-color: var(--accent);
+    background: var(--accent-subtle);
+}
+
+.notif-item:disabled {
+    cursor: default;
+    opacity: .7;
+    box-shadow: none;
+}
+
+.notif-message {
+    display: block;
+    font-size: 13.5px;
+    overflow-wrap: anywhere;
+}
+
+.notif-time {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: var(--space-1);
+}
+
+.notifications-page .modal-footer .btn-accent-sm {
+    margin-top: 0;
+    cursor: pointer;
+}

@@ -10,7 +10,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -58,11 +58,15 @@ class UploadLimitTemplatesTest {
         }
     }
 
-    /** These popups load record pages, so they need the script even with no upload box of their own. */
+    /**
+     * These popups load record pages, so they need the script even with no upload box of their own.
+     * The page gets it from the shared layout, and must not load a second copy.
+     */
     @Test
-    void theNotificationsPageLoadsItForItsPopup() throws IOException {
+    void theNotificationsPageLoadsItOnceForItsPopup() throws IOException {
         String html = Files.readString(TEMPLATES.resolve("notifications/notificationIndex.html"));
-        assertEquals(1, html.split("@\\{/js/upload-limit\\.js}", -1).length - 1);
+        assertTrue(html.contains("fragments/layout-app :: scripts"));
+        assertFalse(html.contains("@{/js/upload-limit.js}"));
     }
 
     private static List<Path> templates() throws IOException {

@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("notification")
@@ -40,6 +41,16 @@ public class NotificationController {
             notifications = List.of();
         }
         model.addAttribute("notifications", notifications);
+        if (isSignedIn(authentication)) {
+            // The shared layout's top bar: name, role and bell. Counted after marking read above, so
+            // the bell on this page agrees with what a reload would show.
+            String username = authentication.getName();
+            model.addAttribute("currentUsername", username);
+            model.addAttribute("currentRole", admin ? "Admin" : "Customer");
+            model.addAttribute("unreadNotifications",
+                    admin ? notificationService.getUnreadCountForAdmin() : notificationService.getUnreadCountForUser(username));
+            model.addAttribute("recentNotifications", notifications.stream().limit(15).collect(Collectors.toList()));
+        }
         return "notifications/notificationIndex";
     }
 
