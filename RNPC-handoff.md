@@ -1,11 +1,11 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 30 December 2026, 03:55 (Asia/Manila)
+**Last updated:** 30 December 2026, 13:50 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
 **The GitHub repo is PUBLIC** — `github.com/SpectreSpammer/RNPC-Inventory-and-KYC`,
-176 commits, one fork. See section 10 before committing anything with personal
+178 commits, one fork. See section 10 before committing anything with personal
 data in it.
 **Owner:** Mugiwara — RN PC Repair Shop
 
@@ -57,7 +57,7 @@ midnight, start the new day's file around 23:45.
 | Database | MariaDB 10.4.32 via XAMPP, localhost |
 | App port | 9090 |
 | Build | Maven |
-| Tests | 764 passing as of 30 Dec (`InventoryApplicationTests` excluded) |
+| Tests | 767 passing as of 30 Dec (`InventoryApplicationTests` excluded) |
 | Dev tooling | Spring DevTools active, LiveReload on 35729 |
 | Time zone | `TimeZone.setDefault(Asia/Manila)` pinned as the first line of `main()` |
 | Deploy | Railway — **paused**. Pushes deploy nothing right now. |
@@ -443,7 +443,8 @@ same database, and phone usability.
    repair-form client search box was 29px wide at 375px only with the sidebar
    expanded — one tap on the menu button made it 217px. It is 293px now.
    Still cramped: the PC builder's banner and step bar. Checkout, order
-   confirmation and notifications are on the old layout and unchanged.
+   confirmation are on the old layout and unchanged (notifications was converted
+   30 Dec).
    Checked in a browser: desktop pages unchanged and the icon strip still
    remembered; at 375px the menu slides over, opens its submenus and closes
    on an outside tap, the Orders table scrolls inside its card, and the
@@ -470,7 +471,7 @@ item has crept back in, and that nothing beyond "Mugiwara" identifies the owner.
 
 13. **MySQL as a Windows service** so backups stop depending on XAMPP being
    open at 12:30. Also delete the ~24 `.FAILED` backup files.
-14. The old-layout conversions, starting with Notifications.
+14. The old-layout conversions. Notifications is done (30 Dec); checkout is next.
 15. **The data wipe and clean test pass.** The owner wants this once features
    are finished — and it should happen before testers get real-looking data.
 
@@ -487,7 +488,7 @@ the Expired stat card using Pending's orange; MySQL as a service;
 **Medium** — real logic: Mark Paid reviving a cancelled
 order and the duplicate-order double-press; notifications (unread
 highlighting, paging, date format); "Request Receipt" dead from the admin
-dashboard and bell; converting `notificationIndex`; repeated admin cancel
+dashboard and bell; repeated admin cancel
 re-sending the notice; unstyled modal buttons; and
 checking the file type of parts photos.
 
@@ -531,11 +532,14 @@ rewrite; the sales report fixes; the data wipe.
 
 ### Backlog — UI and UX
 
-- Four pages still on the old layout: `orderCheckout` (216 lines),
-  `orderConfirmation` (290), `notificationIndex` (155), and the landing page
-  (`index.html`, 286, a static file not a template). A **fifth**, 
-  `login/login.html`, was found in the audit and has two sign-in mockups
-  already; do it alongside the landing page.
+- Three pages still on the old layout: `orderCheckout` (216 lines),
+  `orderConfirmation` (290), and the landing page (`index.html`, 286, a static
+  file not a template). A **fourth**, `login/login.html`, was found in the audit
+  and has two sign-in mockups already; do it alongside the landing page.
+- One state, two labels: the Orders list calls an order "Awaiting Payment"
+  (`status-badge.html`, and the Status filter on both Orders pages) while the
+  popup calls the same order "Payment Verification"
+  (`orderConfirmation.html`, its badge and box heading).
 - Raw values leak to the UI: "Php 40390.0", `STORAGE_SSD`, `PAID`, `PENDING`.
   **Seen on screen 29 Dec:** the checkout order summary shows "Php 8760.0" on
   the line item above a Total of "Php 8,760.00" (`orderCheckout.html`; the
@@ -629,12 +633,15 @@ pages take the sidebar, topbar, bell and popup from `layout-app`, plus
 
 | Page | File | Copy from | Risk | Why |
 |---|---|---|---|---|
-| Notifications | `notificationIndex.html` | `search/searchResults.html` | **Low** | Mostly removes code — drops its own popup and script for the shared ones |
+| ~~Notifications~~ **done 30 Dec** | `notificationIndex.html` | `search/searchResults.html` | **Low** | Mostly removes code — drops its own popup and script for the shared ones |
 | Checkout | `orderCheckout.html` | `appointments/appointmentCreate.html` | **Medium** | Multipart POST to `/order/place`, receipt upload, QR script, confirm-payment popup. Self-contained though |
 | Confirmation | `orderConfirmation.html` | `appointments/appointmentView.html` | **High** | Its `orderCard` block is also the popup on Orders, both dashboards, search and the bell — one change moves five surfaces |
 | Landing | `index.html` | nothing close | **High** | Static file, not a template. A rewrite, and it needs decisions first |
 
-**Recommended order: Notifications → Checkout → Confirmation → Landing.**
+**Recommended order: ~~Notifications~~ → Checkout → Confirmation → Landing.**
+
+**Decided 30 Dec:** the shared sidebar gets no Notifications entry. The bell's
+"View All" is the route, as on other platforms.
 
 **Mockups** (richer than first thought):
 - Landing — complete, in `gpt/Landingpage/claude-redesign/` (desktop plus
