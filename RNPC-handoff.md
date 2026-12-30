@@ -1,11 +1,11 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 30 December 2026, 13:50 (Asia/Manila)
+**Last updated:** 30 December 2026, 13:57 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
 **The GitHub repo is PUBLIC** — `github.com/SpectreSpammer/RNPC-Inventory-and-KYC`,
-178 commits, one fork. See section 10 before committing anything with personal
+179 commits, one fork. See section 10 before committing anything with personal
 data in it.
 **Owner:** Mugiwara — RN PC Repair Shop
 
@@ -540,6 +540,12 @@ rewrite; the sales report fixes; the data wipe.
   (`status-badge.html`, and the Status filter on both Orders pages) while the
   popup calls the same order "Payment Verification"
   (`orderConfirmation.html`, its badge and box heading).
+- The support ticket card is visibly plainer than the booking and repair cards:
+  no section panels, icons or coloured headings (`support/detail.html ::
+  ticketDetail`). It looks the same on `/support`, so it is older than the
+  notifications conversion. Bring it up to the same standard.
+- On `/support`, clicking View All while a ticket is part-written reloads the
+  page and discards the draft (it is a plain link to `/support?all=true`).
 - Raw values leak to the UI: "Php 40390.0", `STORAGE_SSD`, `PAID`, `PENDING`.
   **Seen on screen 29 Dec:** the checkout order summary shows "Php 8760.0" on
   the line item above a Total of "Php 8,760.00" (`orderCheckout.html`; the
