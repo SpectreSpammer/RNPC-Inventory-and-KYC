@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 31 December 2026, 19:44 (Asia/Manila)
+**Last updated:** 31 December 2026, 19:49 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -748,6 +748,8 @@ Checked by the owner in the running app, 31 Dec:
 - **Converted confirmation page — passed.** Sidebar, top bar and bell work, the
   menu button collapses and expands, and the card matches the Orders popup apart
   from its width.
+- **After the deletion — passed.** The landing page is unchanged, still on the
+  old design, and the order page works as admin.
 - The support labels are **not yet checked in the running app.**
 
 ### Backlog — housekeeping
