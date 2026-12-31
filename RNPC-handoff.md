@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 30 December 2026, 13:57 (Asia/Manila)
+**Last updated:** 31 December 2026, 17:56 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -57,7 +57,7 @@ midnight, start the new day's file around 23:45.
 | Database | MariaDB 10.4.32 via XAMPP, localhost |
 | App port | 9090 |
 | Build | Maven |
-| Tests | 767 passing as of 30 Dec (`InventoryApplicationTests` excluded) |
+| Tests | 772 passing as of 31 Dec (`InventoryApplicationTests` excluded) |
 | Dev tooling | Spring DevTools active, LiveReload on 35729 |
 | Time zone | `TimeZone.setDefault(Asia/Manila)` pinned as the first line of `main()` |
 | Deploy | Railway — **paused**. Pushes deploy nothing right now. |
@@ -442,9 +442,9 @@ same database, and phone usability.
    is now one, in `layout-app.html`. **Correction to an earlier note:** the
    repair-form client search box was 29px wide at 375px only with the sidebar
    expanded — one tap on the menu button made it 217px. It is 293px now.
-   Still cramped: the PC builder's banner and step bar. Checkout, order
-   confirmation are on the old layout and unchanged (notifications was converted
-   30 Dec).
+   Still cramped: the PC builder's banner and step bar. Order confirmation is on
+   the old layout and unchanged (notifications was converted 30 Dec, checkout
+   31 Dec).
    Checked in a browser: desktop pages unchanged and the icon strip still
    remembered; at 375px the menu slides over, opens its submenus and closes
    on an outside tap, the Orders table scrolls inside its card, and the
@@ -471,7 +471,8 @@ item has crept back in, and that nothing beyond "Mugiwara" identifies the owner.
 
 13. **MySQL as a Windows service** so backups stop depending on XAMPP being
    open at 12:30. Also delete the ~24 `.FAILED` backup files.
-14. The old-layout conversions. Notifications is done (30 Dec); checkout is next.
+14. The old-layout conversions. Notifications (30 Dec) and checkout (31 Dec) are
+    done; order confirmation is next.
 15. **The data wipe and clean test pass.** The owner wants this once features
    are finished — and it should happen before testers get real-looking data.
 
@@ -493,7 +494,7 @@ re-sending the notice; unstyled modal buttons; and
 checking the file type of parts photos.
 
 **Hard** — needs planning first: CSRF; converting
-checkout then confirmation; the landing and login pages; the history
+order confirmation; the landing and login pages; the history
 rewrite; the sales report fixes; the data wipe.
 
 ### Backlog — appointments polish
@@ -523,19 +524,53 @@ rewrite; the sales report fixes; the data wipe.
    264px, would leave ~110px of content on a 375px phone. Recorded in
    CLAUDE.md as an outstanding task: viewport plus a small-screen sidebar,
    done together. **Done 28 Dec** (item 8 in section 7).
-3. **A saved PC build is lost after sign-in** — the resume lives on the landing
-   page, but signing in sends the customer to the dashboard.
+3. **A PC build in progress is lost** — two ways, grouped because one fix should
+   cover both: keep the build in browser storage and have the builder restore it.
+   - **Leaving the builder** (reported by the owner, 31 Dec): add parts, open
+     Repairs or Orders, come back, and the build is empty. **Cause, read from the
+     code:** the choices are held only in page memory (`const selected = {}` in
+     `buildPc.html`), so every load of the page starts empty.
+   - **After sign-in:** ordering while signed out does save the build to browser
+     storage, but only the landing page reads it back, and signing in sends the
+     customer to the dashboard. So not the same cause as the one above.
 4. **"Request Receipt" does nothing** when the order popup is opened from the
    admin dashboard or from the bell on most pages.
-5. **Possible duplicate order** — pressing "Paid" again after confirming may
-   submit twice.
+5. **Double orders** — "Paid" stays clickable while the order is being sent.
+   **Cause confirmed in the code 30 Dec:** nothing disables "Paid" after
+   "Yes, I've Paid". It used to send again with no popup; since the guard on
+   "Paid" (item 7) a second press asks for confirmation again, so a second
+   order now takes a second "Yes".
+6. **Expired session at checkout** — a customer whose sign-in lapses on the
+   checkout page places the order as a guest, so it never appears in their
+   Orders (unless staff later link that client record to their account).
+   **Read from the code, not reproduced.**
+7. **Closed: "Paid" on checkout seemed to send the form with no Confirm Payment
+   popup** — found 30 Dec, closed 31 Dec. **Not a page fault and not the mouse:
+   most likely operator error during repeated testing** (clicking through the
+   popup without registering it).
+   - **What was seen:** in the owner's Brave, about 4 times in 5, on both the old
+     and the converted page, signed in and out, with and without extensions.
+   - **The discriminator is the keyboard.** Tab to "Paid" and press Space: the
+     popup opens and stays, showing "Delivery to: no address entered" in red.
+     The page waits for an answer.
+   - **Recording** (two tries on each page): the popup opened all four times,
+     and each time there was one click on "Paid", then one on "Yes, I've Paid"
+     0.4 to 3 seconds after the popup finished opening. No extra click.
+   - **Not extra clicks from the mouse:** in that window size the two buttons are
+     about 500px (old page) and 600px (converted) apart, so the pointer was moved
+     to "Yes" before it was clicked.
+   - **Guard kept:** if the popup cannot be opened, "Paid" sends nothing and says
+     to refresh. That covers Bootstrap not loading, which does send the form
+     without a popup (reproduced). **Checked by the owner, 31 Dec:** with
+     `bootstrap.bundle.min.js` blocked the message shows and nothing is sent;
+     unblocked, the popup opens and Cancel sends nothing.
 
 ### Backlog — UI and UX
 
-- Three pages still on the old layout: `orderCheckout` (216 lines),
-  `orderConfirmation` (290), and the landing page (`index.html`, 286, a static
-  file not a template). A **fourth**, `login/login.html`, was found in the audit
-  and has two sign-in mockups already; do it alongside the landing page.
+- Two pages still on the old layout: `orderConfirmation` (290 lines) and the
+  landing page (`index.html`, 286, a static file not a template). A **third**,
+  `login/login.html`, was found in the audit and has two sign-in mockups already;
+  do it alongside the landing page. Checkout was converted 31 Dec.
 - One state, two labels: the Orders list calls an order "Awaiting Payment"
   (`status-badge.html`, and the Status filter on both Orders pages) while the
   popup calls the same order "Payment Verification"
@@ -555,6 +590,9 @@ rewrite; the sales report fixes; the data wipe.
   **Confirmed again 30 Dec:** the order confirmation page and the admin order
   Details popup both show "Php 10000.0". The popup is the same card as the page
   (`orderConfirmation.html :: orderCard`), so one fix covers both.
+  The admin's "placed order" notification carries the same raw number
+  (`OrderController.placeOrderInternal`, "(Php " + the total). It is stored
+  text, so fixing it changes new notifications only.
 - The confirmation heading always reads "Order Placed", even for an old or
   cancelled order.
 - ~~Bootstrap is loaded twice on three templates~~ — **DONE 29 Dec, clicked
@@ -571,6 +609,11 @@ rewrite; the sales report fixes; the data wipe.
 - A failed popup load puts an error page, or the whole Orders page, inside the
   popup.
 - No paging on notifications; every one is listed.
+- A radio button that holds keyboard focus is changed by arrow keys meant for
+  scrolling, so a choice can flip without being noticed (on checkout, after
+  clicking "Delivery", the down arrow selects "Pickup"). Normal browser
+  behaviour; it affects **every radio group in the app**, not just fulfilment.
+  The Confirm Payment popup's fulfilment line only guards checkout.
 - The landing page's `demo.css` never loads (`th:href` in a static file), and
   its `?error` message never fires.
 - `/computer` free-text search covers only brand and model.
@@ -640,11 +683,11 @@ pages take the sidebar, topbar, bell and popup from `layout-app`, plus
 | Page | File | Copy from | Risk | Why |
 |---|---|---|---|---|
 | ~~Notifications~~ **done 30 Dec** | `notificationIndex.html` | `search/searchResults.html` | **Low** | Mostly removes code — drops its own popup and script for the shared ones |
-| Checkout | `orderCheckout.html` | `appointments/appointmentCreate.html` | **Medium** | Multipart POST to `/order/place`, receipt upload, QR script, confirm-payment popup. Self-contained though |
+| ~~Checkout~~ **done 31 Dec** | `orderCheckout.html` | `appointments/appointmentCreate.html` | **Medium** | Multipart POST to `/order/place`, receipt upload, QR script, confirm-payment popup. Self-contained though |
 | Confirmation | `orderConfirmation.html` | `appointments/appointmentView.html` | **High** | Its `orderCard` block is also the popup on Orders, both dashboards, search and the bell — one change moves five surfaces |
 | Landing | `index.html` | nothing close | **High** | Static file, not a template. A rewrite, and it needs decisions first |
 
-**Recommended order: ~~Notifications~~ → Checkout → Confirmation → Landing.**
+**Recommended order: ~~Notifications~~ → ~~Checkout~~ → Confirmation → Landing.**
 
 **Decided 30 Dec:** the shared sidebar gets no Notifications entry. The bell's
 "View All" is the route, as on other platforms.
@@ -674,7 +717,8 @@ pages take the sidebar, topbar, bell and popup from `layout-app`, plus
 - One "Request Receipt" handler for orders that doesn't fire twice on
   appointment pages.
 - One payment block (QR, reference, receipt) shared by checkout and booking.
-- Page tests — there are none for any of these four.
+- Page tests — checkout has them now (`CheckoutPageTest`); confirmation and the
+  landing page have none.
 
 Afterwards `nav.html` can go. Check the sign-in popup styles in `demo.css`
 before deleting that file: the PC builder uses the popup.
