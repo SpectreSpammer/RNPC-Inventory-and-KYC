@@ -2,6 +2,7 @@ package com.rnpc.inventory.config;
 
 import com.rnpc.inventory.security.CustomOAuth2UserService;
 import com.rnpc.inventory.security.CustomOidcUserService;
+import com.rnpc.inventory.security.SignInSuccessHandler;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -147,7 +148,8 @@ public class SecurityConfig {
                                 .userService(oAuth2UserService)
                                 .oidcUserService(oidcUserService)
                         )
-                        .defaultSuccessUrl("/", true)
+                        // "/" for everyone, except back to the PC builder for a sign-in started there.
+                        .successHandler(new SignInSuccessHandler())
                         .failureUrl("/login?error")
                 )
                 .logout(logout -> logout

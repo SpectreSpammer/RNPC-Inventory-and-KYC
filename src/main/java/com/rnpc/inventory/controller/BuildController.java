@@ -1,6 +1,7 @@
 package com.rnpc.inventory.controller;
 
 import com.rnpc.inventory.dto.BuildPartView;
+import com.rnpc.inventory.security.SignInSuccessHandler;
 import com.rnpc.inventory.util.DisplayNames;
 import com.rnpc.inventory.service.CasePartsService;
 import com.rnpc.inventory.service.CoolerPartsService;
@@ -12,6 +13,7 @@ import com.rnpc.inventory.service.PsuPartsService;
 import com.rnpc.inventory.service.RamPartsService;
 import com.rnpc.inventory.service.StoragePartsService;
 import com.rnpc.inventory.service.UserService;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -85,6 +87,19 @@ public class BuildController {
         }
 
         return "build/buildPc";
+    }
+
+    /**
+     * The "Continue with Google" button of the builder's sign-in popup. Notes that this sign-in
+     * started here, so that SignInSuccessHandler brings the visitor back to their build.
+     */
+    @GetMapping("/build/sign-in")
+    public String signInFromBuilder(Authentication authentication, HttpSession session) {
+        if (isSignedIn(authentication)) {
+            return "redirect:/build";
+        }
+        SignInSuccessHandler.rememberBuilder(session);
+        return "redirect:/oauth2/authorization/google";
     }
 
     private String resolveDisplayName(Authentication authentication, String username) {

@@ -554,6 +554,12 @@ the new address; a changed shop-admin address also stops the app booting, becaus
 model attribute, and `ProfileDto` has no email field, so a submitted one has nowhere to bind.
 Everything else identifies an account by `username`. Test: `ProfileEmailReadOnlyTest`.
 
+- **Where a sign-in lands** is `security/SignInSuccessHandler`: `/` for everyone (where
+  `DashboardController` sends an admin on to `/admin/dashboard`), except a sign-in started from the PC
+  builder's popup, which returns to `/build`, admin or customer. The popup's button goes to
+  `GET /build/sign-in`, which notes it in the session (read once, good for ten minutes). Saved
+  requests are ignored and the destination is always one of those two fixed addresses. Test:
+  `SignInLandingTest`, a whole code flow through the real `SecurityConfig`.
 - `CustomOidcUserService` is the class that actually runs, because Google's registration requests
   the `openid` scope. It rejects a missing or unverified email, auto-creates a CUSTOMER `User` on
   first sign-in (username = email, full name from the Google profile, `googleId` = subject),

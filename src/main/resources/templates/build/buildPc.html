@@ -391,7 +391,7 @@
     </div>
 </div>
 
-<div th:replace="~{fragments/auth :: authModal}"></div>
+<div th:replace="~{fragments/auth :: authModal(@{/build/sign-in})}"></div>
 
 <th:block th:replace="~{fragments/layout-app :: scripts}"></th:block>
 <th:block th:replace="~{fragments/layout-app :: app-script}"></th:block>

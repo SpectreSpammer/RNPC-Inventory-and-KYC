@@ -2,11 +2,12 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 
-<!-- Shared Log In / Sign Up modal. Include with th:replace="~{fragments/auth :: authModal}"
-     wherever an unauthenticated visitor needs to be prompted to sign in. This fragment renders
+<!-- Shared Log In / Sign Up modal. Include with th:replace="~{fragments/auth :: authModal(@{...})}"
+     wherever an unauthenticated visitor needs to be prompted to sign in, passing where the Google
+     button goes (/oauth2/authorization/google, or a route that leads there). This fragment renders
      the modal only, with no styling of its own - showing it is up to the including page's own JS
      (e.g. checking /api/auth/status). -->
-<div class="modal fade" id="authModal" th:fragment="authModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="authModal" th:fragment="authModal(signInUrl)" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header border-0 pb-0">
@@ -15,7 +16,7 @@
             <div class="modal-body px-4 pb-4 pt-0">
                 <div id="loginFeedback"></div>
 
-                <a class="btn-google" href="/oauth2/authorization/google">
+                <a class="btn-google" th:href="${signInUrl}">
                     <svg width="18" height="18" viewBox="0 0 48 48">
                         <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.6-6 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.5 6 29.5 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-3.5z"/>
                         <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.9 18.9 13 24 13c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.5 6 29.5 4 24 4c-7.4 0-13.8 4.2-17 10.3z"/>
