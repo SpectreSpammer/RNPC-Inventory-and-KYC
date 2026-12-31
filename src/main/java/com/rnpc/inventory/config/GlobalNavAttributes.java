@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 // Makes attributes every layout-app page needs available at render time, regardless of which
 // controller is rendering it - no client-side fetch, no flash of the wrong state while it resolves.
 //
-//  - navAuthenticated / navIsAdmin: the current user's role, for fragments/nav.html's admin-only
+//  - navAuthenticated / navIsAdmin: the current user's role, for the shared layout's admin-only
 //    menu items. Named with the nav prefix (not isAdmin) so this never collides with a controller's
 //    own same-named model attribute used for its own page content.
 //  - hasProfilePhoto: whether the topbar avatar (layout-app's user-avatar) should show the uploaded

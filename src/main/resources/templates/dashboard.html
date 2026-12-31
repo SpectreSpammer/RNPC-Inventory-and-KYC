@@ -17,7 +17,7 @@
           IMPORTANT (found the hard way while wiring this page - see chat): card.html/
           table-card.html/progress-card.html/empty-state.html's "content"/"action"/"actions"
           params are Thymeleaf fragment expressions (~{::#id}) meant for CROSS-FILE use (like
-          every other fragment in this app, e.g. fragments/nav.html). Referencing a same-template
+          every other fragment in this app, e.g. fragments/card.html). Referencing a same-template
           sibling <div id="x" hidden> from WITHIN this same page duplicates it - it renders once
           in its own original position (hidden attribute and all - which also makes the "active"
           copy invisible, since ~{::#id} carries the whole element's own attributes into the

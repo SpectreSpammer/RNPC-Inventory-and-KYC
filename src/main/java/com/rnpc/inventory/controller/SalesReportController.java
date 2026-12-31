@@ -27,7 +27,7 @@ public class SalesReportController {
 
     // Admin-only, same as every other admin-facing list (see AppointmentController,
     // OrderController) - revenue figures aren't something a customer account should see. The nav
-    // link is already hidden for non-admins (see fragments/nav.html); this is the actual guard.
+    // link is already hidden for non-admins (see fragments/layout-app); this is the actual guard.
     @GetMapping({"", "/"})
     public String showReport(Authentication authentication, Model model) throws JsonProcessingException {
         if (!isAdmin(authentication)) {

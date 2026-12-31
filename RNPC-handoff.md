@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 31 December 2026, 19:15 (Asia/Manila)
+**Last updated:** 31 December 2026, 19:44 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -611,8 +611,7 @@ rewrite; the sales report fixes; the data wipe.
   clicking "Delivery", the down arrow selects "Pickup"). Normal browser
   behaviour; it affects **every radio group in the app**, not just fulfilment.
   The Confirm Payment popup's fulfilment line only guards checkout.
-- The landing page's `demo.css` never loads (`th:href` in a static file), and
-  its `?error` message never fires.
+- The landing page's `?error` message never fires.
 - `/computer` free-text search covers only brand and model.
 - Category tabs on `/computer` don't update the address bar.
 - ~~The 404 page shows a stack trace~~ — **local only; it was not a public
@@ -629,8 +628,10 @@ rewrite; the sales report fixes; the data wipe.
   `application.properties`: it removes the local traces too.
 - Parts and laptop delete modals have unstyled buttons.
 - The PC builder's sign-in popup (`fragments/auth.html`) looks unstyled: its
-  Google button and divider are styled only in `demo.css` and the login page,
-  and `/build` loads neither. Read from the code, not seen on screen.
+  Google button and divider are styled only in the login page and the static
+  landing page, and `/build` loads neither. (`demo.css` had them too, but
+  `/build` never loaded it, so deleting that file changed nothing here.) Read
+  from the code, not seen on screen.
 - ~~An upload over 10 MB returns an empty response~~ — **DONE 29 Dec, checked by
   the owner in the running app.** Every upload box now refuses a too-large file
   in the browser; one global handler shows a "too large, nothing was saved" page
@@ -675,8 +676,9 @@ What the code does today:
 
 ### Old-layout conversion — audit results, 19 Dec
 
-All four use the old `fragments/nav.html` sidebar plus `demo.css` and plain
-Bootstrap, and hardcode the title, heading, badges, buttons and modals. Modern
+Three of the four are converted, and the old `fragments/nav.html` sidebar and
+`demo.css` are deleted (31 Dec); the landing page is left. At the audit all four
+used those two files plus plain Bootstrap, and hardcoded the title, heading, badges, buttons and modals. Modern
 pages take the sidebar, topbar, bell and popup from `layout-app`, plus
 `page-header`, `status-badge` and `money`.
 
@@ -720,14 +722,10 @@ pages take the sidebar, topbar, bell and popup from `layout-app`, plus
 - Page tests — checkout and confirmation have them now (`CheckoutPageTest`,
   `OrderPageTest`); the landing page has none.
 
-Afterwards `nav.html` and `demo.css` can both go. The PC builder's sign-in
-popup does not load `demo.css`, so deleting it changes nothing there (see the
-UI backlog).
-
 **Confirmation page, in three commits** (decided 31 Dec): (1) the shared popup
 keeps a card's ids apart from the page's — **done**; (2) move the page to the
 shared layout, with the same card style as the popup on Orders — **done**;
-(3) delete `nav.html` and `demo.css`. The card's own content (raw "Php 8760.0", badge
+(3) delete `nav.html` and `demo.css` — **done**. The card's own content (raw "Php 8760.0", badge
 wording) is left for later. The card is drawn two ways, the full page and the
 popup fragment, not five.
 
@@ -747,8 +745,10 @@ Checked by the owner in the running app, 31 Dec:
 - **Appointment page Upload Receipt — not checked.** No appointment was awaiting
   a receipt, so the button was not on the page. The admin's Reschedule button on
   an appointment page goes through the same mechanism, if a check is wanted.
-- The support labels and the converted confirmation page are **not yet checked
-  in the running app.**
+- **Converted confirmation page — passed.** Sidebar, top bar and bell work, the
+  menu button collapses and expands, and the card matches the Orders popup apart
+  from its width.
+- The support labels are **not yet checked in the running app.**
 
 ### Backlog — housekeeping
 

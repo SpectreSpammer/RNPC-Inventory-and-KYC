@@ -3,9 +3,9 @@
 <body>
 
 <!-- Shared Log In / Sign Up modal. Include with th:replace="~{fragments/auth :: authModal}"
-     wherever an unauthenticated visitor needs to be prompted to sign in (see demo.css for its
-     styling). This fragment only renders the modal itself - showing it is up to the including
-     page's own JS (e.g. checking /api/auth/status). -->
+     wherever an unauthenticated visitor needs to be prompted to sign in. This fragment renders
+     the modal only, with no styling of its own - showing it is up to the including page's own JS
+     (e.g. checking /api/auth/status). -->
 <div class="modal fade" id="authModal" th:fragment="authModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">

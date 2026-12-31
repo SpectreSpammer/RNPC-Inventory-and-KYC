@@ -52,8 +52,7 @@ class SlideOverMenuTest {
         assertEquals(List.of(SHELL), matching(all, "nav-open"));
         assertEquals(List.of(SHELL), matching(all, "sidebar\\.inert"));
         assertEquals(List.of(SHELL), matching(all, "getElementById\\('sidebarToggle'\\)"));
-        // nav.html is the old layout's own sidebar, on the unconverted pages; it has no menu button.
-        assertEquals(List.of(SHELL, "fragments/nav.html"), matching(all, "\\.sidebar\\s*[{,.]"));
+        assertEquals(List.of(SHELL), matching(all, "\\.sidebar\\s*[{,.]"));
     }
 
     @Test
