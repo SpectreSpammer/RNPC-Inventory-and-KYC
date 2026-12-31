@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 31 December 2026, 19:49 (Asia/Manila)
+**Last updated:** 31 December 2026, 20:08 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -57,7 +57,7 @@ midnight, start the new day's file around 23:45.
 | Database | MariaDB 10.4.32 via XAMPP, localhost |
 | App port | 9090 |
 | Build | Maven |
-| Tests | 779 passing as of 31 Dec (`InventoryApplicationTests` excluded) |
+| Tests | 783 passing as of 31 Dec (`InventoryApplicationTests` excluded) |
 | Dev tooling | Spring DevTools active, LiveReload on 35729 |
 | Time zone | `TimeZone.setDefault(Asia/Manila)` pinned as the first line of `main()` |
 | Deploy | Railway — **paused**. Pushes deploy nothing right now. |
@@ -522,15 +522,15 @@ rewrite; the sales report fixes; the data wipe.
    264px, would leave ~110px of content on a 375px phone. Recorded in
    CLAUDE.md as an outstanding task: viewport plus a small-screen sidebar,
    done together. **Done 28 Dec** (item 8 in section 7).
-3. **A PC build in progress is lost** — two ways, grouped because one fix should
-   cover both: keep the build in browser storage and have the builder restore it.
-   - **Leaving the builder** (reported by the owner, 31 Dec): add parts, open
-     Repairs or Orders, come back, and the build is empty. **Cause, read from the
-     code:** the choices are held only in page memory (`const selected = {}` in
-     `buildPc.html`), so every load of the page starts empty.
-   - **After sign-in:** ordering while signed out does save the build to browser
-     storage, but only the landing page reads it back, and signing in sends the
-     customer to the dashboard. So not the same cause as the one above.
+3. **A PC build in progress is lost** — two commits.
+   - **Commit 1, built 31 Dec, not yet checked by the owner:** the picks are kept
+     in the tab's `sessionStorage` and restored when the builder loads, so they
+     survive the sidebar, Back, reload, checkout and signing in. "Load in Picker"
+     replaces the picks instead of adding to them, and `?loadBuildId=` is taken
+     off the address. The old resume-after-sign-in code, which only the landing
+     page ran and nothing led to, is removed. Picks are kept after ordering.
+   - **Commit 2, not started:** return to the builder after signing in from it.
+     Today sign-in still lands on the dashboard.
 4. **"Request Receipt" does nothing** when the order popup is opened from the
    admin dashboard or from the bell on most pages.
 5. **Double orders** — "Paid" stays clickable while the order is being sent.
@@ -643,6 +643,9 @@ rewrite; the sales report fixes; the data wipe.
   anything up to 10 MB is stored as a part's photo. Client photos, repair photos
   and receipts are checked. Admin-only upload routes.
 - An empty file counts as "no upload" with no warning to the user.
+- Placing an order does not check stock: an out-of-stock part cannot be added in
+  the builder, but one that sells out after it was picked, or one from a saved
+  build, can still be ordered. Read from the code, not reproduced.
 
 ### Backlog — orders, sales, data
 

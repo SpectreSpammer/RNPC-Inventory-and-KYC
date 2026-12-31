@@ -1406,6 +1406,12 @@ have no test and are checked by hand.
   `OrderService.REQUIRED_BUILD_SLOTS` (GPU and the second storage slot are optional); reuse
   `OrderService.countFilledBuildSlots` / `hasAllBuildCategories` / `isFullBuild` rather than
   re-listing categories.
+  **The build in progress is kept in the tab's `sessionStorage`** (`rnpcBuildDraft`, category ->
+  componentId, written by `refreshAfterSelectionChange`), so it survives leaving the page, reloading
+  and signing in. It goes when the tab closes, and placing an order does not clear it. A new way of
+  changing `selected` must go through `refreshAfterSelectionChange`. `?loadBuildId=` ("Load in
+  Picker", the dashboard's "Continue Build") replaces the picks and is then taken off the address.
+  Test: `BuildDraftTest`; Maven runs no JavaScript, so check it in a browser after changing it.
 - **Orders** - `OrderController` (`/order`). Checkout re-reads brand/model/price from the live
   catalog in `OrderService.resolveSelections`, so a tampered client-side price can never be
   persisted. There is no payment gateway: a checkout submit is the customer's payment claim

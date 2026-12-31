@@ -492,6 +492,40 @@ let pickerSort = 'relevance';
 let pickerAvailability = 'all';
 let pickerFieldFilterState = {};
 
+// The build in progress is kept for this browser tab, so it survives leaving the page, reloading
+// and signing in. Only category -> componentId is stored; the parts are looked up in ALL_PARTS
+// again, so prices are current and a part that has been deleted drops out.
+const DRAFT_KEY = 'rnpcBuildDraft';
+
+function applySelections(selections) {
+    CATEGORY_ORDER.forEach(function (category) {
+        const componentId = selections[category];
+        const part = ALL_PARTS.find(function (p) {
+            return p.componentId === componentId && p.category === actualCategory(category);
+        });
+        if (part) selected[category] = part;
+    });
+}
+
+function clearSelections() {
+    Object.keys(selected).forEach(function (key) { delete selected[key]; });
+}
+
+// Storage can be switched off in the browser; the builder then works as before, just not kept.
+function saveDraft() {
+    const ids = {};
+    Object.keys(selected).forEach(function (category) { ids[category] = selected[category].componentId; });
+    try {
+        sessionStorage.setItem(DRAFT_KEY, JSON.stringify(ids));
+    } catch (e) { }
+}
+
+function restoreDraft() {
+    try {
+        applySelections(JSON.parse(sessionStorage.getItem(DRAFT_KEY)) || {});
+    } catch (e) { }
+}
+
 function escapeHtml(str) {
     if (str === null || str === undefined) return '';
     return String(str)
@@ -660,6 +694,7 @@ function renderGpuHint() {
 }
 
 function refreshAfterSelectionChange() {
+    saveDraft();
     renderCategoryRail();
     renderBuildSummary();
     renderCompatMessages();
@@ -676,7 +711,7 @@ function removePart(category) {
 }
 
 function resetBuild() {
-    Object.keys(selected).forEach(function (key) { delete selected[key]; });
+    clearSelections();
     refreshAfterSelectionChange();
 }
 
@@ -1073,20 +1108,6 @@ document.addEventListener('DOMContentLoaded', function () {
             CASE: 'orderCaseId',
             COOLER: 'orderCoolerId'
         };
-        // Matches the request-param names /order/review actually expects, used to rebuild the
-        // pending order into a real form on the landing page once the user signs in.
-        const paramByCategory = {
-            CPU: 'cpuId',
-            GPU: 'gpuId',
-            MOTHERBOARD: 'motherboardId',
-            RAM: 'ramId',
-            STORAGE_SSD: 'storageSsdId',
-            STORAGE_HDD: 'storageHddId',
-            PSU: 'psuId',
-            CASE: 'caseId',
-            COOLER: 'coolerId'
-        };
-
         const hasAnySelection = CATEGORY_ORDER.some(function (category) { return !!selected[category]; });
         if (!hasAnySelection) return;
 
@@ -1105,13 +1126,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     return;
                 }
 
-                // Not signed in - save the build so the landing page can resume it automatically
-                // right after login/sign-up, then prompt for sign-in instead of ordering.
-                const pending = {};
-                CATEGORY_ORDER.forEach(function (category) {
-                    if (selected[category]) pending[paramByCategory[category]] = selected[category].componentId;
-                });
-                sessionStorage.setItem('pendingOrder', JSON.stringify(pending));
+                // Not signed in. The picks are already kept for this tab, so just ask them to sign in.
                 bootstrap.Modal.getOrCreateInstance(document.getElementById('authModal')).show();
             })
             .catch(function () {
@@ -1120,8 +1135,8 @@ document.addEventListener('DOMContentLoaded', function () {
             });
     });
 
-    // Save Build - same paramByCategory mapping and /api/auth/status gate "Continue to Summary"
-    // already uses, but posts to /build/my-builds instead once a name is confirmed.
+    // Save Build - same /api/auth/status gate "Continue to Summary" already uses, but posts to
+    // /build/my-builds instead once a name is confirmed.
     document.getElementById('saveBuildBtn').addEventListener('click', function () {
         const hasAnySelection = CATEGORY_ORDER.some(function (category) { return !!selected[category]; });
         if (!hasAnySelection) {
@@ -1162,35 +1177,44 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('saveBuildForm').submit();
     });
 
+    restoreDraft();
+
     // ?loadBuildId=X (from the My Builds page's "Load in Picker") - resolves each saved
     // category/componentId against the catalog this page already has loaded (ALL_PARTS) rather
-    // than trusting a stale price/brand from storage.
+    // than trusting a stale price/brand from storage. The saved build replaces the picks.
     (function () {
-        const loadBuildId = new URLSearchParams(window.location.search).get('loadBuildId');
+        const params = new URLSearchParams(window.location.search);
+        const loadBuildId = params.get('loadBuildId');
         if (!loadBuildId) return;
+
+        // Taken off the address once the load has been tried, so that a reload or Back keeps the
+        // picks made since instead of loading the saved build over them again.
+        function forgetLoadBuildId() {
+            params.delete('loadBuildId');
+            const query = params.toString();
+            history.replaceState(history.state, '', window.location.pathname + (query ? '?' + query : ''));
+        }
 
         fetch('/build/my-builds/' + encodeURIComponent(loadBuildId) + '/load')
             .then(function (res) { return res.ok ? res.json() : Promise.reject(); })
             .then(function (result) {
-                Object.keys(result.selections || {}).forEach(function (category) {
-                    const componentId = result.selections[category];
-                    const part = ALL_PARTS.find(function (p) {
-                        return p.componentId === componentId && p.category === actualCategory(category);
-                    });
-                    if (part) selected[category] = part;
-                });
+                clearSelections();
+                applySelections(result.selections || {});
                 refreshAfterSelectionChange();
+                forgetLoadBuildId();
                 if (result.unavailableLabels && result.unavailableLabels.length > 0) {
                     alert('Some items from that saved build are no longer available and were skipped:\n'
                         + result.unavailableLabels.join('\n'));
                 }
             })
             .catch(function () {
+                forgetLoadBuildId();
                 alert('Could not load that saved build.');
             });
     })();
 
     renderBuildSummary();
+    renderCompatMessages();
     activateCategory('CPU');
 
     document.getElementById('pickerSearch').addEventListener('input', function () {

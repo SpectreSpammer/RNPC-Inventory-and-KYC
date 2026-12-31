@@ -220,28 +220,6 @@
                         welcomeMessage.appendChild(document.createTextNode('Hi ' + data.displayName + ','));
                         welcomeMessage.appendChild(document.createElement('br'));
                         welcomeMessage.appendChild(document.createTextNode('Welcome to our repair shop. Please use the navigation menu on the left to explore our services.'));
-
-                        // Resume a build that was interrupted by "you need to sign in first" on
-                        // /build (see buildPc.html's Order Now handler) - now that login/sign-up
-                        // succeeded, send them straight into order review instead of stopping here.
-                        var pendingOrderJson = sessionStorage.getItem('pendingOrder');
-                        if (pendingOrderJson) {
-                            sessionStorage.removeItem('pendingOrder');
-                            var pendingOrder = JSON.parse(pendingOrderJson);
-                            var resumeForm = document.createElement('form');
-                            resumeForm.method = 'post';
-                            resumeForm.action = '/order/review';
-                            Object.keys(pendingOrder).forEach(function (paramName) {
-                                var input = document.createElement('input');
-                                input.type = 'hidden';
-                                input.name = paramName;
-                                input.value = pendingOrder[paramName];
-                                resumeForm.appendChild(input);
-                            });
-                            document.body.appendChild(resumeForm);
-                            resumeForm.submit();
-                            return;
-                        }
                     } else {
                         authBar.innerHTML = '<button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#authModal">Log In</button>';
                         if (!hasFeedback) {
