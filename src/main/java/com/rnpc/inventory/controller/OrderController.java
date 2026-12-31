@@ -208,7 +208,7 @@ public class OrderController {
         }
 
         loadCheckoutModel(model, selections);
-        addCheckoutShell(authentication, model);
+        addPageShell(authentication, model);
         model.addAttribute("checkoutDto", new CheckoutDto());
         return "orders/orderCheckout";
     }
@@ -251,7 +251,7 @@ public class OrderController {
 
         if (result.hasErrors()) {
             loadCheckoutModel(model, selections);
-            addCheckoutShell(authentication, model);
+            addPageShell(authentication, model);
             return "orders/orderCheckout";
         }
 
@@ -300,7 +300,7 @@ public class OrderController {
                             HttpServletRequest request, Model model) {
         Order order = accessibleOrder(id, authentication, request);
         model.addAttribute("order", order);
-        model.addAttribute("currentUsername", isSignedIn(authentication) ? authentication.getName() : null);
+        addPageShell(authentication, model);
         return "orders/orderConfirmation";
     }
 
@@ -524,8 +524,9 @@ public class OrderController {
         return order;
     }
 
-    // The layout around the checkout form: who the menu and the bell belong to, if anyone.
-    private void addCheckoutShell(Authentication authentication, Model model) {
+    // The layout around the checkout form and the order page: who the menu and the bell belong to,
+    // if anyone.
+    private void addPageShell(Authentication authentication, Model model) {
         model.addAttribute("currentUsername", isSignedIn(authentication) ? authentication.getName() : null);
         addTopbar(authentication, model);
     }

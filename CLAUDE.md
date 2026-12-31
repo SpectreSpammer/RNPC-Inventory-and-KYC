@@ -1766,13 +1766,19 @@ all five `appointments/`, both `orders/` index pages, `build/`, `repairs/repairI
 `sales/salesReport.html`, `search/searchResults.html`,
 `profile/profileEdit.html`, all three
 `support/`, all three `clients/`, both `tickets/`, `notifications/notificationIndex.html`,
-`orders/orderCheckout.html`, and all 63 `products/` templates (below). Still unconverted:
-`orders/orderConfirmation.html` and `login/login.html`.
+`orders/orderCheckout.html`, `orders/orderConfirmation.html`, and all 63 `products/` templates
+(below). Still unconverted: `login/login.html`.
 When converting a page, follow one that's already done rather than inventing a new structure.
+
+**The order page** (`orderConfirmation.html`, `GET /order/{id}`) is the shared layout around the
+`orderCard` fragment, which is also what `GET /order/{id}/modal` returns for every popup - the Orders
+lists, dashboards, search and the bell - so a change to the card moves both. The page loads the same
+stylesheets as the Orders page to look like that popup. "Request Receipt" is the page's own script.
+Test: `OrderPageTest`.
 
 **Checkout** (`orderCheckout.html`, styled by `static/css/checkout.css`) is reached only by `POST
 /order/review`, and `/order/place` renders it again when the form has errors - both add the shell's
-data through `OrderController.addCheckoutShell`. Its form field names are the contract with
+data through `OrderController.addPageShell`. Its form field names are the contract with
 `/order/place`; `CheckoutPageTest` lists them. The Confirm Payment popup repeats what is about to be
 sent - payment method, reference number and fulfilment ("Pickup at the shop", or "Delivery to:" the
 address, red when none is entered) - so keep it in step with the form.
@@ -1854,9 +1860,8 @@ Three layers, outermost first.
 1. **In the browser**, `static/js/upload-limit.js` empties a file box as soon as a file over its
    limit is chosen and says why, so nothing typed is lost. The default is 10 MB (parts photos);
    `data-max-mb="5"` on receipts, client photos and repair photos; `data-own-size-check` on the two
-   pages with a check of their own (support, profile photo). `layout-app :: scripts` loads it, and
-   `orderConfirmation` loads it itself. A new upload box
-   outside `products/` must say which it is, or `UploadLimitTemplatesTest` fails. Maven does not run
+   pages with a check of their own (support, profile photo). `layout-app :: scripts` loads it. A new
+   upload box outside `products/` must say which it is, or `UploadLimitTemplatesTest` fails. Maven does not run
    the script, so check it in a browser after changing it.
 2. **The app's own 5 MB rules** (`ImageUploadValidator`, `ProfilePhotoService`) answer with a form
    message. Parts photos have no size rule of their own.
@@ -1974,9 +1979,8 @@ Found and deliberately left for their own batches. Do not fix one as a side effe
 
 - **`/computer` searches only brand and model**, while the removed list pages searched every column
   (the socket on CPUs, the efficiency rating on PSUs). Worth adding to `/computer` later.
-- **Still cramped on a phone.** The PC builder's banner and step bar don't fit at 375px. Order
-  confirmation and `static/index.html` are on the old layout and have no viewport tag, and neither
-  does `/preview`.
+- **Still cramped on a phone.** The PC builder's banner and step bar don't fit at 375px.
+  `static/index.html` is on the old layout and has no viewport tag, and neither does `/preview`.
 - **No CSRF protection.** Disabled app-wide and no form carries a token, so another site can submit
   any of this app's forms with a signed-in person's session.
 - **Mark Paid doesn't check the order's status.** `OrderService.markAsPaid` will set any order PAID, so

@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 31 December 2026, 18:32 (Asia/Manila)
+**Last updated:** 31 December 2026, 19:15 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -57,7 +57,7 @@ midnight, start the new day's file around 23:45.
 | Database | MariaDB 10.4.32 via XAMPP, localhost |
 | App port | 9090 |
 | Build | Maven |
-| Tests | 775 passing as of 31 Dec (`InventoryApplicationTests` excluded) |
+| Tests | 779 passing as of 31 Dec (`InventoryApplicationTests` excluded) |
 | Dev tooling | Spring DevTools active, LiveReload on 35729 |
 | Time zone | `TimeZone.setDefault(Asia/Manila)` pinned as the first line of `main()` |
 | Deploy | Railway — **paused**. Pushes deploy nothing right now. |
@@ -442,9 +442,7 @@ same database, and phone usability.
    is now one, in `layout-app.html`. **Correction to an earlier note:** the
    repair-form client search box was 29px wide at 375px only with the sidebar
    expanded — one tap on the menu button made it 217px. It is 293px now.
-   Still cramped: the PC builder's banner and step bar. Order confirmation is on
-   the old layout and unchanged (notifications was converted 30 Dec, checkout
-   31 Dec).
+   Still cramped: the PC builder's banner and step bar.
    Checked in a browser: desktop pages unchanged and the icon strip still
    remembered; at 375px the menu slides over, opens its submenus and closes
    on an outside tap, the Orders table scrolls inside its card, and the
@@ -471,8 +469,8 @@ item has crept back in, and that nothing beyond "Mugiwara" identifies the owner.
 
 13. **MySQL as a Windows service** so backups stop depending on XAMPP being
    open at 12:30. Also delete the ~24 `.FAILED` backup files.
-14. The old-layout conversions. Notifications (30 Dec) and checkout (31 Dec) are
-    done; order confirmation is next.
+14. The old-layout conversions. Notifications (30 Dec), checkout and order
+    confirmation (31 Dec) are done; the landing and login pages remain.
 15. **The data wipe and clean test pass.** The owner wants this once features
    are finished — and it should happen before testers get real-looking data.
 
@@ -567,10 +565,9 @@ rewrite; the sales report fixes; the data wipe.
 
 ### Backlog — UI and UX
 
-- Two pages still on the old layout: `orderConfirmation` (290 lines) and the
-  landing page (`index.html`, 286, a static file not a template). A **third**,
-  `login/login.html`, was found in the audit and has two sign-in mockups already;
-  do it alongside the landing page. Checkout was converted 31 Dec.
+- Still on the old layout: the landing page (`index.html`, 286 lines, a static
+  file not a template) and `login/login.html`, which was found in the audit and
+  has two sign-in mockups already. Do them together.
 - One state, two labels: the Orders list calls an order "Awaiting Payment"
   (`status-badge.html`, and the Status filter on both Orders pages) while the
   popup calls the same order "Payment Verification"
@@ -687,10 +684,10 @@ pages take the sidebar, topbar, bell and popup from `layout-app`, plus
 |---|---|---|---|---|
 | ~~Notifications~~ **done 30 Dec** | `notificationIndex.html` | `search/searchResults.html` | **Low** | Mostly removes code — drops its own popup and script for the shared ones |
 | ~~Checkout~~ **done 31 Dec** | `orderCheckout.html` | `appointments/appointmentCreate.html` | **Medium** | Multipart POST to `/order/place`, receipt upload, QR script, confirm-payment popup. Self-contained though |
-| Confirmation | `orderConfirmation.html` | `appointments/appointmentView.html` | **High** | Its `orderCard` block is also the popup on Orders, both dashboards, search and the bell — one change moves five surfaces |
+| ~~Confirmation~~ **done 31 Dec** | `orderConfirmation.html` | `appointments/appointmentView.html` | **High** | Its `orderCard` block is also the popup on Orders, both dashboards, search and the bell — one change moves five surfaces |
 | Landing | `index.html` | nothing close | **High** | Static file, not a template. A rewrite, and it needs decisions first |
 
-**Recommended order: ~~Notifications~~ → ~~Checkout~~ → Confirmation → Landing.**
+**Recommended order: ~~Notifications~~ → ~~Checkout~~ → ~~Confirmation~~ → Landing.**
 
 **Decided 30 Dec:** the shared sidebar gets no Notifications entry. The bell's
 "View All" is the route, as on other platforms.
@@ -720,8 +717,8 @@ pages take the sidebar, topbar, bell and popup from `layout-app`, plus
 - One "Request Receipt" handler for orders that doesn't fire twice on
   appointment pages.
 - One payment block (QR, reference, receipt) shared by checkout and booking.
-- Page tests — checkout has them now (`CheckoutPageTest`); confirmation and the
-  landing page have none.
+- Page tests — checkout and confirmation have them now (`CheckoutPageTest`,
+  `OrderPageTest`); the landing page has none.
 
 Afterwards `nav.html` and `demo.css` can both go. The PC builder's sign-in
 popup does not load `demo.css`, so deleting it changes nothing there (see the
@@ -729,17 +726,29 @@ UI backlog).
 
 **Confirmation page, in three commits** (decided 31 Dec): (1) the shared popup
 keeps a card's ids apart from the page's — **done**; (2) move the page to the
-shared layout, with the same card style as the popup on Orders; (3) delete
-`nav.html` and `demo.css`. The card's own content (raw "Php 8760.0", badge
+shared layout, with the same card style as the popup on Orders — **done**;
+(3) delete `nav.html` and `demo.css`. The card's own content (raw "Php 8760.0", badge
 wording) is left for later. The card is drawn two ways, the full page and the
 popup fragment, not five.
 
-Commit 1 also fixed two live faults, reproduced in a test copy before the
-change: after opening another order or appointment from the bell, the booking
-form's "Upload the Receipt" label fed the hidden popup, and an appointment
-page's Upload Receipt button greyed out the screen with no window on it. A
-draft of the converted page sent Mark as Paid and a receipt upload to the
-page's order instead of the popup's. **Not yet checked in the running app.**
+Commit 1 also fixed live faults, reproduced in a test copy: after opening
+another record from the bell, the booking form's "Upload the Receipt" label fed
+the hidden popup, an appointment page's Upload Receipt and Reschedule buttons
+greyed out the screen with no window on it, and the support ticket page's Reply
+and Status labels did nothing. A draft of the converted page without the fix
+sent Mark as Paid and a receipt upload to the page's order instead of the
+popup's.
+
+Checked by the owner in the running app, 31 Dec:
+
+- **Booking form receipt label — passed.** After viewing an order from the bell
+  and closing it, the file went into the booking form's own box and showed in
+  the Appointment Summary. The booking was not submitted.
+- **Appointment page Upload Receipt — not checked.** No appointment was awaiting
+  a receipt, so the button was not on the page. The admin's Reschedule button on
+  an appointment page goes through the same mechanism, if a check is wanted.
+- The support labels and the converted confirmation page are **not yet checked
+  in the running app.**
 
 ### Backlog — housekeeping
 
