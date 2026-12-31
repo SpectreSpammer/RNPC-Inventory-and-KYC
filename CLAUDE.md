@@ -1526,6 +1526,14 @@ have no test and are checked by hand.
   never give it a second one, because two Bootstrap instances on one popup can leave the grey
   backdrop stuck. Its own script only does "Request Receipt", which the shared handler does not.
   Test: `NotificationPageTest`.
+  ⚠️ **A fetched card can carry the same ids as the page under it** (another order's confirm
+  buttons, the booking form's receipt box), and a button or label reaches the first one on the page -
+  so a popup button could act on the page's record. The shared handler therefore prefixes every id in
+  the card with `popup-` as it arrives, along with the `for` and `data-bs-target` pointing at it. So
+  never look a card's id up by its original name from a page script, and a card that refers to its
+  own ids any other way (`aria-labelledby`, `href="#…"`) needs the handler taught that first. No
+  page adds renaming of its own. `PopupCardIdsTest` guards the templates; Maven runs no JavaScript,
+  so check the clicks in a browser after changing it.
 - **Search** - `SearchController` (`/search`, `/search/suggest`), signed-in customers only (admins
   are redirected). `SearchService` filters only the four already-per-user lists (orders, repairs,
   appointments, saved builds) in memory; it never calls a get-all method or a repository directly.
@@ -1772,13 +1780,7 @@ address, red when none is entered) - so keep it in step with the form.
 holds every submit and calls `window.openPaymentConfirmation`, which the popup script sets only once
 the popup is built; if that is not there it shows "Couldn't load the confirmation step. Refresh the
 page and try again." Only "Yes, I've Paid" sends (`form.submit()`). Keep the inline script free of
-anything downloaded, or a blocked CDN would let a payment through unconfirmed. ⚠️ An order card fetched into the bell's popup has
-its own `id="receiptFile"`, the same id as the form's box. So the popup (`notifDetailModal`) sits
-**after** the form here, and a small script in the page renames the card's copy (and its label) to
-`popup-receiptFile` as it arrives, or the card's label, "Receipt image for order …", would open the
-form's file chooser. Maven runs no JavaScript: after changing either, sign in as a customer, open
-your own unpaid order from the bell on this page, press "Upload Receipt", click the words "Receipt
-image for order …" and check the file you pick lands in the popup's box, not the form's.
+anything downloaded, or a blocked CDN would let a payment through unconfirmed.
 
 `products/` holds 63 templates, all converted: 19 at the top level, 24 in `products/laptop/` and 20
 in `products/cellphone/`.

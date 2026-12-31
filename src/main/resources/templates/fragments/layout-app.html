@@ -708,6 +708,22 @@
             var notifDetailModalBody = document.getElementById('notifDetailModalBody');
             var notifFragmentUrls = { ORDER: '/order/', REPAIR: '/repair/', APPOINTMENT: '/appointment/', SUPPORT_TICKET: '/support/tickets/' };
 
+            // A fetched card brings its own ids (its windows and fields), and the page underneath can
+            // hold the same ones - another order, or the booking form. A button or label then reaches
+            // whichever comes first, so every id in the card is prefixed, with what points at it.
+            var keepCardIdsApart = function (card) {
+                card.querySelectorAll('[id]').forEach(function (el) {
+                    var id = el.id;
+                    el.id = 'popup-' + id;
+                    card.querySelectorAll('[for="' + id + '"]').forEach(function (label) {
+                        label.htmlFor = el.id;
+                    });
+                    card.querySelectorAll('[data-bs-target="#' + id + '"]').forEach(function (button) {
+                        button.setAttribute('data-bs-target', '#' + el.id);
+                    });
+                });
+            };
+
             document.addEventListener('click', function (e) {
                 var item = e.target.closest('.notif-dropdown-item, .search-result-link, .notif-item');
                 if (!item) { return; }
@@ -725,6 +741,7 @@
                     .then(function (res) { return res.text(); })
                     .then(function (html) {
                         notifDetailModalBody.innerHTML = html;
+                        keepCardIdsApart(notifDetailModalBody);
                         if (window.feather) { feather.replace(); }
                     })
                     .catch(function () {

@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 31 December 2026, 17:56 (Asia/Manila)
+**Last updated:** 31 December 2026, 18:32 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -57,7 +57,7 @@ midnight, start the new day's file around 23:45.
 | Database | MariaDB 10.4.32 via XAMPP, localhost |
 | App port | 9090 |
 | Build | Maven |
-| Tests | 772 passing as of 31 Dec (`InventoryApplicationTests` excluded) |
+| Tests | 775 passing as of 31 Dec (`InventoryApplicationTests` excluded) |
 | Dev tooling | Spring DevTools active, LiveReload on 35729 |
 | Time zone | `TimeZone.setDefault(Asia/Manila)` pinned as the first line of `main()` |
 | Deploy | Railway — **paused**. Pushes deploy nothing right now. |
@@ -631,6 +631,9 @@ rewrite; the sales report fixes; the data wipe.
   production then. Do not set `include-stacktrace=never` in
   `application.properties`: it removes the local traces too.
 - Parts and laptop delete modals have unstyled buttons.
+- The PC builder's sign-in popup (`fragments/auth.html`) looks unstyled: its
+  Google button and divider are styled only in `demo.css` and the login page,
+  and `/build` loads neither. Read from the code, not seen on screen.
 - ~~An upload over 10 MB returns an empty response~~ — **DONE 29 Dec, checked by
   the owner in the running app.** Every upload box now refuses a too-large file
   in the browser; one global handler shows a "too large, nothing was saved" page
@@ -720,8 +723,23 @@ pages take the sidebar, topbar, bell and popup from `layout-app`, plus
 - Page tests — checkout has them now (`CheckoutPageTest`); confirmation and the
   landing page have none.
 
-Afterwards `nav.html` can go. Check the sign-in popup styles in `demo.css`
-before deleting that file: the PC builder uses the popup.
+Afterwards `nav.html` and `demo.css` can both go. The PC builder's sign-in
+popup does not load `demo.css`, so deleting it changes nothing there (see the
+UI backlog).
+
+**Confirmation page, in three commits** (decided 31 Dec): (1) the shared popup
+keeps a card's ids apart from the page's — **done**; (2) move the page to the
+shared layout, with the same card style as the popup on Orders; (3) delete
+`nav.html` and `demo.css`. The card's own content (raw "Php 8760.0", badge
+wording) is left for later. The card is drawn two ways, the full page and the
+popup fragment, not five.
+
+Commit 1 also fixed two live faults, reproduced in a test copy before the
+change: after opening another order or appointment from the bell, the booking
+form's "Upload the Receipt" label fed the hidden popup, and an appointment
+page's Upload Receipt button greyed out the screen with no window on it. A
+draft of the converted page sent Mark as Paid and a receipt upload to the
+page's order instead of the popup's. **Not yet checked in the running app.**
 
 ### Backlog — housekeeping
 

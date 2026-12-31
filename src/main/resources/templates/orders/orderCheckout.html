@@ -170,9 +170,6 @@
     </div>
     </main>
 
-    <!-- The bell's popup sits after the form on purpose: an order card it fetches carries its own
-         receiptFile box, and the form's must stay the first one on the page. The script below
-         renames the card's copy. -->
     <div th:replace="~{fragments/layout-app :: notifDetailModal}"></div>
 </div>
 
@@ -201,24 +198,6 @@
 <th:block th:replace="~{fragments/layout-app :: app-script}"></th:block>
 <script th:src="@{/js/phone-format.js}"></script>
 <script th:src="@{/js/payment-qr.js}"></script>
-<script>
-    // A card the bell's popup fetches can reuse an id this page already has: the order card has its
-    // own receiptFile box, and its label would then open the form's box. Rename the card's copy, and
-    // the label pointing at it, as it arrives.
-    document.addEventListener('DOMContentLoaded', function () {
-        const popup = document.getElementById('notifDetailModalBody');
-        new MutationObserver(function () {
-            popup.querySelectorAll('input[id], select[id], textarea[id]').forEach(function (box) {
-                const id = box.id;
-                if (document.querySelectorAll('[id="' + id + '"]').length < 2) return;
-                box.id = 'popup-' + id;
-                popup.querySelectorAll('label[for="' + id + '"]').forEach(function (label) {
-                    label.htmlFor = box.id;
-                });
-            });
-        }).observe(popup, { childList: true, subtree: true });
-    });
-</script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const form = document.getElementById('checkoutForm');

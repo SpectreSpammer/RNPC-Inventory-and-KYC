@@ -154,10 +154,6 @@ class CheckoutPageTest {
                 "confirmPaidBtn", "confirmFulfilment")) {
             assertEquals(1, count(html, "id=\"" + id + "\""), id);
         }
-        // The bell's popup comes after the form, so a card it fetches cannot take over the form's ids.
-        assertTrue(html.indexOf("id=\"notifDetailModal\"") > html.indexOf("</form>"));
-        // And the card's own copy of an id is renamed as it arrives (checked in a browser).
-        assertTrue(html.contains("box.id = 'popup-' + id;"));
         assertPaidFailsClosed(html);
     }
 
