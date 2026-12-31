@@ -1757,10 +1757,27 @@ all five `appointments/`, both `orders/` index pages, `build/`, `repairs/repairI
 `repairs/customerRepairIndex.html`, `repairs/repairEdit.html`, `repairs/repairCreate.html`,
 `sales/salesReport.html`, `search/searchResults.html`,
 `profile/profileEdit.html`, all three
-`support/`, all three `clients/`, both `tickets/`, `notifications/notificationIndex.html`, and all
-63 `products/` templates (below). Still unconverted: `orders/orderCheckout.html` and
-`orderConfirmation.html`, and `login/login.html`.
+`support/`, all three `clients/`, both `tickets/`, `notifications/notificationIndex.html`,
+`orders/orderCheckout.html`, and all 63 `products/` templates (below). Still unconverted:
+`orders/orderConfirmation.html` and `login/login.html`.
 When converting a page, follow one that's already done rather than inventing a new structure.
+
+**Checkout** (`orderCheckout.html`, styled by `static/css/checkout.css`) is reached only by `POST
+/order/review`, and `/order/place` renders it again when the form has errors - both add the shell's
+data through `OrderController.addCheckoutShell`. Its form field names are the contract with
+`/order/place`; `CheckoutPageTest` lists them. The Confirm Payment popup repeats what is about to be
+sent - payment method, reference number and fulfilment ("Pickup at the shop", or "Delivery to:" the
+address, red when none is entered) - so keep it in step with the form.
+⚠️ **"Paid" fails closed.** It never sends the form itself. A small inline script right after the form
+holds every submit and calls `window.openPaymentConfirmation`, which the popup script sets only once
+the popup is built; if that is not there it shows "Couldn't load the confirmation step. Refresh the
+page and try again." Only "Yes, I've Paid" sends (`form.submit()`). Keep the inline script free of
+anything downloaded, or a blocked CDN would let a payment through unconfirmed. ⚠️ An order card fetched into the bell's popup has
+its own `id="receiptFile"`, the same id as the form's box. So the popup (`notifDetailModal`) sits
+**after** the form here, and a small script in the page renames the card's copy (and its label) to
+`popup-receiptFile` as it arrives, or one label would open the other's file chooser. Maven runs no
+JavaScript: after changing either, open an unpaid order from the bell on this page and click both
+"Upload" labels.
 
 `products/` holds 63 templates, all converted: 19 at the top level, 24 in `products/laptop/` and 20
 in `products/cellphone/`.
@@ -1835,7 +1852,7 @@ Three layers, outermost first.
    limit is chosen and says why, so nothing typed is lost. The default is 10 MB (parts photos);
    `data-max-mb="5"` on receipts, client photos and repair photos; `data-own-size-check` on the two
    pages with a check of their own (support, profile photo). `layout-app :: scripts` loads it, and
-   `orderCheckout` and `orderConfirmation` load it themselves. A new upload box
+   `orderConfirmation` loads it itself. A new upload box
    outside `products/` must say which it is, or `UploadLimitTemplatesTest` fails. Maven does not run
    the script, so check it in a browser after changing it.
 2. **The app's own 5 MB rules** (`ImageUploadValidator`, `ProfilePhotoService`) answer with a form
@@ -1954,9 +1971,9 @@ Found and deliberately left for their own batches. Do not fix one as a side effe
 
 - **`/computer` searches only brand and model**, while the removed list pages searched every column
   (the socket on CPUs, the efficiency rating on PSUs). Worth adding to `/computer` later.
-- **Still cramped on a phone.** The PC builder's banner and step bar don't fit at 375px. Checkout,
-  order confirmation and `static/index.html` are on the old layout and have no viewport tag, and
-  neither does `/preview`.
+- **Still cramped on a phone.** The PC builder's banner and step bar don't fit at 375px. Order
+  confirmation and `static/index.html` are on the old layout and have no viewport tag, and neither
+  does `/preview`.
 - **No CSRF protection.** Disabled app-wide and no form carries a token, so another site can submit
   any of this app's forms with a signed-in person's session.
 - **Mark Paid doesn't check the order's status.** `OrderService.markAsPaid` will set any order PAID, so

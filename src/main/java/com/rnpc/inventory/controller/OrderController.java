@@ -85,18 +85,7 @@ public class OrderController {
             model.addAttribute("client", clientService.getClientById(clientId));
         }
 
-        // Topbar chrome for the shared layout-app shell - same admin/customer split
-        // notifyAdmin/notifyCustomer already use (NotificationService.java:51-57) and
-        // RepairRecordController already follows: admin sees the shared admin inbox, a signed-in
-        // customer sees their own.
-        if (isSignedIn(authentication)) {
-            String username = authentication.getName();
-            model.addAttribute("currentRole", admin ? "Admin" : "Customer");
-            model.addAttribute("unreadNotifications",
-                    admin ? notificationService.getUnreadCountForAdmin() : notificationService.getUnreadCountForUser(username));
-            List<Notification> recent = admin ? notificationService.getForAdmin() : notificationService.getForUser(username);
-            model.addAttribute("recentNotifications", recent.stream().limit(15).collect(Collectors.toList()));
-        }
+        addTopbar(authentication, model);
 
         // Stat cards + Status column - shared between both templates, all derived from the
         // `orders` list already fetched above, no new repository call.
@@ -172,6 +161,23 @@ public class OrderController {
         return admin ? "orders/adminOrderIndex" : "orders/orderIndex";
     }
 
+    // Topbar chrome for the shared layout-app shell - same admin/customer split
+    // notifyAdmin/notifyCustomer already use (NotificationService.java:51-57) and
+    // RepairRecordController already follows: admin sees the shared admin inbox, a signed-in
+    // customer sees their own. A signed-out visitor gets none of it.
+    private void addTopbar(Authentication authentication, Model model) {
+        if (!isSignedIn(authentication)) {
+            return;
+        }
+        boolean admin = isAdmin(authentication);
+        String username = authentication.getName();
+        model.addAttribute("currentRole", admin ? "Admin" : "Customer");
+        model.addAttribute("unreadNotifications",
+                admin ? notificationService.getUnreadCountForAdmin() : notificationService.getUnreadCountForUser(username));
+        List<Notification> recent = admin ? notificationService.getForAdmin() : notificationService.getForUser(username);
+        model.addAttribute("recentNotifications", recent.stream().limit(15).collect(Collectors.toList()));
+    }
+
     private boolean isAdmin(Authentication authentication) {
         return authentication != null && authentication.isAuthenticated()
                 && authentication.getAuthorities().stream()
@@ -193,6 +199,7 @@ public class OrderController {
                                @RequestParam(required = false) Integer psuId,
                                @RequestParam(required = false) Integer caseId,
                                @RequestParam(required = false) Integer coolerId,
+                               Authentication authentication,
                                Model model) {
         Map<String, Integer> selections = buildSelections(cpuId, gpuId, motherboardId, ramId,
                 storageSsdId, storageHddId, psuId, caseId, coolerId);
@@ -201,6 +208,7 @@ public class OrderController {
         }
 
         loadCheckoutModel(model, selections);
+        addCheckoutShell(authentication, model);
         model.addAttribute("checkoutDto", new CheckoutDto());
         return "orders/orderCheckout";
     }
@@ -243,6 +251,7 @@ public class OrderController {
 
         if (result.hasErrors()) {
             loadCheckoutModel(model, selections);
+            addCheckoutShell(authentication, model);
             return "orders/orderCheckout";
         }
 
@@ -513,6 +522,12 @@ public class OrderController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         return order;
+    }
+
+    // The layout around the checkout form: who the menu and the bell belong to, if anyone.
+    private void addCheckoutShell(Authentication authentication, Model model) {
+        model.addAttribute("currentUsername", isSignedIn(authentication) ? authentication.getName() : null);
+        addTopbar(authentication, model);
     }
 
     private void loadCheckoutModel(Model model, Map<String, Integer> selections) {

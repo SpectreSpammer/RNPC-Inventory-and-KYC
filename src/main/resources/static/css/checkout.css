@@ -1,0 +1,65 @@
+/* Checkout (/order/review, and /order/place when the form comes back). Colours come from theme.css. */
+.checkout-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+}
+
+/* The sidebar takes part of the width, so the two columns stack well before a phone does. */
+@media (max-width: 1100px) {
+    .checkout-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.checkout-grid .card-title {
+    margin-bottom: var(--space-4);
+}
+
+/* A price never breaks between "Php" and the number on a phone. */
+.checkout-grid .table tr > :last-child {
+    white-space: nowrap;
+}
+
+.checkout-qr-image {
+    max-width: 220px;
+}
+
+.checkout-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.checkout-actions .btn {
+    min-width: 140px;
+}
+
+.checkout-page .btn-primary,
+.checkout-page .btn-primary:focus {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg-card);
+}
+
+.checkout-page .btn-primary:hover {
+    background-color: var(--accent-hover);
+    border-color: var(--accent-hover);
+}
+
+.checkout-page .btn-outline-primary {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.checkout-page .btn-outline-primary:hover {
+    background-color: var(--accent-subtle);
+    color: var(--accent-hover);
+}
+
+.checkout-page .form-check-input:checked {
+    background-color: var(--accent);
+    border-color: var(--accent);
+}
