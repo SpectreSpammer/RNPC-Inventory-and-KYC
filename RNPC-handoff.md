@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 31 December 2026, 21:01 (Asia/Manila)
+**Last updated:** 31 December 2026, 21:03 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -529,7 +529,8 @@ rewrite; the sales report fixes; the data wipe.
      kept after ordering. **Checked by the owner in the running app — passed.**
    - **Signing in from the builder's popup returns to the builder**, customer
      and admin; other sign-ins land where they did. **Checked by the owner —
-     passed.** A session already signed in, across the restart, was not reported.
+     passed.** An admin already signed in was still signed in after the rebuild
+     and restart that brought in the new handler.
    - **Logout clears the picks**, in every tab. An expired session does not.
      **Checked by the owner in the running app — passed:** every tab and every
      route; signed-out picks survive visiting the home page and signing in; an
