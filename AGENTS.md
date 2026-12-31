@@ -1775,9 +1775,10 @@ page and try again." Only "Yes, I've Paid" sends (`form.submit()`). Keep the inl
 anything downloaded, or a blocked CDN would let a payment through unconfirmed. ⚠️ An order card fetched into the bell's popup has
 its own `id="receiptFile"`, the same id as the form's box. So the popup (`notifDetailModal`) sits
 **after** the form here, and a small script in the page renames the card's copy (and its label) to
-`popup-receiptFile` as it arrives, or one label would open the other's file chooser. Maven runs no
-JavaScript: after changing either, open an unpaid order from the bell on this page and click both
-"Upload" labels.
+`popup-receiptFile` as it arrives, or the card's label, "Receipt image for order …", would open the
+form's file chooser. Maven runs no JavaScript: after changing either, sign in as a customer, open
+your own unpaid order from the bell on this page, press "Upload Receipt", click the words "Receipt
+image for order …" and check the file you pick lands in the popup's box, not the form's.
 
 `products/` holds 63 templates, all converted: 19 at the top level, 24 in `products/laptop/` and 20
 in `products/cellphone/`.
