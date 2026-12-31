@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 31 December 2026, 20:45 (Asia/Manila)
+**Last updated:** 31 December 2026, 21:01 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -531,7 +531,9 @@ rewrite; the sales report fixes; the data wipe.
      and admin; other sign-ins land where they did. **Checked by the owner —
      passed.** A session already signed in, across the restart, was not reported.
    - **Logout clears the picks**, in every tab. An expired session does not.
-     **Not yet checked by the owner.**
+     **Checked by the owner in the running app — passed:** every tab and every
+     route; signed-out picks survive visiting the home page and signing in; an
+     admin's logout lands as usual, with no `?signedOut` left in the address.
 4. **"Request Receipt" does nothing** when the order popup is opened from the
    admin dashboard or from the bell on most pages.
 5. **Double orders** — "Paid" stays clickable while the order is being sent.
@@ -664,6 +666,21 @@ rewrite; the sales report fixes; the data wipe.
       DROP COLUMN payment_session_id,
       DROP COLUMN payment_link_url;
   ```
+
+### Backlog — the build in progress saved to the account
+
+- **Keep the build in progress against the account, like a shopping cart**
+  (Shopee), so it survives logout, closing the browser and moving to another
+  device. Asked for by the owner 31 Dec.
+  - **Already there:** Save Build does this by hand, with a name
+    (`rnpc_saved_builds`); "Load in Picker" brings one back.
+  - **Stays as it is:** `sessionStorage` for signed-out visitors.
+  - **Decision needed first:** a signed-out visitor with picks signs in and
+    already has a draft on the account. Which wins, or are they asked? A build
+    takes one part per slot, so mixing the two part by part could pair parts
+    that do not fit each other.
+  - **To settle with it:** logout should still clear the browser's copy, while
+    the account's draft is kept.
 
 ### Backlog — non-repair IT work through General Consultation
 
