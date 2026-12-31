@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 31 December 2026, 20:30 (Asia/Manila)
+**Last updated:** 31 December 2026, 20:45 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -57,7 +57,7 @@ midnight, start the new day's file around 23:45.
 | Database | MariaDB 10.4.32 via XAMPP, localhost |
 | App port | 9090 |
 | Build | Maven |
-| Tests | 790 passing as of 31 Dec (`InventoryApplicationTests` excluded) |
+| Tests | 792 passing as of 31 Dec (`InventoryApplicationTests` excluded) |
 | Dev tooling | Spring DevTools active, LiveReload on 35729 |
 | Time zone | `TimeZone.setDefault(Asia/Manila)` pinned as the first line of `main()` |
 | Deploy | Railway — **paused**. Pushes deploy nothing right now. |
@@ -522,15 +522,16 @@ rewrite; the sales report fixes; the data wipe.
    264px, would leave ~110px of content on a 375px phone. Recorded in
    CLAUDE.md as an outstanding task: viewport plus a small-screen sidebar,
    done together. **Done 28 Dec** (item 8 in section 7).
-3. **A PC build in progress is lost** — two commits.
-   - **Commit 1, DONE and pushed 31 Dec, checked by the owner in the running
-     app — all passed:** the picks are kept in the tab's `sessionStorage` and
-     restored when the builder loads (sidebar, F5, checkout then Cancel, and
-     signing in with Google), and "Load in Picker" replaces them with a clean
-     address. Picks are kept after ordering.
-   - **Commit 2, built 31 Dec, not yet checked by the owner:** signing in from
-     the builder's popup returns to the builder. Every other sign-in lands where
-     it did. It changes `SecurityConfig`'s success handler.
+3. ~~A PC build in progress is lost~~ — **DONE 31 Dec**, three commits, all
+   pushed.
+   - **Kept for the tab** (`sessionStorage`) across the sidebar, F5, checkout
+     then Cancel and signing in; "Load in Picker" replaces the picks. Picks are
+     kept after ordering. **Checked by the owner in the running app — passed.**
+   - **Signing in from the builder's popup returns to the builder**, customer
+     and admin; other sign-ins land where they did. **Checked by the owner —
+     passed.** A session already signed in, across the restart, was not reported.
+   - **Logout clears the picks**, in every tab. An expired session does not.
+     **Not yet checked by the owner.**
 4. **"Request Receipt" does nothing** when the order popup is opened from the
    admin dashboard or from the bell on most pages.
 5. **Double orders** — "Paid" stays clickable while the order is being sent.
