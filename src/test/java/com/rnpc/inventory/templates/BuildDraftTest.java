@@ -44,6 +44,21 @@ class BuildDraftTest {
     }
 
     @Test
+    void loggingOutForgetsThePicks() throws IOException {
+        String landing = Files.readString(Path.of("src/main/resources/static/index.html"));
+        assertTrue(landing.contains("params.has('signedOut')"));
+        assertTrue(landing.contains("sessionStorage.removeItem('rnpcBuildDraft');"));
+        assertTrue(landing.contains("localStorage.setItem('rnpcSignedOutAt'"));
+
+        // Other tabs: an open builder empties at once, and an older draft is not restored.
+        String page = builder();
+        assertTrue(page.contains("const DRAFT_KEY = 'rnpcBuildDraft';"));
+        assertTrue(page.contains("const SIGNED_OUT_KEY = 'rnpcSignedOutAt';"));
+        assertTrue(page.contains("if (event.key === SIGNED_OUT_KEY) resetBuild();"));
+        assertTrue(page.contains("if (draft.savedAt <= Number(localStorage.getItem(SIGNED_OUT_KEY))) {"));
+    }
+
+    @Test
     void theOldResumeAfterSignInIsGone() throws IOException {
         for (String file : List.of("templates/build/buildPc.html", "static/index.html")) {
             assertFalse(Files.readString(Path.of("src/main/resources", file)).contains("pendingOrder"), file);

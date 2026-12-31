@@ -187,6 +187,16 @@
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             var params = new URLSearchParams(window.location.search);
+
+            // Every logout ends here, with ?signedOut. The PC builder's picks belong to whoever just
+            // left: forget this tab's, and note the time so that other tabs forget theirs too.
+            if (params.has('signedOut')) {
+                try {
+                    sessionStorage.removeItem('rnpcBuildDraft');
+                    localStorage.setItem('rnpcSignedOutAt', String(Date.now()));
+                } catch (e) { }
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
             var authModalEl = document.getElementById('authModal');
             var authModal = new bootstrap.Modal(authModalEl);
             var loginFeedback = document.getElementById('loginFeedback');

@@ -1417,6 +1417,10 @@ have no test and are checked by hand.
   and signing in. It goes when the tab closes, and placing an order does not clear it. A new way of
   changing `selected` must go through `refreshAfterSelectionChange`. `?loadBuildId=` ("Load in
   Picker", the dashboard's "Continue Build") replaces the picks and is then taken off the address.
+  **Logging out clears it.** Every logout lands on `/?signedOut`, where the landing page removes the
+  tab's draft and notes the time in `localStorage` (`rnpcSignedOutAt`); a builder open in another tab
+  empties at once, and an older draft there is not restored. Keep that address if `logoutSuccessUrl`
+  changes. A session that only expires leaves the draft.
   Test: `BuildDraftTest`; Maven runs no JavaScript, so check it in a browser after changing it.
 - **Orders** - `OrderController` (`/order`). Checkout re-reads brand/model/price from the live
   catalog in `OrderService.resolveSelections`, so a tampered client-side price can never be

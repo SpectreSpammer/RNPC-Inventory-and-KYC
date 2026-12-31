@@ -494,8 +494,10 @@ let pickerFieldFilterState = {};
 
 // The build in progress is kept for this browser tab, so it survives leaving the page, reloading
 // and signing in. Only category -> componentId is stored; the parts are looked up in ALL_PARTS
-// again, so prices are current and a part that has been deleted drops out.
+// again, so prices are current and a part that has been deleted drops out. Logging out clears it.
 const DRAFT_KEY = 'rnpcBuildDraft';
+// When the last logout happened, written by the landing page (static/index.html).
+const SIGNED_OUT_KEY = 'rnpcSignedOutAt';
 
 function applySelections(selections) {
     CATEGORY_ORDER.forEach(function (category) {
@@ -516,13 +518,20 @@ function saveDraft() {
     const ids = {};
     Object.keys(selected).forEach(function (category) { ids[category] = selected[category].componentId; });
     try {
-        sessionStorage.setItem(DRAFT_KEY, JSON.stringify(ids));
+        sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ savedAt: Date.now(), picks: ids }));
     } catch (e) { }
 }
 
 function restoreDraft() {
     try {
-        applySelections(JSON.parse(sessionStorage.getItem(DRAFT_KEY)) || {});
+        const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY));
+        if (!draft) return;
+        // Saved before a logout made in another tab, so it belonged to whoever signed out.
+        if (draft.savedAt <= Number(localStorage.getItem(SIGNED_OUT_KEY))) {
+            sessionStorage.removeItem(DRAFT_KEY);
+            return;
+        }
+        applySelections(draft.picks || {});
     } catch (e) { }
 }
 
@@ -1178,6 +1187,11 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     restoreDraft();
+
+    // A logout in another tab while the builder is open in this one.
+    window.addEventListener('storage', function (event) {
+        if (event.key === SIGNED_OUT_KEY) resetBuild();
+    });
 
     // ?loadBuildId=X (from the My Builds page's "Load in Picker") - resolves each saved
     // category/componentId against the catalog this page already has loaded (ALL_PARTS) rather

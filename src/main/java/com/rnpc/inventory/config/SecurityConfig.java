@@ -154,7 +154,8 @@ public class SecurityConfig {
                 )
                 .logout(logout -> logout
                         .logoutUrl("/logout")
-                        .logoutSuccessUrl("/")
+                        // The landing page clears the PC builder's picks when it sees this.
+                        .logoutSuccessUrl("/?signedOut")
                         .permitAll()
                 );
         return http.build();

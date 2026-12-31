@@ -201,6 +201,15 @@ class SignInLandingTest {
                 .andExpect(redirectedUrl("/login?error"));
     }
 
+    /** The query string is what tells the landing page to clear the builder's picks. */
+    @Test
+    void signingOutLandsOnTheHomePageMarkedAsSignedOut() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        signIn("customer", session, "/");
+        mvc.perform(get("/logout").session(session)).andExpect(redirectedUrl("/?signedOut"));
+        assertTrue(session.isInvalid());
+    }
+
     @Test
     void theBuildersPopupButtonGoesThroughTheBuilderRoute() throws IOException {
         Path templates = Path.of("src/main/resources/templates");
