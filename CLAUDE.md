@@ -1425,6 +1425,10 @@ have no test and are checked by hand.
   empties at once, and an older draft there is not restored. Keep that address if `logoutSuccessUrl`
   changes. A session that only expires leaves the draft.
   Test: `BuildDraftTest`; Maven runs no JavaScript, so check it in a browser after changing it.
+  **Deleting a saved build** is the × on its My Builds card. A popup (`#deleteBuildModal`) repeats
+  the card's name, date and total, since builds can share a name, then calls
+  `DELETE /build/my-builds/{id}`, which only the owner can do (403 otherwise). Test:
+  `SavedBuildDeleteTest`; check the clicks in a browser.
 - **Orders** - `OrderController` (`/order`). Checkout re-reads brand/model/price from the live
   catalog in `OrderService.resolveSelections`, so a tampered client-side price can never be
   persisted. There is no payment gateway: a checkout submit is the customer's payment claim

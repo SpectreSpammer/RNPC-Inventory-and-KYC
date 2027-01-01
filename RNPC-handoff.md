@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 2 January 2027, 01:59 (Asia/Manila)
+**Last updated:** 2 January 2027, 04:10 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -57,7 +57,7 @@ midnight, start the new day's file around 23:45.
 | Database | MariaDB 10.4.32 via XAMPP, localhost |
 | App port | 9090 |
 | Build | Maven |
-| Tests | 793 passing as of 1 Jan 2027 (`InventoryApplicationTests` excluded) |
+| Tests | 799 passing as of 2 Jan 2027 (`InventoryApplicationTests` excluded) |
 | Dev tooling | Spring DevTools active, LiveReload on 35729 |
 | Time zone | `TimeZone.setDefault(Asia/Manila)` pinned as the first line of `main()` |
 | Deploy | Railway — **paused**. Pushes deploy nothing right now. |
@@ -569,6 +569,14 @@ rewrite; the sales report fixes; the data wipe.
 
 ### Backlog — UI and UX
 
+- **Delete a saved build — done, checked by the owner 2 Jan.** An × on each My
+  Builds card, asking first in the app's own popup. The popup names the right
+  build, Keep it and Esc leave it alone, and Delete build removes only that
+  card, which stays gone after a reload. The delete route already existed and
+  checks the owner; only the button was missing. It now has tests
+  (`SavedBuildDeleteTest`).
+- My Builds showed plain browser buttons because it did not load the button or
+  badge styles. **Fixed 2 Jan; not yet checked by the owner.**
 - Still on the old layout: the landing page (`index.html`, 286 lines, a static
   file not a template) and `login/login.html`, which was found in the audit and
   has two sign-in mockups already. Do them together.

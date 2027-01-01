@@ -7,6 +7,8 @@
     <th:block th:replace="~{fragments/layout-app :: assets}"></th:block>
     <th:block th:replace="~{fragments/layout-app :: app-styles}"></th:block>
     <th:block th:replace="~{fragments/card :: card-styles}"></th:block>
+    <th:block th:replace="~{fragments/table-card :: table-card-styles}"></th:block>
+    <th:block th:replace="~{fragments/status-badge :: badge-styles}"></th:block>
     <th:block th:replace="~{fragments/page-header :: page-header-styles}"></th:block>
     <th:block th:replace="~{fragments/empty-state :: empty-state-styles}"></th:block>
     <style>
@@ -25,6 +27,8 @@
           .card's classes instead.
         */
         .content{ padding:var(--space-5); }
+        /* table-card's button sits below a table; in the header it needs no top margin. */
+        .rn-page-header-actions .btn-accent-sm{ margin-top:0; }
 
         .builds-toolbar{ margin-bottom:var(--space-4); }
         .builds-search{
@@ -35,7 +39,15 @@
         .builds-search input{ border:none; background:none; outline:none; font-size:13px; color:var(--text); width:100%; }
 
         .builds-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:var(--space-4); }
-        .build-card-name{ font-size:15px; font-weight:700; margin:0 0 var(--space-4); color:var(--text); }
+        .build-card{ position:relative; }
+        .build-card-name{ font-size:15px; font-weight:700; margin:0 0 var(--space-4); color:var(--text); padding-right:36px; overflow-wrap:anywhere; }
+        .build-card-delete{
+            position:absolute; top:var(--space-2); right:var(--space-2); width:32px; height:32px; display:inline-flex;
+            align-items:center; justify-content:center; background:none; border:none; border-radius:var(--radius-sm);
+            color:var(--text-muted); cursor:pointer;
+        }
+        .build-card-delete:hover{ color:var(--red); background:var(--bg-page); }
+        .build-card-delete svg{ width:18px; height:18px; }
 
         .build-card-body{ display:flex; gap:var(--space-3); margin-bottom:var(--space-4); }
         .build-card-img{
@@ -110,6 +122,10 @@
 
             <div class="builds-grid" id="buildsGrid">
                 <div class="card build-card" th:each="build : ${builds}" th:attr="data-build-name=${#strings.toLowerCase(build.name)}">
+                    <button type="button" class="build-card-delete" title="Delete build"
+                            th:attr="data-build-id=${build.savedBuildId},aria-label=${'Delete ' + build.name}">
+                        <i data-feather="x"></i>
+                    </button>
                     <h2 class="build-card-name" th:text="${build.name}"></h2>
 
                     <div class="build-card-body">
@@ -176,6 +192,28 @@
     <input type="hidden" name="coolerId" id="orderBuildCoolerId"/>
 </form>
 
+<!-- Asked before a saved build is deleted. The script fills in which one. -->
+<div class="modal fade" id="deleteBuildModal" tabindex="-1" aria-labelledby="deleteBuildTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteBuildTitle">Delete this build?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-1 text-break"><strong id="deleteBuildName"></strong></p>
+                <p class="mb-3 text-muted" id="deleteBuildDetails"></p>
+                <p class="mb-0">This cannot be undone.</p>
+                <p class="text-danger mt-2 mb-0" id="deleteBuildError" role="alert" hidden></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Keep it</button>
+                <button type="button" class="btn btn-danger" id="deleteBuildConfirmBtn">Delete build</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <th:block th:replace="~{fragments/layout-app :: scripts}"></th:block>
 <th:block th:replace="~{fragments/layout-app :: app-script}"></th:block>
 
@@ -225,10 +263,46 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+    // The × on a card. The popup repeats the card's name, date and total, because builds can share a name.
+    const deletePopup = document.getElementById('deleteBuildModal');
+    const deleteButton = document.getElementById('deleteBuildConfirmBtn');
+    const deleteError = document.getElementById('deleteBuildError');
+    let deleteId = null;
+
+    function cardText(card, selector) {
+        const element = card.querySelector(selector);
+        return element ? element.textContent.trim() : '';
+    }
+
+    document.querySelectorAll('.build-card-delete').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const card = btn.closest('.build-card');
+            deleteId = btn.getAttribute('data-build-id');
+            document.getElementById('deleteBuildName').textContent = cardText(card, '.build-card-name');
+            document.getElementById('deleteBuildDetails').textContent =
+                [cardText(card, '.build-card-date'), cardText(card, '.build-card-total')].filter(Boolean).join(' · ');
+            deleteError.hidden = true;
+            deleteButton.disabled = false;
+            bootstrap.Modal.getOrCreateInstance(deletePopup).show();
+        });
+    });
+
+    deleteButton.addEventListener('click', function () {
+        deleteButton.disabled = true;
+        fetch('/build/my-builds/' + deleteId, { method: 'DELETE', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (res) { return res.ok ? window.location.reload() : Promise.reject(); })
+            .catch(function () {
+                deleteError.textContent = 'That build could not be deleted. Reload the page and try again.';
+                deleteError.hidden = false;
+                deleteButton.disabled = false;
+            });
+    });
+
+    // Absent when there are no saved builds.
     const searchInput = document.getElementById('buildSearchInput');
     const cards = Array.from(document.querySelectorAll('.build-card'));
     const noResults = document.getElementById('noSearchResults');
-    searchInput.addEventListener('input', function () {
+    if (searchInput) searchInput.addEventListener('input', function () {
         const term = this.value.trim().toLowerCase();
         let visibleCount = 0;
         cards.forEach(function (card) {
