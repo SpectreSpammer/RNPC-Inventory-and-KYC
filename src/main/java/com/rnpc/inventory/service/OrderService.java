@@ -80,6 +80,17 @@ public class OrderService {
      * or tampered client-side price can never be persisted to an order.
      */
     public LinkedHashMap<String, BuildPartView> resolveSelections(Map<String, Integer> selections) {
+        LinkedHashMap<String, BuildPartView> resolved = findParts(selections);
+        for (Map.Entry<String, Integer> entry : selections.entrySet()) {
+            if (!resolved.containsKey(entry.getKey())) {
+                throw new IllegalArgumentException("Invalid selection: " + entry.getKey() + "/" + entry.getValue());
+            }
+        }
+        return resolved;
+    }
+
+    /** The live parts for these slot picks; one that has left the catalog is left out. */
+    public LinkedHashMap<String, BuildPartView> findParts(Map<String, Integer> selections) {
         List<BuildPartView> allParts = new ArrayList<>();
         allParts.addAll(cpuService.getAllAsBuildParts());
         allParts.addAll(gpuService.getAllAsBuildParts());
@@ -98,11 +109,10 @@ public class OrderService {
             // lookup always uses the real category even though the selection key is the slot.
             String lookupCategory = category.startsWith("STORAGE") ? "STORAGE" : category;
             Integer componentId = entry.getValue();
-            BuildPartView match = allParts.stream()
+            allParts.stream()
                     .filter(p -> p.getCategory().equals(lookupCategory) && p.getComponentId() == componentId)
                     .findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("Invalid selection: " + category + "/" + componentId));
-            resolved.put(category, match);
+                    .ifPresent(match -> resolved.put(category, match));
         }
         return resolved;
     }

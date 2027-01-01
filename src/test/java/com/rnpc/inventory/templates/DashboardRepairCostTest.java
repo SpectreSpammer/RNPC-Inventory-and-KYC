@@ -63,7 +63,7 @@ class DashboardRepairCostTest {
         UserService users = mock(UserService.class);
         mvc = MockMvcBuilders.standaloneSetup(new DashboardController(mock(OrderService.class),
                         mock(AppointmentService.class), repairs, mock(SavedBuildService.class), users,
-                        mock(NotificationService.class)))
+                        mock(NotificationService.class), mock(com.rnpc.inventory.service.BuildDraftService.class)))
                 .setControllerAdvice(new GlobalNavAttributes(users, mock(ProfilePhotoService.class)))
                 .setViewResolvers(views).build();
     }

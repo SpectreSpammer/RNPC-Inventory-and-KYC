@@ -97,7 +97,8 @@ class DisplayNameControllersTest {
     @Test
     void theCustomerDashboard() throws Exception {
         MockMvc mvc = mvc(new DashboardController(mock(OrderService.class), mock(AppointmentService.class),
-                mock(RepairRecordService.class), mock(SavedBuildService.class), users, mock(NotificationService.class)));
+                mock(RepairRecordService.class), mock(SavedBuildService.class), users, mock(NotificationService.class),
+                mock(com.rnpc.inventory.service.BuildDraftService.class)));
 
         assertNameOrder("ROLE_CUSTOMER", "Test User 2", auth -> nameOn(mvc, "/", auth));
     }

@@ -159,6 +159,15 @@
         .view-details-img{ max-height:260px; margin:0 auto; display:none; }
         .view-details-key{ width:45%; }
         .view-details-price{ background:var(--accent); color:#fff; }
+
+        /* The account's build is still being read: nothing can be picked yet. */
+        .build-grid.draft-loading{ pointer-events:none; opacity:.6; }
+        .draft-status{ font-size:12px; line-height:1.4; color:var(--amber); margin:0 0 var(--space-3); }
+        .draft-side{ height:100%; border:1px solid var(--border); border-radius:var(--radius-sm); padding:var(--space-3); }
+        .draft-side-title{ font-size:13px; font-weight:700; margin:0 0 var(--space-2); }
+        .draft-side-list{ list-style:none; padding:0; margin:0 0 var(--space-3); font-size:13px; }
+        .draft-side-list li{ margin-bottom:4px; }
+        .draft-side-total{ font-size:13px; font-weight:800; margin:0; }
     </style>
 </head>
 <body>
@@ -338,6 +347,8 @@
                     <h3 class="build-summary-title"><i data-feather="box"></i>Build Summary</h3>
                     <a href="#" class="card-link" id="clearAllBtn">Clear All</a>
                 </div>
+                <p id="draftStatus" class="draft-status" role="status" hidden></p>
+                <p id="draftDropped" class="draft-status" role="status" hidden></p>
                 <div id="buildSummaryBody"></div>
                 <div id="gpuHint" class="gpu-hint" hidden></div>
                 <div class="summary-total">
@@ -412,14 +423,71 @@
     </div>
 </div>
 
+<div class="modal fade" id="clearBuildModal" tabindex="-1" aria-labelledby="clearBuildTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="clearBuildTitle">Clear your entire build?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0" id="clearBuildText"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Keep my build</button>
+                <button type="button" class="btn btn-danger" id="clearBuildConfirmBtn">Clear all</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Asked when the screen and the account hold different builds - askWhichBuild fills it. It cannot
+     be dismissed: nothing is saved until one of the two buttons is pressed. -->
+<div class="modal fade" id="draftChoiceModal" tabindex="-1" aria-labelledby="draftChoiceTitle" aria-hidden="true"
+     data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="draftChoiceTitle"></h5>
+            </div>
+            <div class="modal-body">
+                <p id="draftChoiceMessage"></p>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <div class="draft-side">
+                            <h6 class="draft-side-title" id="draftChoiceScreenTitle"></h6>
+                            <ul class="draft-side-list" id="draftChoiceScreenList"></ul>
+                            <p class="draft-side-total">Total: <span id="draftChoiceScreenTotal"></span></p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="draft-side">
+                            <h6 class="draft-side-title" id="draftChoiceOtherTitle"></h6>
+                            <ul class="draft-side-list" id="draftChoiceOtherList"></ul>
+                            <p class="draft-side-total">Total: <span id="draftChoiceOtherTotal"></span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" id="draftChoiceOtherBtn"></button>
+                <button type="button" class="btn btn-primary" id="draftChoiceScreenBtn"></button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div th:replace="~{fragments/auth :: authModal(@{/build/sign-in})}"></div>
 
 <th:block th:replace="~{fragments/layout-app :: scripts}"></th:block>
 <th:block th:replace="~{fragments/layout-app :: app-script}"></th:block>
+<script th:src="@{/js/build-draft.js}"></script>
 
 <script th:inline="javascript">
 /*<![CDATA[*/
 const ALL_PARTS = /*[[${components}]]*/ [];
+// The signed-in account's id, or null: whose build in progress is kept against the account.
+const ACCOUNT_ID = /*[[${draftOwner}]]*/ null;
 /*]]>*/
 
 const CATEGORY_ORDER = ['CPU', 'MOTHERBOARD', 'RAM', 'STORAGE_SSD', 'STORAGE_HDD', 'GPU', 'PSU', 'CASE', 'COOLER'];
@@ -513,19 +581,21 @@ let pickerSort = 'relevance';
 let pickerAvailability = 'all';
 let pickerFieldFilterState = {};
 
-// The build in progress is kept for this browser tab, so it survives leaving the page, reloading
-// and signing in. Only category -> componentId is stored; the parts are looked up in ALL_PARTS
-// again, so prices are current and a part that has been deleted drops out. Logging out clears it.
-const DRAFT_KEY = 'rnpcBuildDraft';
 // When the last logout happened, written by the landing page (static/index.html).
 const SIGNED_OUT_KEY = 'rnpcSignedOutAt';
 
+// The build in progress - see static/js/build-draft.js. Created once the page has loaded.
+let buildDraft = null;
+
+function findPart(category, componentId) {
+    return ALL_PARTS.find(function (p) {
+        return p.componentId === componentId && p.category === actualCategory(category);
+    });
+}
+
 function applySelections(selections) {
     CATEGORY_ORDER.forEach(function (category) {
-        const componentId = selections[category];
-        const part = ALL_PARTS.find(function (p) {
-            return p.componentId === componentId && p.category === actualCategory(category);
-        });
+        const part = findPart(category, selections[category]);
         if (part) selected[category] = part;
     });
 }
@@ -571,26 +641,106 @@ function signedOutAt() {
     }
 }
 
-// Storage can be switched off in the browser; the builder then works as before, just not kept.
-function saveDraft() {
+function currentPicks() {
     const ids = {};
-    Object.keys(selected).forEach(function (category) { ids[category] = selected[category].componentId; });
-    try {
-        sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ savedAt: Date.now(), picks: ids }));
-    } catch (e) { }
+    CATEGORY_ORDER.forEach(function (category) {
+        if (selected[category]) ids[category] = selected[category].componentId;
+    });
+    return ids;
 }
 
-function restoreDraft() {
-    try {
-        const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY));
-        if (!draft) return;
-        // Saved before a logout made in another tab, so it belonged to whoever signed out.
-        if (draft.savedAt <= Number(localStorage.getItem(SIGNED_OUT_KEY))) {
-            sessionStorage.removeItem(DRAFT_KEY);
-            return;
-        }
-        applySelections(draft.picks || {});
-    } catch (e) { }
+const DRAFT_QUESTIONS = {
+    signedIn: {
+        title: 'Which build do you want to keep?',
+        message: 'You picked parts before signing in, and your account already has a different build.',
+        screen: 'Picked just now', other: 'Saved to your account',
+        keepScreen: 'Keep what I just picked', keepOther: "Use my account's build"
+    },
+    pickRefused: refusedQuestion("Your last pick wasn't saved.", 'after this page opened'),
+    changeRefused: refusedQuestion("Your last change wasn't saved.", 'after this page opened'),
+    unsent: refusedQuestion("Your last change wasn't saved.", 'since then')
+};
+
+function refusedQuestion(whatHappened, when) {
+    return {
+        title: 'This build changed somewhere else',
+        message: whatHappened + ' This build was changed on another device or tab ' + when
+            + ". Keep what's on this screen, or use the other one?",
+        screen: 'On this screen', other: 'The other one',
+        keepScreen: "Keep this screen's build", keepOther: 'Use the other one'
+    };
+}
+
+function listBuild(side, picks) {
+    const slots = CATEGORY_ORDER.filter(function (category) { return picks[category] !== undefined; });
+    let total = 0;
+    document.getElementById('draftChoice' + side + 'List').innerHTML = slots.map(function (category) {
+        const part = findPart(category, picks[category]);
+        total += Number(part.price);
+        return '<li><strong>' + CATEGORY_LABELS[category] + ':</strong> '
+            + escapeHtml(part.brand) + ' ' + escapeHtml(part.modelName) + '</li>';
+    }).join('') || '<li class="text-muted">No parts - it was cleared</li>';
+    document.getElementById('draftChoice' + side + 'Total').textContent = formatPrice(total);
+}
+
+// Resolves true to keep the build on screen, false for the other one, null if dismissed by a logout.
+function askWhichBuild(question, screenPicks, otherPicks) {
+    const popup = document.getElementById('draftChoiceModal');
+    const modal = bootstrap.Modal.getOrCreateInstance(popup);
+    const words = DRAFT_QUESTIONS[question];
+    const screenButton = document.getElementById('draftChoiceScreenBtn');
+    const otherButton = document.getElementById('draftChoiceOtherBtn');
+
+    document.getElementById('draftChoiceTitle').textContent = words.title;
+    document.getElementById('draftChoiceMessage').textContent = words.message;
+    document.getElementById('draftChoiceScreenTitle').textContent = words.screen;
+    document.getElementById('draftChoiceOtherTitle').textContent = words.other;
+    screenButton.textContent = words.keepScreen;
+    otherButton.textContent = words.keepOther;
+    listBuild('Screen', screenPicks);
+    listBuild('Other', otherPicks);
+
+    return new Promise(function (resolve) {
+        let keepScreen = null;
+        screenButton.onclick = function () { keepScreen = true; modal.hide(); };
+        otherButton.onclick = function () { keepScreen = false; modal.hide(); };
+        popup.addEventListener('hidden.bs.modal', function () { resolve(keepScreen); }, { once: true });
+        modal.show();
+    });
+}
+
+function dismissBuildQuestion() {
+    const modal = bootstrap.Modal.getInstance(document.getElementById('draftChoiceModal'));
+    if (modal) modal.hide();
+}
+
+function showDraftStatus(text) {
+    const line = document.getElementById('draftStatus');
+    line.textContent = text || '';
+    line.hidden = !text;
+}
+
+function showDroppedParts(slots) {
+    const line = document.getElementById('draftDropped');
+    line.textContent = 'No longer available, so removed from your build: '
+        + slots.map(function (slot) { return CATEGORY_LABELS[slot] || slot; }).join(', ') + '.';
+    line.hidden = false;
+}
+
+// Resolves true only for "Clear all".
+function askBeforeClearing() {
+    const popup = document.getElementById('clearBuildModal');
+    const modal = bootstrap.Modal.getOrCreateInstance(popup);
+    document.getElementById('clearBuildText').textContent = buildDraft.signedIn()
+        ? 'Every part you picked is removed, here and on your account. Your saved builds in My Builds stay.'
+        : 'Every part you picked is removed.';
+
+    return new Promise(function (resolve) {
+        let clear = false;
+        document.getElementById('clearBuildConfirmBtn').onclick = function () { clear = true; modal.hide(); };
+        popup.addEventListener('hidden.bs.modal', function () { resolve(clear); }, { once: true });
+        modal.show();
+    });
 }
 
 function escapeHtml(str) {
@@ -762,6 +912,14 @@ function renderGpuHint() {
 
 function refreshAfterSelectionChange() {
     saveDraft();
+    renderBuild();
+}
+
+function saveDraft() {
+    buildDraft.changed(false);
+}
+
+function renderBuild() {
     renderCategoryRail();
     renderBuildSummary();
     renderCompatMessages();
@@ -774,12 +932,27 @@ function refreshAfterSelectionChange() {
 
 function removePart(category) {
     delete selected[category];
+    // Removing the last part empties the build on purpose, the same as Clear All.
+    if (Object.keys(selected).length === 0) {
+        clearBuildOnPurpose();
+        return;
+    }
     refreshAfterSelectionChange();
 }
 
-function resetBuild() {
+// The customer emptying their own build: this also empties the one on their account.
+function clearBuildOnPurpose() {
     clearSelections();
-    refreshAfterSelectionChange();
+    renderBuild();
+    buildDraft.changed(true);
+}
+
+// A logout empties the screen and nothing else. The account's build is left as it is: writing is
+// stopped first, so nothing here can reach it.
+function forgetBuildAfterLogout() {
+    buildDraft.loggedOut();
+    clearSelections();
+    renderBuild();
 }
 
 function getFilterableFields(parts) {
@@ -1156,11 +1329,24 @@ function selectPart(componentId) {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+    buildDraft = createBuildDraft({
+        accountId: ACCOUNT_ID,
+        read: currentPicks,
+        apply: function (picks) { clearSelections(); applySelections(picks); },
+        render: renderBuild,
+        listed: function (category, componentId) { return !!findPart(category, componentId); },
+        ask: askWhichBuild,
+        dismiss: dismissBuildQuestion,
+        status: showDraftStatus,
+        dropped: showDroppedParts
+    });
+
     document.getElementById('clearAllBtn').addEventListener('click', function (e) {
         e.preventDefault();
-        if (Object.keys(selected).length > 0 && confirm('Clear your entire build?')) {
-            resetBuild();
-        }
+        if (Object.keys(selected).length === 0) return;
+        askBeforeClearing().then(function (clear) {
+            if (clear) clearBuildOnPurpose();
+        });
     });
 
     document.getElementById('continueToSummaryBtn').addEventListener('click', function () {
@@ -1189,7 +1375,11 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(function (res) { return res.json(); })
             .then(function (status) {
                 if (status.authenticated) {
-                    submitOrderReview();
+                    // Let the last pick reach the account first; if that raises the question about
+                    // another device, the customer sees the answer before going on.
+                    buildDraft.flush().then(function (unchanged) {
+                        if (unchanged) submitOrderReview();
+                    });
                     return;
                 }
 
@@ -1244,18 +1434,26 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('saveBuildForm').submit();
     });
 
-    restoreDraft();
+    buildDraft.restore();
 
     // A logout in another tab while the builder is open in this one.
     window.addEventListener('storage', function (event) {
-        if (event.key === SIGNED_OUT_KEY) resetBuild();
+        if (event.key === SIGNED_OUT_KEY) forgetBuildAfterLogout();
+    });
+
+    // A page brought back by Back keeps its old script state: catch up with what happened since.
+    const signedOutWhenLoaded = signedOutAt();
+    window.addEventListener('pageshow', function (event) {
+        if (!event.persisted) return;
+        if (signedOutAt() !== signedOutWhenLoaded) forgetBuildAfterLogout();
+        else buildDraft.refresh();
     });
 
     // ?loadBuildId=X (from the My Builds page's "Load in Picker") - resolves each saved
     // category/componentId against the catalog this page already has loaded (ALL_PARTS) rather
     // than trusting a stale price/brand from storage. The saved build replaces the picks, after
     // asking if that would lose any.
-    (function () {
+    function loadSavedBuildFromAddress() {
         const params = new URLSearchParams(window.location.search);
         const loadBuildId = params.get('loadBuildId');
         if (!loadBuildId) return;
@@ -1272,6 +1470,12 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(function (res) { return res.ok ? res.json() : Promise.reject(); })
             .then(function (result) {
                 const selections = result.selections || {};
+                // Nothing of it is still sold: the picks on screen are left as they are.
+                if (Object.keys(selections).length === 0) {
+                    forgetLoadBuildId();
+                    alert('None of the parts in that saved build are available any more.');
+                    return undefined;
+                }
                 const replaced = picksReplacedBy(selections);
                 const signedOutBefore = signedOutAt();
                 const answer = replaced.length > 0 ? askBeforeLoading(replaced) : Promise.resolve(true);
@@ -1293,11 +1497,18 @@ document.addEventListener('DOMContentLoaded', function () {
                 forgetLoadBuildId();
                 alert('Could not load that saved build.');
             });
-    })();
+    }
 
     renderBuildSummary();
     renderCompatMessages();
     activateCategory('CPU');
+
+    const grid = document.querySelector('.build-grid');
+    if (buildDraft.signedIn()) grid.classList.add('draft-loading');
+    buildDraft.load().then(function () {
+        grid.classList.remove('draft-loading');
+        loadSavedBuildFromAddress();
+    });
 
     document.getElementById('pickerSearch').addEventListener('input', function () {
         pickerSearchTerm = this.value;

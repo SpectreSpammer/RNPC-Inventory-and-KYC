@@ -1,6 +1,7 @@
 package com.rnpc.inventory.controller;
 
 import com.rnpc.inventory.dto.BuildPartView;
+import com.rnpc.inventory.entity.User;
 import com.rnpc.inventory.security.SignInSuccessHandler;
 import com.rnpc.inventory.util.DisplayNames;
 import com.rnpc.inventory.service.CasePartsService;
@@ -77,6 +78,9 @@ public class BuildController {
         // already prompts for sign-in only at checkout time (see buildPc.html's authModal flow).
         if (isSignedIn(authentication)) {
             String username = authentication.getName();
+            // Tells the builder whose build in progress it is keeping against the account.
+            model.addAttribute("draftOwner",
+                    userService.findByUsername(username).map(User::getId).orElse(null));
             model.addAttribute("currentUsername", resolveDisplayName(authentication, username));
             model.addAttribute("currentRole", isAdmin(authentication) ? "Admin" : "Customer");
             model.addAttribute("unreadNotifications", notificationService.getUnreadCountForUser(username));

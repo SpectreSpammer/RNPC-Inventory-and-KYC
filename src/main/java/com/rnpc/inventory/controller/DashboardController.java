@@ -1,13 +1,16 @@
 package com.rnpc.inventory.controller;
 
+import com.rnpc.inventory.dto.BuildPartView;
 import com.rnpc.inventory.dto.RepairView;
 import com.rnpc.inventory.dto.SavedBuildItemView;
 import com.rnpc.inventory.entity.Appointment;
+import com.rnpc.inventory.entity.BuildDraft;
 import com.rnpc.inventory.entity.Order;
 import com.rnpc.inventory.entity.RepairRecord;
 import com.rnpc.inventory.entity.SavedBuild;
 import com.rnpc.inventory.util.DisplayNames;
 import com.rnpc.inventory.service.AppointmentService;
+import com.rnpc.inventory.service.BuildDraftService;
 import com.rnpc.inventory.service.NotificationService;
 import com.rnpc.inventory.service.OrderService;
 import com.rnpc.inventory.service.RepairRecordService;
@@ -33,6 +36,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 // Root dispatches admins to their dashboard and retains the customer/anonymous home behavior.
@@ -48,17 +52,20 @@ public class DashboardController {
     private final SavedBuildService savedBuildService;
     private final UserService userService;
     private final NotificationService notificationService;
+    private final BuildDraftService buildDraftService;
 
     @Autowired
     public DashboardController(OrderService orderService, AppointmentService appointmentService,
                                 RepairRecordService repairRecordService, SavedBuildService savedBuildService,
-                                UserService userService, NotificationService notificationService) {
+                                UserService userService, NotificationService notificationService,
+                                BuildDraftService buildDraftService) {
         this.orderService = orderService;
         this.appointmentService = appointmentService;
         this.repairRecordService = repairRecordService;
         this.savedBuildService = savedBuildService;
         this.userService = userService;
         this.notificationService = notificationService;
+        this.buildDraftService = buildDraftService;
     }
 
     @GetMapping({"", "/"})
@@ -194,8 +201,16 @@ public class DashboardController {
             specRows.put("GPU", byCategory.get("GPU"));
             model.addAttribute("latestBuildSpecRows", specRows);
 
-            model.addAttribute("latestBuildCompletionPercent", buildCompletionPercent(byCategory));
+            model.addAttribute("latestBuildCompletionPercent", buildCompletionPercent(byCategory.keySet()));
         }
+
+        // The build in progress kept against the account. Only parts still sold are shown.
+        BuildDraft draft = userService.findByUsername(username)
+                .flatMap(user -> buildDraftService.find(user.getId()))
+                .filter(found -> !found.getPicks().isEmpty())
+                .orElse(null);
+        Map<String, BuildPartView> draftParts = draft == null
+                ? Map.of() : orderService.findParts(draft.getPicks());
 
         // Build Progress card, state 1: the most recent order (orders is already orderId DESC -
         // see getOrdersForUser) with a build timeline started but not yet handed over to the
@@ -236,6 +251,21 @@ public class DashboardController {
             model.addAttribute("activeBuildStagesTotal", stageOrder.size());
             model.addAttribute("activeBuildCurrentStageLabel",
                     OrderService.buildStageLabel(activeBuildOrder.getBuildStage(), activeBuildOrder.getFulfilmentMethod()));
+        } else if (!draftParts.isEmpty()) {
+            buildProgressState = "DRAFT";
+            LinkedHashMap<String, BuildPartView> rows = new LinkedHashMap<>();
+            rows.put("CPU", draftParts.get("CPU"));
+            rows.put("Motherboard", draftParts.get("MOTHERBOARD"));
+            rows.put("RAM", draftParts.get("RAM"));
+            rows.put("Storage", draftParts.containsKey("STORAGE_SSD") ? draftParts.get("STORAGE_SSD") : draftParts.get("STORAGE_HDD"));
+            rows.put("PSU", draftParts.get("PSU"));
+            rows.put("Case", draftParts.get("CASE"));
+            rows.put("Cooler", draftParts.get("COOLER"));
+            rows.put("GPU", draftParts.get("GPU"));
+            model.addAttribute("draftSpecRows", rows);
+            model.addAttribute("draftCompletionPercent", buildCompletionPercent(draftParts.keySet()));
+            model.addAttribute("draftTotal", draftParts.values().stream().mapToDouble(BuildPartView::getPrice).sum());
+            model.addAttribute("draftUpdatedAt", draft.getUpdatedAt());
         } else if (latestSavedBuild != null) {
             buildProgressState = "SAVED_BUILD";
         } else {
@@ -297,10 +327,10 @@ public class DashboardController {
     // The 7 categories a build needs before it's "complete" - GPU and a second storage slot
     // (STORAGE_SSD/STORAGE_HDD) are real, save-able categories (see buildPc.html's CATEGORY_ORDER)
     // but optional, so they're shown in the spec list without counting toward this percentage.
-    private static int buildCompletionPercent(Map<String, SavedBuildItemView> byCategory) {
+    private static int buildCompletionPercent(Set<String> slots) {
         // Shared with OrderService.isFullBuild's full-build-vs-parts-order check - one definition
         // of the 7 required categories, see OrderService.countFilledBuildSlots.
-        int filled = OrderService.countFilledBuildSlots(byCategory.keySet());
+        int filled = OrderService.countFilledBuildSlots(slots);
         return (int) Math.round((filled * 100.0) / 7);
     }
 

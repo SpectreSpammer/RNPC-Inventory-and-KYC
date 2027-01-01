@@ -1433,18 +1433,25 @@ have no test and are checked by hand.
   `OrderService.REQUIRED_BUILD_SLOTS` (GPU and the second storage slot are optional); reuse
   `OrderService.countFilledBuildSlots` / `hasAllBuildCategories` / `isFullBuild` rather than
   re-listing categories.
-  **The build in progress is kept in the tab's `sessionStorage`** (`rnpcBuildDraft`, category ->
-  componentId, written by `refreshAfterSelectionChange`), so it survives leaving the page, reloading
-  and signing in. It goes when the tab closes, and placing an order does not clear it. A new way of
-  changing `selected` must go through `refreshAfterSelectionChange`. `?loadBuildId=` ("Load in
-  Picker", the dashboard's "Continue Build") replaces the picks and is then taken off the address.
+  **The build in progress** is slot -> part id, kept by `static/js/build-draft.js`: in the tab's
+  `sessionStorage` (`rnpcBuildDraft`) for everyone, and for a signed-in person also against the
+  account, which is the copy that counts. So it survives leaving the page and reloading, and once
+  signed in, logout, closing the browser and moving to another device. Placing an order does not
+  clear it. A new way of changing `selected` must go through `refreshAfterSelectionChange`, and
+  emptying the build on purpose through `clearBuildOnPurpose`. `?loadBuildId=` ("Load in Picker",
+  the dashboard's "Continue Build") replaces the picks once the account's build has loaded, and is
+  then taken off the address.
   If loading would take away a part already picked (`picksReplacedBy`) it asks first, in the page's
   own popup (`#loadBuildModal`), not a browser `confirm()`; only "Load saved build" replaces them.
   The popup does not freeze the page, so a logout in another tab while it is open loads nothing.
-  **Logging out clears it.** Every logout lands on `/?signedOut`, where the landing page removes the
-  tab's draft and notes the time in `localStorage` (`rnpcSignedOutAt`); a builder open in another tab
-  empties at once, and an older draft there is not restored. Keep that address if `logoutSuccessUrl`
-  changes. A session that only expires leaves the draft.
+  **Logging out clears the tab and nothing else.** Every logout lands on `/?signedOut`, where the
+  landing page removes the tab's copy and notes the time in `localStorage` (`rnpcSignedOutAt`); a
+  builder open in another tab empties at once (`forgetBuildAfterLogout`, which stops all writing
+  first and sends nothing), and an older copy there is not restored. Keep that address if
+  `logoutSuccessUrl` changes. A session that only expires leaves the tab's copy.
+  ⚠️ **`forgetBuildAfterLogout` and `clearBuildOnPurpose` must stay separate** - the second empties
+  the account's build. Clear All (after its own popup, `#clearBuildModal`) and the × on the last
+  part use it.
   Test: `BuildDraftTest`; Maven runs no JavaScript, so check it in a browser after changing it.
   **Deleting a saved build** is the × on its My Builds card. A popup (`#deleteBuildModal`) repeats
   the card's name, date and total, since builds can share a name, then calls
@@ -1454,11 +1461,17 @@ have no test and are checked by hand.
   per user holding only part ids. `BuildDraftController` serves it at `/build/draft` (`GET`, `PUT`
   to save, `POST /clear` for Clear All; 401 signed out, JSON writes only, 409 with the stored build
   when out of date), and the chain leaves those routes open, so the controller does the check.
-  **The builder does not call them yet** - it still keeps its picks in the tab alone. Every write names the version it was made from; one from an older version is
-  refused and answered with the stored build, except that sending what is already stored succeeds.
-  `save` refuses an empty set of picks, so only `clear` can empty a draft, and an emptied row stays.
-  The service does not read the catalog: a deleted part drops out where the page shows the draft.
-  Tests: `BuildDraftServiceTest` and `BuildDraftRoutesTest`.
+  Every write names the version it was made from; one from an older version is refused and answered
+  with the stored build, except that sending what is already stored succeeds. `save` refuses an
+  empty set of picks, so only `clear` can empty a draft, and an emptied row stays. The service does
+  not read the catalog: a deleted part drops out where the page shows the draft (the builder says
+  which, and saves the rest back).
+  **The builder writes on every change, one request at a time**, and asks - in `#draftChoiceModal`,
+  which cannot be dismissed - before either side is lost: picks made signed out that differ from
+  the account's build, or a write refused because another device or tab wrote first. Nothing is
+  sent while a question is open, and an unanswered one is kept with the tab's copy and asked again
+  after a reload.
+  Tests: `BuildDraftServiceTest`, `BuildDraftRoutesTest` and `BuildDraftTest`.
 - **Orders** - `OrderController` (`/order`). Checkout re-reads brand/model/price from the live
   catalog in `OrderService.resolveSelections`, so a tampered client-side price can never be
   persisted. There is no payment gateway: a checkout submit is the customer's payment claim
@@ -1600,9 +1613,11 @@ have no test and are checked by hand.
 - **Dashboards** - `DashboardController` owns `/`: anonymous visitors get
   `forward:/index.html` (the static landing page), admins are redirected to `/admin/dashboard`
   (`AdminDashboardController`), and customers get `dashboard.html`. The customer Build Progress
-  card has exactly three states resolved server-side into one `buildProgressState` attribute -
-  `ACTIVE_ORDER` (a PAID order with a live build stage), else `SAVED_BUILD`, else `EMPTY` - so the
-  template branches once with `th:switch`.
+  card has exactly four states resolved server-side into one `buildProgressState` attribute -
+  `ACTIVE_ORDER` (a PAID order with a live build stage), else `DRAFT` (the account's build in
+  progress has a part still sold: "Continue your build", with saved builds behind "View All
+  Builds"), else `SAVED_BUILD`, else `EMPTY` - so the template branches once with `th:switch`.
+  Test: `DashboardBuildCardTest`.
 - **Clients** - `ClientController` (`/client`). A `Client` is the billing/contact record; a `User`
   is the sign-in account, and `Client.user` is what makes a customer's own orders, repairs and
   appointments visible to them.

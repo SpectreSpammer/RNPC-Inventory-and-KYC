@@ -230,8 +230,42 @@
                         </div>
                     </th:block>
 
-                    <!-- State 2: no active order, but a saved build exists - unchanged from
-                         before except the card title above, now shared with state 1. -->
+                    <!-- State 2: no active order, and a build in progress on the account. Saved
+                         builds are behind "View All Builds". -->
+                    <th:block th:case="'DRAFT'">
+                        <p class="build-progress-name">Build in progress</p>
+                        <p class="build-progress-date" th:if="${draftUpdatedAt != null}"
+                           th:text="'Last changed ' + ${#temporals.format(draftUpdatedAt, 'MMM d, yyyy')}"></p>
+
+                        <div class="build-progress-bar-row">
+                            <svg class="build-progress-bar-track" viewBox="0 0 100 8" preserveAspectRatio="none" role="progressbar"
+                                 th:attr="aria-valuenow=${draftCompletionPercent}" aria-valuemin="0" aria-valuemax="100">
+                                <rect class="build-progress-bar-bg" width="100" height="8" rx="4"></rect>
+                                <rect class="build-progress-bar-fill" height="8" rx="4" th:attr="width=${draftCompletionPercent}"></rect>
+                            </svg>
+                            <span class="build-progress-percent" th:text="${draftCompletionPercent} + '%'"></span>
+                        </div>
+
+                        <div class="build-progress-specs">
+                            <div class="spec-row" th:each="rowEntry : ${draftSpecRows}">
+                                <span class="spec-label" th:text="${rowEntry.key}"></span>
+                                <span th:if="${rowEntry.value == null}" class="spec-value spec-empty">Not selected</span>
+                                <span th:if="${rowEntry.value != null}" class="spec-value"
+                                      th:text="${rowEntry.value.brand} + ' ' + ${rowEntry.value.modelName}"></span>
+                            </div>
+                        </div>
+
+                        <div class="build-progress-total">
+                            Estimated Total: <span th:insert="~{fragments/money :: amount(amount=${draftTotal})}"></span>
+                        </div>
+
+                        <div class="build-progress-actions">
+                            <a href="/build" class="btn-accent-sm">Continue your build</a>
+                            <a href="/build/my-builds" class="card-link">View All Builds</a>
+                        </div>
+                    </th:block>
+
+                    <!-- State 3: no active order and nothing in progress, but a saved build exists. -->
                     <th:block th:case="'SAVED_BUILD'">
                         <p class="build-progress-name" th:text="${latestSavedBuild.name}"></p>
                         <p class="build-progress-date" th:if="${latestSavedBuild.createdAt != null}"
@@ -265,7 +299,7 @@
                         </div>
                     </th:block>
 
-                    <!-- State 3: neither - nothing to show yet. -->
+                    <!-- State 4: none of those - nothing to show yet. -->
                     <th:block th:case="'EMPTY'">
                         <div th:replace="~{fragments/empty-state :: state(icon='cpu', message='Start building your dream PC', actions=null)}"></div>
                         <a href="/build" class="btn-accent-sm">Start a Build</a>
