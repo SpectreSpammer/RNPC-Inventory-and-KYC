@@ -1451,12 +1451,14 @@ have no test and are checked by hand.
   `DELETE /build/my-builds/{id}`, which only the owner can do (403 otherwise). Test:
   `SavedBuildDeleteTest`; check the clicks in a browser.
   **The build kept against the account** is `BuildDraftService` over `rnpc_build_drafts`: one row
-  per user holding only part ids. **Nothing calls it yet** - the builder still keeps its picks in
-  the tab alone. Every write names the version it was made from; one from an older version is
+  per user holding only part ids. `BuildDraftController` serves it at `/build/draft` (`GET`, `PUT`
+  to save, `POST /clear` for Clear All; 401 signed out, JSON writes only, 409 with the stored build
+  when out of date), and the chain leaves those routes open, so the controller does the check.
+  **The builder does not call them yet** - it still keeps its picks in the tab alone. Every write names the version it was made from; one from an older version is
   refused and answered with the stored build, except that sending what is already stored succeeds.
   `save` refuses an empty set of picks, so only `clear` can empty a draft, and an emptied row stays.
   The service does not read the catalog: a deleted part drops out where the page shows the draft.
-  Test: `BuildDraftServiceTest`.
+  Tests: `BuildDraftServiceTest` and `BuildDraftRoutesTest`.
 - **Orders** - `OrderController` (`/order`). Checkout re-reads brand/model/price from the live
   catalog in `OrderService.resolveSelections`, so a tampered client-side price can never be
   persisted. There is no payment gateway: a checkout submit is the customer's payment claim

@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 2 January 2027, 04:13 (Asia/Manila)
+**Last updated:** 2 January 2027, 04:24 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -57,7 +57,7 @@ midnight, start the new day's file around 23:45.
 | Database | MariaDB 10.4.32 via XAMPP, localhost |
 | App port | 9090 |
 | Build | Maven |
-| Tests | 815 passing as of 2 Jan 2027 (`InventoryApplicationTests` excluded) |
+| Tests | 823 passing as of 2 Jan 2027 (`InventoryApplicationTests` excluded) |
 | Dev tooling | Spring DevTools active, LiveReload on 35729 |
 | Time zone | `TimeZone.setDefault(Asia/Manila)` pinned as the first line of `main()` |
 | Deploy | Railway — **paused**. Pushes deploy nothing right now. |
@@ -576,7 +576,9 @@ rewrite; the sales report fixes; the data wipe.
   checks the owner; only the button was missing. It now has tests
   (`SavedBuildDeleteTest`).
 - My Builds showed plain browser buttons because it did not load the button or
-  badge styles. **Fixed 2 Jan; not yet checked by the owner.**
+  badge styles. **Fixed, and checked by the owner in the running app, 2 Jan:**
+  New Build, Load in Picker and Order Build are blue, and Duplicate Build is
+  white with a border.
 - Still on the old layout: the landing page (`index.html`, 286 lines, a static
   file not a template) and `login/login.html`, which was found in the audit and
   has two sign-in mockups already. Do them together.
@@ -725,10 +727,12 @@ rewrite; the sales report fixes; the data wipe.
    was picked elsewhere. Also run against an in-memory database in a test copy,
    not against MariaDB. Table created locally, 12 columns, confirmed by the
    owner from the startup log (2 Jan).
-3. **Next session.** Save route (signed in only, JSON only) and Clear All's route, with Maven
-   tests: a logged-out session cannot save, the save route refuses an empty
-   draft, and only Clear All's route can empty one.
-4. The builder loads and saves the draft, with both questions and the dashboard
+3. Save route (signed in only, JSON only) and Clear All's route — **built 2 Jan,
+   committed locally.** `BuildDraftRoutesTest` runs them behind the real
+   `SecurityConfig`: a logged-out session cannot save, the save route refuses an
+   empty draft, and only Clear All's route can empty one.
+4. (Proposed for this commit, not yet answered: Clear All still asks with the
+   browser's own confirm(); move it to the app's popup.) The builder loads and saves the draft, with both questions and the dashboard
    card. One commit: saving without the questions could overwrite a draft.
    Manual step for the owner's test list: signed in, pick parts, open the
    builder in two tabs, log out in one, sign in again — the picks are still
