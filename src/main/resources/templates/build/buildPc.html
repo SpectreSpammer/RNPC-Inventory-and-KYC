@@ -513,6 +513,16 @@ function clearSelections() {
     Object.keys(selected).forEach(function (key) { delete selected[key]; });
 }
 
+// The picks that loading these selections would take away: a slot they fill with another part,
+// or leave empty. Nothing is lost by filling a slot that is still empty.
+function picksReplacedBy(selections) {
+    return CATEGORY_ORDER.filter(function (category) {
+        return selected[category] && selected[category].componentId !== selections[category];
+    }).map(function (category) {
+        return CATEGORY_LABELS[category] + ': ' + selected[category].brand + ' ' + selected[category].modelName;
+    });
+}
+
 // Storage can be switched off in the browser; the builder then works as before, just not kept.
 function saveDraft() {
     const ids = {};
@@ -1195,7 +1205,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ?loadBuildId=X (from the My Builds page's "Load in Picker") - resolves each saved
     // category/componentId against the catalog this page already has loaded (ALL_PARTS) rather
-    // than trusting a stale price/brand from storage. The saved build replaces the picks.
+    // than trusting a stale price/brand from storage. The saved build replaces the picks, after
+    // asking if that would lose any.
     (function () {
         const params = new URLSearchParams(window.location.search);
         const loadBuildId = params.get('loadBuildId');
@@ -1212,8 +1223,15 @@ document.addEventListener('DOMContentLoaded', function () {
         fetch('/build/my-builds/' + encodeURIComponent(loadBuildId) + '/load')
             .then(function (res) { return res.ok ? res.json() : Promise.reject(); })
             .then(function (result) {
+                const selections = result.selections || {};
+                const replaced = picksReplacedBy(selections);
+                if (replaced.length > 0 && !confirm('Load the saved build? It will replace or remove these parts you picked:\n\n'
+                        + replaced.join('\n') + '\n\nPress Cancel to keep your current build.')) {
+                    forgetLoadBuildId();
+                    return;
+                }
                 clearSelections();
-                applySelections(result.selections || {});
+                applySelections(selections);
                 refreshAfterSelectionChange();
                 forgetLoadBuildId();
                 if (result.unavailableLabels && result.unavailableLabels.length > 0) {

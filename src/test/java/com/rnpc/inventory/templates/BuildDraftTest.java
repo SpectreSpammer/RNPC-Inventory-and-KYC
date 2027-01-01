@@ -36,11 +36,25 @@ class BuildDraftTest {
     void aSavedBuildReplacesThePicksAndLeavesTheAddress() throws IOException {
         String page = builder();
         assertTrue(page.contains("clearSelections();\n"
-                + "                applySelections(result.selections || {});\n"
+                + "                applySelections(selections);\n"
                 + "                refreshAfterSelectionChange();\n"
                 + "                forgetLoadBuildId();"));
         assertTrue(page.contains("params.delete('loadBuildId');"));
         assertTrue(page.contains("history.replaceState("));
+    }
+
+    @Test
+    void loadingASavedBuildAsksBeforeTakingPicksAway() throws IOException {
+        String page = builder();
+        // Asked only for slots that hold a part the saved build does not have in that slot.
+        assertTrue(page.contains(
+                "return selected[category] && selected[category].componentId !== selections[category];"));
+        int asked = page.indexOf("if (replaced.length > 0 && !confirm(");
+        assertTrue(asked > 0);
+        // Saying no leaves the picks alone and still takes the saved build off the address.
+        assertTrue(page.contains("forgetLoadBuildId();\n                    return;\n                }\n"
+                + "                clearSelections();"));
+        assertTrue(asked < page.indexOf("                applySelections(selections);"));
     }
 
     @Test

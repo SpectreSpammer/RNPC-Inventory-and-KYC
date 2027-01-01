@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 31 December 2026, 21:03 (Asia/Manila)
+**Last updated:** 1 January 2027, 20:19 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -57,7 +57,7 @@ midnight, start the new day's file around 23:45.
 | Database | MariaDB 10.4.32 via XAMPP, localhost |
 | App port | 9090 |
 | Build | Maven |
-| Tests | 792 passing as of 31 Dec (`InventoryApplicationTests` excluded) |
+| Tests | 793 passing as of 1 Jan 2027 (`InventoryApplicationTests` excluded) |
 | Dev tooling | Spring DevTools active, LiveReload on 35729 |
 | Time zone | `TimeZone.setDefault(Asia/Manila)` pinned as the first line of `main()` |
 | Deploy | Railway — **paused**. Pushes deploy nothing right now. |
@@ -672,16 +672,37 @@ rewrite; the sales report fixes; the data wipe.
 
 - **Keep the build in progress against the account, like a shopping cart**
   (Shopee), so it survives logout, closing the browser and moving to another
-  device. Asked for by the owner 31 Dec.
-  - **Already there:** Save Build does this by hand, with a name
-    (`rnpc_saved_builds`); "Load in Picker" brings one back.
-  - **Stays as it is:** `sessionStorage` for signed-out visitors.
-  - **Decision needed first:** a signed-out visitor with picks signs in and
-    already has a draft on the account. Which wins, or are they asked? A build
-    takes one part per slot, so mixing the two part by part could pair parts
-    that do not fit each other.
-  - **To settle with it:** logout should still clear the browser's copy, while
-    the account's draft is kept.
+  device. Asked for by the owner 31 Dec; design agreed 1 Jan 2027.
+
+**Design**
+
+- Its own table, `rnpc_build_drafts`: one row per user, the nine part ids, a
+  version and an updated time. Not a flag on saved builds, and not listed in My
+  Builds. No names or prices; no expiry.
+- Written on every change, one request at a time. Signed out, the picks stay in
+  `sessionStorage` as now; signed in, the account's draft is the one that counts.
+- Signed-out picks that differ from the account's draft: **ask** which to keep.
+  Nothing is saved until answered.
+- Two devices clashing: a save from an out-of-date version is refused and the
+  customer is **asked**, in words for that moment — their pick did not save, and
+  why. Not the sign-in wording.
+- Clear All empties the account's draft (the row stays). **Logout clears the tab
+  only and must never write to the draft table.** The owner asked for a Maven
+  test of exactly that.
+- An order that matches the draft clears it. This replaces "picks kept after
+  ordering", which was decided for the tab-only design.
+- The dashboard card says "Continue your build" when a draft exists.
+- Parts deleted from the catalog drop out of a draft; say so when it happens.
+
+**Commits** (report to the owner before the second)
+
+1. Ask before "Load in Picker" / "Continue Build" takes picks away — **built,
+   not yet checked by the owner.**
+2. Table and service, with tests.
+3. Save route: signed in only, JSON only, with security tests.
+4. The builder loads and saves the draft, with both questions and the dashboard
+   card. One commit: saving without the questions could overwrite a draft.
+5. Clear the draft when a matching order is placed.
 
 ### Backlog — non-repair IT work through General Consultation
 
