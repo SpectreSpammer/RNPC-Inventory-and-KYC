@@ -169,6 +169,27 @@ ALTER TABLE rnpc_clients
     ADD COLUMN linked_by VARCHAR(255) NULL;
 ```
 
+**One new table for the build in progress** (`BuildDraft`; **applied locally by `ddl-auto`, not yet on
+Railway**). For a managed database it is safe to run before the new build:
+
+```sql
+CREATE TABLE rnpc_build_drafts (
+    user_id         BIGINT      NOT NULL,
+    cpu_id          INTEGER     NULL,
+    gpu_id          INTEGER     NULL,
+    motherboard_id  INTEGER     NULL,
+    ram_id          INTEGER     NULL,
+    storage_ssd_id  INTEGER     NULL,
+    storage_hdd_id  INTEGER     NULL,
+    psu_id          INTEGER     NULL,
+    case_id         INTEGER     NULL,
+    cooler_id       INTEGER     NULL,
+    version         BIGINT      NULL,
+    updated_at      DATETIME(6) NOT NULL,
+    PRIMARY KEY (user_id)
+) ENGINE=InnoDB;
+```
+
 **Three new tables for support tickets.** `data` is `LONGBLOB` - set explicitly via
 `columnDefinition`, and also what Hibernate would infer for a `@Lob byte[]` on MySQL:
 
@@ -1429,6 +1450,13 @@ have no test and are checked by hand.
   the card's name, date and total, since builds can share a name, then calls
   `DELETE /build/my-builds/{id}`, which only the owner can do (403 otherwise). Test:
   `SavedBuildDeleteTest`; check the clicks in a browser.
+  **The build kept against the account** is `BuildDraftService` over `rnpc_build_drafts`: one row
+  per user holding only part ids. **Nothing calls it yet** - the builder still keeps its picks in
+  the tab alone. Every write names the version it was made from; one from an older version is
+  refused and answered with the stored build, except that sending what is already stored succeeds.
+  `save` refuses an empty set of picks, so only `clear` can empty a draft, and an emptied row stays.
+  The service does not read the catalog: a deleted part drops out where the page shows the draft.
+  Test: `BuildDraftServiceTest`.
 - **Orders** - `OrderController` (`/order`). Checkout re-reads brand/model/price from the live
   catalog in `OrderService.resolveSelections`, so a tampered client-side price can never be
   persisted. There is no payment gateway: a checkout submit is the customer's payment claim
@@ -1730,7 +1758,7 @@ The page filters client-side over the whole payload; move it server-side once vo
 
 Almost every table is prefixed `rnpc_` (`rnpc_orders`, `rnpc_order_items`, `rnpc_repair_records`,
 `rnpc_appointments`, `rnpc_clients`, `rnpc_notifications`, `rnpc_saved_builds`,
-`rnpc_saved_build_items`, `rnpc_support_tickets`, `rnpc_support_replies`,
+`rnpc_saved_build_items`, `rnpc_build_drafts`, `rnpc_support_tickets`, `rnpc_support_replies`,
 `rnpc_support_attachments`, and one `rnpc_*_parts` table per category). The exception is `User`,
 which maps to plain `users`, with a `Role` enum (`ADMIN`, `CUSTOMER`) stored via
 `@Enumerated(EnumType.STRING)`.

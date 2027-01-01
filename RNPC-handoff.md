@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 2 January 2027, 04:10 (Asia/Manila)
+**Last updated:** 2 January 2027, 04:13 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -57,7 +57,7 @@ midnight, start the new day's file around 23:45.
 | Database | MariaDB 10.4.32 via XAMPP, localhost |
 | App port | 9090 |
 | Build | Maven |
-| Tests | 799 passing as of 2 Jan 2027 (`InventoryApplicationTests` excluded) |
+| Tests | 815 passing as of 2 Jan 2027 (`InventoryApplicationTests` excluded) |
 | Dev tooling | Spring DevTools active, LiveReload on 35729 |
 | Time zone | `TimeZone.setDefault(Asia/Manila)` pinned as the first line of `main()` |
 | Deploy | Railway — **paused**. Pushes deploy nothing right now. |
@@ -694,9 +694,13 @@ rewrite; the sales report fixes; the data wipe.
 - Two devices clashing: a save from an out-of-date version is refused and the
   customer is **asked**, in words for that moment — their pick did not save, and
   why. Not the sign-in wording.
-- Clear All empties the account's draft (the row stays). **Logout clears the tab
-  only and must never write to the draft table.** The owner asked for a Maven
-  test of exactly that.
+- Clear All empties the account's draft (the row stays), through a route of its
+  own; the save route refuses an empty draft. **Logout clears the tab only and
+  must never write to the draft table.** Clear All and logout are separate
+  functions. Guaranteed on the server and tested there: no JavaScript test
+  runtime (owner, 2 Jan).
+- Removing the last part with its × also empties the build on purpose, so it uses
+  Clear All's route (agreed 2 Jan). Logout still sends nothing.
 - An order that matches the draft clears it. This replaces "picks kept after
   ordering", which was decided for the tab-only design.
 - The dashboard card says "Continue your build" when a draft exists.
@@ -715,10 +719,20 @@ rewrite; the sales report fixes; the data wipe.
      on the owner's dashboard. It is hidden only while a paid order has an
      unfinished build (orders awaiting payment do not hide it). It opens the
      same address as "Load in Picker".
-2. Table and service, with tests.
-3. Save route: signed in only, JSON only, with security tests.
+2. Table and service, with tests — **built 2 Jan, committed locally and not
+   pushed; nothing calls it yet.** Clear
+   All is version-checked like a save, so an out-of-date page cannot wipe what
+   was picked elsewhere. Also run against an in-memory database in a test copy,
+   not against MariaDB. Table created locally, 12 columns, confirmed by the
+   owner from the startup log (2 Jan).
+3. **Next session.** Save route (signed in only, JSON only) and Clear All's route, with Maven
+   tests: a logged-out session cannot save, the save route refuses an empty
+   draft, and only Clear All's route can empty one.
 4. The builder loads and saves the draft, with both questions and the dashboard
    card. One commit: saving without the questions could overwrite a draft.
+   Manual step for the owner's test list: signed in, pick parts, open the
+   builder in two tabs, log out in one, sign in again — the picks are still
+   there.
 5. Clear the draft when a matching order is placed.
 
 ### Backlog — non-repair IT work through General Consultation
