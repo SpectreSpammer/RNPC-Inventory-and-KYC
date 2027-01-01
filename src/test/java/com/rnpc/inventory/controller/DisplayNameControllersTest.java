@@ -136,7 +136,7 @@ class DisplayNameControllersTest {
         order.setOrderId(40L);
         order.setClient(client());
         when(orders.getOrderById(40L)).thenReturn(order);
-        MockMvc mvc = mvc(new OrderController(orders, mock(ClientService.class), users, mock(NotificationService.class)));
+        MockMvc mvc = mvc(new OrderController(orders, mock(ClientService.class), users, mock(NotificationService.class), org.mockito.Mockito.mock(com.rnpc.inventory.service.BuildDraftService.class)));
         account("");
 
         mvc.perform(put("/order/markPaid/40").principal(google("ROLE_ADMIN", "Aiko")));

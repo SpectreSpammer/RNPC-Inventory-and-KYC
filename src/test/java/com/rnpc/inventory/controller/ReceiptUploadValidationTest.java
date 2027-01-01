@@ -106,7 +106,7 @@ class ReceiptUploadValidationTest {
         when(appointmentService.createAppointment(any(), any())).thenReturn(appointment);
 
         mocked = MockMvcBuilders.standaloneSetup(
-                        new OrderController(orderService, clientService, users, notifications),
+                        new OrderController(orderService, clientService, users, notifications, org.mockito.Mockito.mock(com.rnpc.inventory.service.BuildDraftService.class)),
                         new AppointmentController(clientService, appointmentService, repairs, users, notifications))
                 .setValidator(validator)
                 .setViewResolvers(new InternalResourceViewResolver("/views/", ".html")).build();
@@ -135,7 +135,7 @@ class ReceiptUploadValidationTest {
                 mock(MotherboardPartsService.class), mock(RamPartsService.class), mock(StoragePartsService.class),
                 mock(PsuPartsService.class), mock(CasePartsService.class), mock(CoolerPartsService.class));
         real = MockMvcBuilders.standaloneSetup(
-                        new OrderController(realOrders, clientService, users, notifications),
+                        new OrderController(realOrders, clientService, users, notifications, org.mockito.Mockito.mock(com.rnpc.inventory.service.BuildDraftService.class)),
                         new AppointmentController(clientService, new AppointmentService(appointmentRepo, repairs), repairs,
                                 users, notifications))
                 .setValidator(validator)

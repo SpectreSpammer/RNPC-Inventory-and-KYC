@@ -61,7 +61,7 @@ class PlacedRecordAccessTest {
         validator.afterPropertiesSet();
         NotificationService notifications = mock(NotificationService.class);
         mvc = MockMvcBuilders.standaloneSetup(
-                        new OrderController(orderService, clientService, userService, notifications),
+                        new OrderController(orderService, clientService, userService, notifications, org.mockito.Mockito.mock(com.rnpc.inventory.service.BuildDraftService.class)),
                         new AppointmentController(clientService, appointmentService, mock(RepairRecordService.class),
                                 userService, notifications))
                 .setValidator(validator)

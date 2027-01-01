@@ -81,7 +81,7 @@ class CheckoutPageTest {
         views.setTemplateEngine(engine);
         views.setCharacterEncoding("UTF-8");
         mvc = MockMvcBuilders.standaloneSetup(new OrderController(orderService, clients,
-                mock(UserService.class), notifications)).setViewResolvers(views).build();
+                mock(UserService.class), notifications, org.mockito.Mockito.mock(com.rnpc.inventory.service.BuildDraftService.class))).setViewResolvers(views).build();
 
         LinkedHashMap<String, BuildPartView> parts = new LinkedHashMap<>();
         parts.put("CPU", new BuildPartView(3, "CPU", "Acme", "Model X", null, null, "", 8760.0, 4));

@@ -75,7 +75,7 @@ class BookingTypedContactTest {
         validator.afterPropertiesSet();
         UserService users = mock(UserService.class);
         mvc = MockMvcBuilders.standaloneSetup(
-                        new OrderController(orderService, clientService, users, notifications),
+                        new OrderController(orderService, clientService, users, notifications, org.mockito.Mockito.mock(com.rnpc.inventory.service.BuildDraftService.class)),
                         new AppointmentController(clientService, new AppointmentService(appointmentRepo, mock(RepairRecordService.class)),
                                 mock(RepairRecordService.class), users, notifications))
                 .setValidator(validator)

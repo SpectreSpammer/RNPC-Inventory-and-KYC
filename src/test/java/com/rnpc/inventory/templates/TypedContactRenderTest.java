@@ -146,7 +146,7 @@ class TypedContactRenderTest {
                 mock(StoragePartsService.class), mock(PsuPartsService.class), mock(CasePartsService.class),
                 mock(CoolerPartsService.class), mock(LaptopPartsService.class), mock(CellphonePartsService.class));
         mvc = MockMvcBuilders.standaloneSetup(
-                        new OrderController(orders, mock(ClientService.class), users, notifications),
+                        new OrderController(orders, mock(ClientService.class), users, notifications, org.mockito.Mockito.mock(com.rnpc.inventory.service.BuildDraftService.class)),
                         new AppointmentController(mock(ClientService.class), appointments,
                                 mock(RepairRecordService.class), users, notifications),
                         new AdminDashboardController(dashboard, notifications, users))

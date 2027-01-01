@@ -217,6 +217,46 @@ class BuildDraftServiceTest {
     }
 
     @Test
+    void anOrderOfExactlyTheDraftEmptiesIt() {
+        BuildDraft draft = has(3, Map.of("CPU", 1, "RAM", 2));
+        writesSucceed();
+
+        assertTrue(service.clearIfOrdered(USER, Map.of("RAM", 2, "CPU", 1)));
+        assertEquals(Map.of(), draft.getPicks());
+    }
+
+    @Test
+    void anOrderWithMoreFewerOrOtherPartsLeavesTheDraft() {
+        has(3, Map.of("CPU", 1, "RAM", 2));
+
+        assertFalse(service.clearIfOrdered(USER, Map.of("CPU", 1)));
+        assertFalse(service.clearIfOrdered(USER, Map.of("CPU", 1, "RAM", 2, "GPU", 3)));
+        assertFalse(service.clearIfOrdered(USER, Map.of("CPU", 1, "RAM", 9)));
+        writesNothing();
+    }
+
+    @Test
+    void thereIsNothingToClearWithoutADraft() {
+        when(repo.findById(USER)).thenReturn(Optional.empty());
+        assertFalse(service.clearIfOrdered(USER, Map.of("CPU", 1)));
+
+        has(4, Map.of());
+        assertFalse(service.clearIfOrdered(USER, Map.of()));
+        writesNothing();
+    }
+
+    /** A pick made on another device as the order went in is not wiped with it. */
+    @Test
+    void aDraftChangedWhileBeingClearedIsKept() {
+        when(repo.findById(USER))
+                .thenReturn(Optional.of(stored(3, Map.of("CPU", 1))))
+                .thenReturn(Optional.of(stored(4, Map.of("CPU", 2))));
+
+        assertFalse(service.clearIfOrdered(USER, Map.of("CPU", 1)));
+        writesNothing();
+    }
+
+    @Test
     void findReturnsTheAccountsDraft() {
         BuildDraft draft = has(2, Map.of("RAM", 3));
 

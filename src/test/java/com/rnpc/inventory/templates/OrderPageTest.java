@@ -62,7 +62,7 @@ class OrderPageTest {
         views.setTemplateEngine(engine);
         views.setCharacterEncoding("UTF-8");
         mvc = MockMvcBuilders.standaloneSetup(new OrderController(orderService, mock(ClientService.class),
-                mock(UserService.class), notifications)).setViewResolvers(views).build();
+                mock(UserService.class), notifications, org.mockito.Mockito.mock(com.rnpc.inventory.service.BuildDraftService.class))).setViewResolvers(views).build();
 
         User user = new User();
         user.setUsername("owner@example.com");

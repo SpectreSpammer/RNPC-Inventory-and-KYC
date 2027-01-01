@@ -1436,8 +1436,7 @@ have no test and are checked by hand.
   **The build in progress** is slot -> part id, kept by `static/js/build-draft.js`: in the tab's
   `sessionStorage` (`rnpcBuildDraft`) for everyone, and for a signed-in person also against the
   account, which is the copy that counts. So it survives leaving the page and reloading, and once
-  signed in, logout, closing the browser and moving to another device. Placing an order does not
-  clear it. A new way of changing `selected` must go through `refreshAfterSelectionChange`, and
+  signed in, logout, closing the browser and moving to another device. A new way of changing `selected` must go through `refreshAfterSelectionChange`, and
   emptying the build on purpose through `clearBuildOnPurpose`. `?loadBuildId=` ("Load in Picker",
   the dashboard's "Continue Build") replaces the picks once the account's build has loaded, and is
   then taken off the address.
@@ -1471,7 +1470,12 @@ have no test and are checked by hand.
   the account's build, or a write refused because another device or tab wrote first. Nothing is
   sent while a question is open, and an unanswered one is kept with the tab's copy and asked again
   after a reload.
-  Tests: `BuildDraftServiceTest`, `BuildDraftRoutesTest` and `BuildDraftTest`.
+  **An order holding exactly the draft's picks empties it** (`BuildDraftService.clearIfOrdered`,
+  from `/order/place` for a signed-in account, admins included; a failure is logged and never fails
+  the order). Any difference leaves the draft, and a guest's order touches none - their picks stay
+  in the tab.
+  Tests: `BuildDraftServiceTest`, `BuildDraftRoutesTest`, `BuildDraftTest` and
+  `OrderClearsDraftTest`.
 - **Orders** - `OrderController` (`/order`). Checkout re-reads brand/model/price from the live
   catalog in `OrderService.resolveSelections`, so a tampered client-side price can never be
   persisted. There is no payment gateway: a checkout submit is the customer's payment claim

@@ -11,6 +11,7 @@ import com.rnpc.inventory.entity.User;
 import com.rnpc.inventory.util.DisplayNames;
 import com.rnpc.inventory.util.ImageUploadValidator;
 import com.rnpc.inventory.util.RecordAccess;
+import com.rnpc.inventory.service.BuildDraftService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -19,6 +20,8 @@ import com.rnpc.inventory.service.NotificationService;
 import com.rnpc.inventory.service.OrderService;
 import com.rnpc.inventory.service.UserService;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -40,18 +43,22 @@ import java.util.stream.Collectors;
 @RequestMapping("order")
 public class OrderController {
 
+    private static final Logger LOG = LoggerFactory.getLogger(OrderController.class);
+
     private final OrderService orderService;
     private final ClientService clientService;
     private final UserService userService;
     private final NotificationService notificationService;
+    private final BuildDraftService buildDraftService;
 
     @Autowired
     public OrderController(OrderService orderService, ClientService clientService, UserService userService,
-                            NotificationService notificationService) {
+                            NotificationService notificationService, BuildDraftService buildDraftService) {
         this.orderService = orderService;
         this.clientService = clientService;
         this.userService = userService;
         this.notificationService = notificationService;
+        this.buildDraftService = buildDraftService;
     }
 
     // Non-admin visibility mirrors AppointmentController.showAppointmentList and
@@ -258,7 +265,22 @@ public class OrderController {
         Order order = placeOrderInternal(checkoutDto, selections, authentication);
         // This session may see the confirmation page and receipt, signed in or not.
         RecordAccess.rememberPlacedOrder(request.getSession(), order.getOrderId());
+        clearOrderedDraft(selections, authentication);
         return "redirect:/order/" + order.getOrderId();
+    }
+
+    // The build in progress has been bought. The order is already saved by now, so a failure here is
+    // only logged: answering with an error would invite a second payment.
+    private void clearOrderedDraft(Map<String, Integer> selections, Authentication authentication) {
+        if (!isSignedIn(authentication)) {
+            return;
+        }
+        try {
+            userService.findByUsername(authentication.getName())
+                    .ifPresent(user -> buildDraftService.clearIfOrdered(user.getId(), selections));
+        } catch (RuntimeException e) {
+            LOG.warn("The ordered build could not be cleared from the account's draft", e);
+        }
     }
 
     // A checkout submit IS the customer's payment claim, backed by the bank they picked and the

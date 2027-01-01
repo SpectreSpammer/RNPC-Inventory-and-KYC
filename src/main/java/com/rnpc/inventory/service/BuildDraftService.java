@@ -60,6 +60,19 @@ public class BuildDraftService {
         return write(userId, baseVersion, Map.of());
     }
 
+    /**
+     * Empties the draft if an order just placed holds exactly these picks: that build is bought, and
+     * is no longer in progress. Any difference leaves the draft alone.
+     */
+    public boolean clearIfOrdered(Long userId, Map<String, Integer> ordered) {
+        BuildDraft draft = repo.findById(userId).orElse(null);
+        if (draft == null || draft.getPicks().isEmpty() || !draft.getPicks().equals(ordered)) {
+            return false;
+        }
+        // From the version just read, so a change landing meanwhile is not wiped.
+        return clear(userId, draft.getVersion()).saved();
+    }
+
     private Outcome write(Long userId, Long baseVersion, Map<String, Integer> picks) {
         BuildDraft draft = repo.findById(userId).orElse(null);
         if (draft == null) {

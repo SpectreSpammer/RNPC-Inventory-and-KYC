@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 2 January 2027, 04:43 (Asia/Manila)
+**Last updated:** 2 January 2027, 04:45 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -57,7 +57,7 @@ midnight, start the new day's file around 23:45.
 | Database | MariaDB 10.4.32 via XAMPP, localhost |
 | App port | 9090 |
 | Build | Maven |
-| Tests | 831 passing as of 2 Jan 2027 (`InventoryApplicationTests` excluded) |
+| Tests | 840 passing as of 2 Jan 2027 (`InventoryApplicationTests` excluded) |
 | Dev tooling | Spring DevTools active, LiveReload on 35729 |
 | Time zone | `TimeZone.setDefault(Asia/Manila)` pinned as the first line of `main()` |
 | Deploy | Railway — **paused**. Pushes deploy nothing right now. |
@@ -747,7 +747,12 @@ rewrite; the sales report fixes; the data wipe.
    Manual step for the owner's test list: signed in, pick parts, open the
    builder in two tabs, log out in one, sign in again — the picks are still
    there.
-5. Clear the draft when a matching order is placed.
+5. Clear the draft when a matching order is placed — **built 2 Jan, committed
+   locally, not yet checked by the owner.** "Matching" is exactly the same part
+   in every slot. A guest's order touches nothing: their picks stay in the tab,
+   and would go to the account if they then signed in to an empty draft.
+
+Commits 2-5 are local and not pushed.
 
 ### Backlog — non-repair IT work through General Consultation
 

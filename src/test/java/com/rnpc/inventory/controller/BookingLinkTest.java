@@ -98,7 +98,7 @@ class BookingLinkTest {
         NotificationService notifications = mock(NotificationService.class);
         when(repairs.createFromTicket(any(), any(), any())).thenReturn(new RepairRecord());
         mvc = MockMvcBuilders.standaloneSetup(
-                        new OrderController(orders, clients, users, notifications),
+                        new OrderController(orders, clients, users, notifications, org.mockito.Mockito.mock(com.rnpc.inventory.service.BuildDraftService.class)),
                         new AppointmentController(clients,
                                 new AppointmentService(appointments, mock(RepairRecordService.class)),
                                 mock(RepairRecordService.class), users, notifications),

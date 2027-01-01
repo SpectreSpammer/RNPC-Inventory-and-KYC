@@ -84,7 +84,7 @@ class OrderCancelAccessTest {
                 mock(StoragePartsService.class), mock(PsuPartsService.class), mock(CasePartsService.class),
                 mock(CoolerPartsService.class));
         mvc = MockMvcBuilders.standaloneSetup(new OrderController(orders, mock(ClientService.class),
-                        mock(UserService.class), notifications))
+                        mock(UserService.class), notifications, org.mockito.Mockito.mock(com.rnpc.inventory.service.BuildDraftService.class)))
                 .setViewResolvers(new InternalResourceViewResolver("/views/", ".html")).build();
     }
 
