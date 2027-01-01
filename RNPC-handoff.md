@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 2 January 2027, 01:42 (Asia/Manila)
+**Last updated:** 2 January 2027, 01:59 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -698,10 +698,15 @@ rewrite; the sales report fixes; the data wipe.
 
 **Commits** (report to the owner before the second)
 
-1. Ask before "Load in Picker" / "Continue Build" takes picks away — **built.**
-   The owner tried the first version on 2 Jan: the question worked and named the
-   right parts. It is now the app's own popup instead of the browser's; **the
-   popup is not yet checked by the owner.**
+1. Ask before "Load in Picker" / "Continue Build" takes picks away — **built
+   and pushed.** Checked by the owner in the running app, 2 Jan:
+   - The question is the app's own popup and names the parts — **passed.**
+   - "Keep my current build" and Esc both keep the picks — **passed.**
+   - "Load saved build" replaces them — **passed.**
+   - From the dashboard's "Continue Build" — **not checked**: the button was not
+     on the owner's dashboard. It is hidden only while a paid order has an
+     unfinished build (orders awaiting payment do not hide it). It opens the
+     same address as "Load in Picker".
 2. Table and service, with tests.
 3. Save route: signed in only, JSON only, with security tests.
 4. The builder loads and saves the draft, with both questions and the dashboard
