@@ -36,9 +36,8 @@ class BuildDraftTest {
     void aSavedBuildReplacesThePicksAndLeavesTheAddress() throws IOException {
         String page = builder();
         assertTrue(page.contains("clearSelections();\n"
-                + "                applySelections(selections);\n"
-                + "                refreshAfterSelectionChange();\n"
-                + "                forgetLoadBuildId();"));
+                + "                    applySelections(selections);\n"
+                + "                    refreshAfterSelectionChange();"));
         assertTrue(page.contains("params.delete('loadBuildId');"));
         assertTrue(page.contains("history.replaceState("));
     }
@@ -49,12 +48,22 @@ class BuildDraftTest {
         // Asked only for slots that hold a part the saved build does not have in that slot.
         assertTrue(page.contains(
                 "return selected[category] && selected[category].componentId !== selections[category];"));
-        int asked = page.indexOf("if (replaced.length > 0 && !confirm(");
-        assertTrue(asked > 0);
-        // Saying no leaves the picks alone and still takes the saved build off the address.
-        assertTrue(page.contains("forgetLoadBuildId();\n                    return;\n                }\n"
-                + "                clearSelections();"));
-        assertTrue(asked < page.indexOf("                applySelections(selections);"));
+        assertTrue(page.contains(
+                "const answer = replaced.length > 0 ? askBeforeLoading(replaced) : Promise.resolve(true);"));
+        // Either answer takes the saved build off the address. Saying no, or a logout in another tab
+        // while the question was open, then leaves the picks alone.
+        assertTrue(page.contains("return answer.then(function (load) {\n                    forgetLoadBuildId();"));
+        int refused = page.indexOf("if (!load || signedOutAt() !== signedOutBefore) return;");
+        assertTrue(refused > 0);
+        assertTrue(refused < page.indexOf("                    clearSelections();"));
+
+        // The app's own popup. Only its load button says yes; every other way of closing it says no.
+        assertTrue(page.contains("<div class=\"modal fade\" id=\"loadBuildModal\""));
+        assertTrue(page.contains("data-bs-dismiss=\"modal\">Keep my current build</button>"));
+        assertTrue(page.contains("let load = false;\n"
+                + "        document.getElementById('loadBuildConfirmBtn').onclick = function () {\n"
+                + "            load = true;"));
+        assertFalse(page.contains("confirm('Load"));
     }
 
     @Test

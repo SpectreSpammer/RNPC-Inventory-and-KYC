@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 1 January 2027, 20:19 (Asia/Manila)
+**Last updated:** 2 January 2027, 01:42 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -693,11 +693,15 @@ rewrite; the sales report fixes; the data wipe.
   ordering", which was decided for the tab-only design.
 - The dashboard card says "Continue your build" when a draft exists.
 - Parts deleted from the catalog drop out of a draft; say so when it happens.
+- Both questions use the app's own popup, not a browser dialog (owner, 2 Jan).
+  The sign-in one shows the two part lists side by side, with their totals.
 
 **Commits** (report to the owner before the second)
 
-1. Ask before "Load in Picker" / "Continue Build" takes picks away — **built,
-   not yet checked by the owner.**
+1. Ask before "Load in Picker" / "Continue Build" takes picks away — **built.**
+   The owner tried the first version on 2 Jan: the question worked and named the
+   right parts. It is now the app's own popup instead of the browser's; **the
+   popup is not yet checked by the owner.**
 2. Table and service, with tests.
 3. Save route: signed in only, JSON only, with security tests.
 4. The builder loads and saves the draft, with both questions and the dashboard

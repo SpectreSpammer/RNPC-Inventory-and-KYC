@@ -391,6 +391,27 @@
     </div>
 </div>
 
+<!-- Asked before a saved build takes picks away - askBeforeLoading fills the list. Closing it any
+     way but "Load saved build" keeps the current picks. -->
+<div class="modal fade" id="loadBuildModal" tabindex="-1" aria-labelledby="loadBuildTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="loadBuildTitle">Load the saved build?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>It will replace or remove these parts you picked:</p>
+                <ul class="mb-0" id="loadBuildReplaced"></ul>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Keep my current build</button>
+                <button type="button" class="btn btn-primary" id="loadBuildConfirmBtn">Load saved build</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div th:replace="~{fragments/auth :: authModal(@{/build/sign-in})}"></div>
 
 <th:block th:replace="~{fragments/layout-app :: scripts}"></th:block>
@@ -521,6 +542,33 @@ function picksReplacedBy(selections) {
     }).map(function (category) {
         return CATEGORY_LABELS[category] + ': ' + selected[category].brand + ' ' + selected[category].modelName;
     });
+}
+
+// Resolves true only for "Load saved build".
+function askBeforeLoading(replaced) {
+    const popup = document.getElementById('loadBuildModal');
+    const modal = bootstrap.Modal.getOrCreateInstance(popup);
+    document.getElementById('loadBuildReplaced').innerHTML = replaced.map(function (line) {
+        return '<li>' + escapeHtml(line) + '</li>';
+    }).join('');
+
+    return new Promise(function (resolve) {
+        let load = false;
+        document.getElementById('loadBuildConfirmBtn').onclick = function () {
+            load = true;
+            modal.hide();
+        };
+        popup.addEventListener('hidden.bs.modal', function () { resolve(load); }, { once: true });
+        modal.show();
+    });
+}
+
+function signedOutAt() {
+    try {
+        return localStorage.getItem(SIGNED_OUT_KEY);
+    } catch (e) {
+        return null;
+    }
 }
 
 // Storage can be switched off in the browser; the builder then works as before, just not kept.
@@ -1225,19 +1273,21 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(function (result) {
                 const selections = result.selections || {};
                 const replaced = picksReplacedBy(selections);
-                if (replaced.length > 0 && !confirm('Load the saved build? It will replace or remove these parts you picked:\n\n'
-                        + replaced.join('\n') + '\n\nPress Cancel to keep your current build.')) {
+                const signedOutBefore = signedOutAt();
+                const answer = replaced.length > 0 ? askBeforeLoading(replaced) : Promise.resolve(true);
+                return answer.then(function (load) {
                     forgetLoadBuildId();
-                    return;
-                }
-                clearSelections();
-                applySelections(selections);
-                refreshAfterSelectionChange();
-                forgetLoadBuildId();
-                if (result.unavailableLabels && result.unavailableLabels.length > 0) {
-                    alert('Some items from that saved build are no longer available and were skipped:\n'
-                        + result.unavailableLabels.join('\n'));
-                }
+                    // The page stays live while the question is open: after a logout in another
+                    // tab, nothing of that account's is loaded.
+                    if (!load || signedOutAt() !== signedOutBefore) return;
+                    clearSelections();
+                    applySelections(selections);
+                    refreshAfterSelectionChange();
+                    if (result.unavailableLabels && result.unavailableLabels.length > 0) {
+                        alert('Some items from that saved build are no longer available and were skipped:\n'
+                            + result.unavailableLabels.join('\n'));
+                    }
+                });
             })
             .catch(function () {
                 forgetLoadBuildId();
