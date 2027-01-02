@@ -4,6 +4,7 @@ import com.rnpc.inventory.service.ProfilePhotoService;
 import com.rnpc.inventory.service.UserService;
 import com.rnpc.inventory.util.DisplayNames;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -21,6 +22,8 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 //    former "Known dead code" entry. A controller can still set its own "hasProfilePhoto" if it
 //    already has the User loaded (ProfileController does, and its value wins - Spring keeps the
 //    last write to a Model key), but nothing else has to.
+//  - paymentsLive: app.payments.live. False, which is also what a page sees if this is missing,
+//    puts the "do not send money" notice on the payment screens (fragments/test-site).
 //  - navDisplayName: the name to show for the signed-in person (User.getDisplayName's order). The
 //    topbar prints this and never the username, which controllers still put in currentUsername
 //    because templates compare it to decide what a customer owns.
@@ -33,10 +36,18 @@ public class GlobalNavAttributes {
     private final UserService userService;
     private final ProfilePhotoService profilePhotos;
 
+    @Value("${app.payments.live:false}")
+    private boolean paymentsLive;
+
     @Autowired
     public GlobalNavAttributes(UserService userService, ProfilePhotoService profilePhotos) {
         this.userService = userService;
         this.profilePhotos = profilePhotos;
+    }
+
+    @ModelAttribute("paymentsLive")
+    public boolean paymentsLive() {
+        return paymentsLive;
     }
 
     @ModelAttribute("navAuthenticated")

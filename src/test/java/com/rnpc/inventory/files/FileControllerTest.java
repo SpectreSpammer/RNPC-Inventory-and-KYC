@@ -64,7 +64,7 @@ class FileControllerTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        mvc = MockMvcBuilders.standaloneSetup(new FileController(publicImages, new StoredFiles(folder.toString()),
+        mvc = MockMvcBuilders.standaloneSetup(new FileController(publicImages, new StoredFiles(folder.toString(), false),
                 clients, repairs, orders, appointments)).build();
 
         Files.write(folder.resolve("id.png"), PNG);

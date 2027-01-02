@@ -197,6 +197,7 @@
                                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                             </div>
                             <div class="modal-body">
+                                <th:block th:replace="~{fragments/test-site :: notice}"></th:block>
                                 <label th:for="'receiptFile' + ${order.orderId}">Receipt image for order
                                     <strong th:text="${order.orderNumber}"></strong></label>
                                 <input type="file" name="receiptFile" th:id="'receiptFile' + ${order.orderId}" accept="image/*" data-max-mb="5" required/>

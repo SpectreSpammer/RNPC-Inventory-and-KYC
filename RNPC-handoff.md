@@ -1,11 +1,11 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 2 January 2027, 17:22 (Asia/Manila)
+**Last updated:** 2 January 2027, 17:46 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
 **The GitHub repo is PUBLIC** — `github.com/SpectreSpammer/RNPC-Inventory-and-KYC`,
-204 commits, one fork. See section 10 before committing anything with personal
+205 commits, one fork. See section 10 before committing anything with personal
 data in it.
 **Owner:** Mugiwara — RN PC Repair Shop
 
@@ -57,7 +57,7 @@ midnight, start the new day's file around 23:45.
 | Database | MariaDB 10.4.32 via XAMPP, localhost |
 | App port | 9090 |
 | Build | Maven |
-| Tests | 844 passing as of 2 Jan 2027 (`InventoryApplicationTests` excluded) |
+| Tests | 852 passing as of 2 Jan 2027 (`InventoryApplicationTests` excluded) |
 | Dev tooling | Spring DevTools active, LiveReload on 35729 |
 | Time zone | `TimeZone.setDefault(Asia/Manila)` pinned as the first line of `main()` |
 | Deploy | Railway — **paused**. Pushes deploy nothing right now. |
@@ -412,9 +412,13 @@ goes to production, never straight to production** (owner, 2 Jan 2027). Security
 items for this gate are kept privately, outside the repo. Nothing here is done
 yet.
 
-**Before testers arrive on UAT:** it must not be payable. A placeholder replaces
-the payment QR there, and the payment screens carry a "test site" notice.
-Testers use made-up details.
+**Before testers arrive on UAT:** it must not be payable. **Built 2 Jan and
+passed by the owner locally** (five checks; the notices on the booking review
+step and its popup were added afterwards and are covered by tests only). Unless `APP_PAYMENTS_LIVE=true`, the payment QR is a
+"do not pay" placeholder and the payment and receipt screens carry a "test site"
+notice. **Leave that variable unset on UAT and set it only on production.** The
+local app shows the placeholder too, unless `app.payments.live=true` is in the
+local secrets file. Testers use made-up details.
 
 ### Payments
 
@@ -509,8 +513,7 @@ same database, and phone usability.
    the full selection is shown below it).
 9. **Decide VA admin access.** Only the shop's Gmail is set up as an admin
    account. Decide whether the VA needs one before testing starts.
-10. **CSRF protection** — still absent.
-11. **Mark Paid can revive a cancelled order.** Now item 1 of section 12.
+10. **Mark Paid can revive a cancelled order.** Now item 1 of section 12.
 
 **Keeping this file current:** it lives at the repo root as `RNPC-handoff.md`
 and is updated as part of each commit. It is repo-safe by design — the removal
@@ -551,7 +554,7 @@ dashboard and bell; repeated admin cancel
 re-sending the notice; unstyled modal buttons; and
 checking the file type of parts photos.
 
-**Hard** — needs planning first: CSRF; converting
+**Hard** — needs planning first: converting
 order confirmation; the landing and login pages; the history
 rewrite; the sales report fixes; the data wipe.
 
@@ -938,7 +941,6 @@ Checked by the owner in the running app, 31 Dec:
 
 ### Backlog — housekeeping
 
-- CSRF on forms.
 - `MariaDBDialect` to silence the HHH000511 warning.
 - `.gitattributes` for line endings.
 

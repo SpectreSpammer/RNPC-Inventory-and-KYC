@@ -21,12 +21,16 @@ import org.thymeleaf.templatemode.TemplateMode;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -99,6 +103,52 @@ class CheckoutPageTest {
 
     private String review(Authentication who) throws Exception {
         return render(post("/order/review").param("cpuId", "3"), who);
+    }
+
+    private static final String NOTICE = "<strong>Test site. Do not send money.</strong>";
+
+    /** Also what happens when nothing says whether payments are live: warn. */
+    @Test
+    void unlessPaymentsAreLiveTheFormAndThePopupSayItIsATestSite() throws Exception {
+        String html = review(customer);
+
+        assertEquals(1, count(form(html), NOTICE));
+        assertEquals(2, count(html, NOTICE));
+        assertTrue(html.contains("id=\"qrDisplay\" hidden data-live=\"false\""));
+        assertTrue(html.contains("Test site, do not pay. Method:"));
+        assertFalse(html.contains("sent the payment."));
+    }
+
+    @Test
+    void theLiveSiteHasNoNoticeAndTheUsualWording() throws Exception {
+        String html = render(post("/order/review").param("cpuId", "3").flashAttr("paymentsLive", true), customer);
+
+        assertEquals(0, count(html, NOTICE));
+        assertTrue(html.contains("id=\"qrDisplay\" hidden data-live=\"true\""));
+        assertTrue(html.contains(">Scan to Pay via</span>"));
+        assertTrue(html.contains("<p>Please confirm you&#39;ve already sent the payment.</p>")
+                || html.contains("<p>Please confirm you've already sent the payment.</p>"));
+    }
+
+    /** A new screen that shows the code or takes a receipt must carry the notice too. */
+    @Test
+    void everyScreenThatAsksForPaymentOrAReceiptCarriesTheNotice() throws Exception {
+        Path root = Path.of("src/main/resources/templates");
+        Map<String, Integer> screens = new TreeMap<>();
+        try (Stream<Path> files = Files.walk(root)) {
+            for (Path file : files.filter(f -> f.toString().endsWith(".html")).toList()) {
+                String source = Files.readString(file);
+                if (source.contains("data-qr-image") || source.contains("name=\"receiptFile\"")
+                        || source.contains("*{receiptFile}\" class=\"form-control\"")) {
+                    String name = root.relativize(file).toString().replace('\\', '/');
+                    screens.put(name, count(source, "~{fragments/test-site :: notice}"));
+                }
+            }
+        }
+        // booking: the payment step, Review & Confirm and its popup; checkout: the form and its popup
+        assertEquals(Map.of("appointments/appointmentCreate.html", 3, "appointments/appointmentView.html", 1,
+                "orders/orderCheckout.html", 2, "orders/orderConfirmation.html", 1, "orders/orderIndex.html", 1),
+                screens);
     }
 
     private static int count(String html, String part) {

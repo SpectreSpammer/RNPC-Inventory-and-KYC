@@ -17,8 +17,15 @@ import java.util.Set;
 @Service
 public class PublicImages {
 
-    /** The shop's own pictures that no record refers to: the payment QR code. */
+    /**
+     * The shop's own pictures that no record refers to: the payment QR code. Every file here is treated
+     * as a payment code, which StoredFiles swaps for a placeholder unless payments are live.
+     */
     static final Set<String> SHOP_FILES = Set.of("maribank-qr.png");
+
+    static boolean isPaymentCode(String name) {
+        return name != null && SHOP_FILES.stream().anyMatch(name::equalsIgnoreCase);
+    }
 
     /** Catalogue photos. A new parts category must be added here or its photos will not load. */
     static final List<String> PART_QUERIES = List.of(

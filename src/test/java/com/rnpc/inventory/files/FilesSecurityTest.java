@@ -52,7 +52,7 @@ class FilesSecurityTest {
             when(images.isPublic("Samsung 980 pro.jpg")).thenReturn(true); // stands in for a part photo
             return images;
         }
-        @Bean StoredFiles storedFiles() { return new StoredFiles("public/images"); }
+        @Bean StoredFiles storedFiles() { return new StoredFiles("public/images", false); }
         @Bean ClientService clientService() { return mock(ClientService.class); }
         // the real services throw for an id they do not know
         @Bean RepairRecordService repairRecordService() {

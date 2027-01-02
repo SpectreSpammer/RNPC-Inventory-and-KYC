@@ -2,6 +2,7 @@ package com.rnpc.inventory.files;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
@@ -27,19 +28,29 @@ import java.nio.file.Paths;
  * The content type comes from the file's own first bytes. Receipts are screened on upload, but ones
  * stored before that were not, so only pictures are ever shown inline: anything else is sent as a
  * download, which stops an uploaded HTML or SVG file running as a page of this site.
+ *
+ * The shop's payment codes are given out only where {@code app.payments.live} is true. Everywhere
+ * else, unset included, the same address answers with a placeholder that cannot be paid, so a test
+ * site never shows a working code. Only production sets it.
  */
 @Component
 public class StoredFiles {
 
+    /** Shown in place of a payment code. On the classpath, so no upload or volume can replace it. */
+    static final String PLACEHOLDER = "payments/test-site-qr.png";
+
     private final Path directory;
     private final Path bundled;
+    private final boolean paymentsLive;
 
     @Autowired
-    public StoredFiles(@Value("${app.upload-directory:public/images}") String directory) {
-        this(directory, "public/images");
+    public StoredFiles(@Value("${app.upload-directory:public/images}") String directory,
+                       @Value("${app.payments.live:false}") boolean paymentsLive) {
+        this(directory, "public/images", paymentsLive);
     }
 
-    StoredFiles(String directory, String bundled) {
+    StoredFiles(String directory, String bundled, boolean paymentsLive) {
+        this.paymentsLive = paymentsLive;
         this.directory = Paths.get(directory).toAbsolutePath().normalize();
         this.bundled = Paths.get(bundled).toAbsolutePath().normalize();
     }
@@ -50,6 +61,9 @@ public class StoredFiles {
      * @return the file, or 404 when the name is blank, unknown or points outside the folder
      */
     public ResponseEntity<Resource> serve(String name, boolean privateFile) {
+        if (!paymentsLive && PublicImages.isPaymentCode(name)) {
+            return placeholder();
+        }
         Path file = resolve(name);
         if (file == null) {
             return ResponseEntity.notFound().build();
@@ -66,6 +80,14 @@ public class StoredFiles {
         }
         headers.setContentType(type);
         return ResponseEntity.ok().headers(headers).body(new FileSystemResource(file));
+    }
+
+    private static ResponseEntity<Resource> placeholder() {
+        return ResponseEntity.ok()
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .contentType(MediaType.IMAGE_PNG)
+                .body(new ClassPathResource(PLACEHOLDER));
     }
 
     /** The uploaded file of that name, else the committed one, else null. */

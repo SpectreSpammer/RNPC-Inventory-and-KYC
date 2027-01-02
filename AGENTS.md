@@ -594,8 +594,7 @@ Everything else identifies an account by `username`. Test: `ProfileEmailReadOnly
 
 **Authorization is hand-rolled in application code, with three exceptions in the filter chain**
 (the parts routes, the customer and ticket routes, then the repair write routes - all below).
-`SecurityConfig` still ends in `anyRequest().permitAll()` and disables CSRF app-wide (no form in
-the app carries a CSRF token). Every controller re-implements its own `isSignedIn`/`isAdmin` pair
+`SecurityConfig` still ends in `anyRequest().permitAll()`. Every controller re-implements its own `isSignedIn`/`isAdmin` pair
 checking for `ROLE_ADMIN`, and `GlobalNavAttributes` (a `@ControllerAdvice`) exposes
 `navAuthenticated`/`navIsAdmin`/`hasProfilePhoto` to every template. **This is the single most important thing to
 know before touching any page: adding a new controller does NOT make it protected.** There's no
@@ -1147,7 +1146,7 @@ which opens the same confirmation as the Customers list. Tests: `ClientControlle
 
 **Removing a customer** (customers batch D1). "Delete customer" keeps every sale and removes
 everything else. The route is unchanged - `DELETE /client/delete/{id}`, POSTed with `_method=delete`
-from the list's modal or the details page's, CSRF off as everywhere - and the work is
+from the list's modal or the details page's - and the work is
 `ClientService.removeClient`, one `@Transactional` method.
 
 - **Sales (always kept).** Repairs: COMPLETED, RELEASED, or CANCELLED with cost above zero. Orders:
@@ -2010,6 +2009,14 @@ To give a method its own code: put the real image in `public/images/`, add the f
 it in `payment-qr.js`. Never label a code as another bank's account. `PublicImagesTest` fails if the
 list names a file that is missing or not public.
 
+**Only a live site shows it.** `app.payments.live` (env `APP_PAYMENTS_LIVE`) is false unless set, and
+only production sets it: UAT and local leave it off (to see the real code on your own machine, set
+it in `application-secrets.properties`). While off, `StoredFiles` answers every file in
+`SHOP_FILES`, wherever it is stored, with `resources/payments/test-site-qr.png`, and
+`fragments/test-site :: notice` shows on every screen that asks for payment or a receipt. A new such
+screen must include that notice (`CheckoutPageTest` lists them); a page with no `paymentsLive`
+attribute counts as not live. Tests: `PaymentCodeTest` and `CheckoutPageTest`.
+
 ### The name shown for a person
 
 One order everywhere (batch S1): **full name, then the Google first name, then the username**. It
@@ -2061,8 +2068,6 @@ Found and deliberately left for their own batches. Do not fix one as a side effe
   (the socket on CPUs, the efficiency rating on PSUs). Worth adding to `/computer` later.
 - **Still cramped on a phone.** The PC builder's banner and step bar don't fit at 375px.
   `static/index.html` is on the old layout and has no viewport tag, and neither does `/preview`.
-- **No CSRF protection.** Disabled app-wide and no form carries a token, so another site can submit
-  any of this app's forms with a signed-in person's session.
 - **Mark Paid doesn't check the order's status.** `OrderService.markAsPaid` will set any order PAID, so
   an old tab can revive a cancelled order, or silently drop a pending cancellation request.
 

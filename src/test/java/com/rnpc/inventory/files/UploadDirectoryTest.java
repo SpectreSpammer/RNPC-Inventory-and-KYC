@@ -109,7 +109,7 @@ class UploadDirectoryTest {
         Files.write(committed.resolve("both.png"), new byte[]{1});
         Files.write(volume.resolve("both.png"), picture().getBytes());
         Files.write(volume.resolve("upload.png"), picture().getBytes());
-        StoredFiles files = new StoredFiles(volume.toString(), committed.toString());
+        StoredFiles files = new StoredFiles(volume.toString(), committed.toString(), false);
 
         assertEquals(HttpStatus.OK, files.serve("upload.png", false).getStatusCode());
         assertEquals(HttpStatus.OK, files.serve("shop.png", false).getStatusCode());

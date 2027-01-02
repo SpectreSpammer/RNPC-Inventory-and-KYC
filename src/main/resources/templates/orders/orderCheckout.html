@@ -99,6 +99,7 @@
                     <div class="text-danger" th:if="${#fields.hasErrors('fulfilmentMethod')}" th:errors="*{fulfilmentMethod}"></div>
                 </div>
 
+                <th:block th:replace="~{fragments/test-site :: notice}"></th:block>
                 <div class="mb-3">
                     <label class="form-label d-block">Payment Method</label>
                     <div class="form-check form-check-inline">
@@ -121,9 +122,9 @@
                 </div>
 
                 <!-- Filled by /js/payment-qr.js, which says which code each method gets. -->
-                <div class="mb-3 text-center border rounded p-3" id="qrDisplay" hidden>
-                    <div class="fw-bold mb-2">Scan to Pay via <span data-qr-name></span></div>
-                    <img data-qr-image alt="Payment QR code" class="img-fluid checkout-qr-image"/>
+                <div class="mb-3 text-center border rounded p-3" id="qrDisplay" th:attr="data-live=${paymentsLive == true}" hidden>
+                    <div class="fw-bold mb-2"><span th:text="${paymentsLive == true} ? 'Scan to Pay via' : 'Test site, do not pay. Method:'">Scan to Pay via</span> <span data-qr-name></span></div>
+                    <img data-qr-image th:alt="${paymentsLive == true} ? 'Payment QR code' : 'Placeholder, not a payment code'" alt="Payment QR code" class="img-fluid checkout-qr-image"/>
                     <div class="text-muted small mt-2" data-qr-note></div>
                 </div>
 
@@ -182,7 +183,8 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <p>Please confirm you've already sent the payment.</p>
+                <th:block th:replace="~{fragments/test-site :: notice}"></th:block>
+                <p th:if="${paymentsLive}">Please confirm you've already sent the payment.</p>
                 <p class="mb-1">Paid via: <strong id="confirmBankName"></strong></p>
                 <p class="mb-1">Reference Number: <strong id="confirmRefNumber"></strong></p>
                 <p class="mb-0 text-break" id="confirmFulfilmentLine"><span id="confirmFulfilmentLabel"></span><strong id="confirmFulfilment"></strong></p>

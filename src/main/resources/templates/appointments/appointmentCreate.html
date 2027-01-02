@@ -218,6 +218,7 @@
                     <div class="text-danger appointment-field-error" th:if="${#fields.hasErrors('address')}" th:errors="*{address}"></div>
                 </div></div>
             <h3 class="card-title">Reservation Payment</h3>
+            <th:block th:replace="~{fragments/test-site :: notice}"></th:block>
             <p class="appointment-muted">A small reservation payment helps us hold your slot and avoid no-shows or last-minute cancellations.</p>
 <div class="mb-3">
                     <label class="form-label d-block">Payment Method</label>
@@ -239,9 +240,9 @@
                     </div>
                     <div class="text-danger appointment-field-error" th:if="${#fields.hasErrors('paymentMethod')}" th:errors="*{paymentMethod}"></div>
                 </div>
-            <div class="appointment-qr" id="apptQrDisplay" hidden>
-                <p>Scan to Pay via <strong data-qr-name></strong></p>
-                <img data-qr-image alt="Payment QR code"/>
+            <div class="appointment-qr" id="apptQrDisplay" th:attr="data-live=${paymentsLive == true}" hidden>
+                <p><span th:text="${paymentsLive == true} ? 'Scan to Pay via' : 'Test site, do not pay. Method:'">Scan to Pay via</span> <strong data-qr-name></strong></p>
+                <img data-qr-image th:alt="${paymentsLive == true} ? 'Payment QR code' : 'Placeholder, not a payment code'" alt="Payment QR code"/>
                 <p class="appointment-muted" data-qr-note></p>
             </div>
 <div class="mb-3">
@@ -258,6 +259,7 @@
         </section>
         <section class="appointment-step" data-step="3" aria-labelledby="reviewStepTitle">
             <h2 id="reviewStepTitle" tabindex="-1">Review &amp; Submit</h2><p>Check the information below before scheduling your appointment.</p>
+            <th:block th:replace="~{fragments/test-site :: notice}"></th:block>
             <dl class="appointment-review">
 <div><dt>Service</dt><dd data-review="serviceType">Not provided</dd></div>
 <div><dt>Device</dt><dd data-review="deviceLabel">Not provided</dd></div>
@@ -300,7 +302,10 @@
 <div class="modal fade" id="confirmAppointmentModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
         <div class="modal-header"><h5 class="modal-title">Confirm Appointment</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
-        <div class="modal-body">All fields are correct? Do you wish to continue?</div>
+        <div class="modal-body">
+            <th:block th:replace="~{fragments/test-site :: notice}"></th:block>
+            All fields are correct? Do you wish to continue?
+        </div>
         <div class="modal-footer"><button type="button" class="table-action" data-bs-dismiss="modal">No, go back</button><button type="submit" id="appointmentConfirmSubmit" class="btn-accent-sm">Yes, Continue</button></div>
     </div></div>
 </div>

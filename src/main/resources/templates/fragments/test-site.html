@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Shown on every screen that asks for payment or a receipt, unless app.payments.live is true
+     (GlobalNavAttributes). A missing paymentsLive counts as not live, so it fails towards warning. -->
+<div th:fragment="notice" th:unless="${paymentsLive}" class="alert alert-warning text-start" role="note">
+    <strong>Test site. Do not send money.</strong>
+    No payment here is real. Use a made-up reference number and a test picture, never a real receipt.
+</div>
+</body>
+</html>
