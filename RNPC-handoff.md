@@ -1,11 +1,11 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 2 January 2027, 04:45 (Asia/Manila)
+**Last updated:** 2 January 2027, 16:35 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
 **The GitHub repo is PUBLIC** — `github.com/SpectreSpammer/RNPC-Inventory-and-KYC`,
-179 commits, one fork. See section 10 before committing anything with personal
+202 commits, one fork. See section 10 before committing anything with personal
 data in it.
 **Owner:** Mugiwara — RN PC Repair Shop
 
@@ -527,6 +527,8 @@ rewrite; the sales report fixes; the data wipe.
    - **Kept for the tab** (`sessionStorage`) across the sidebar, F5, checkout
      then Cancel and signing in; "Load in Picker" replaces the picks. Picks are
      kept after ordering. **Checked by the owner in the running app — passed.**
+     Since 2 Jan the signed-in build is also saved to the account, and an order
+     that matches it empties it (see the account backlog item below).
    - **Signing in from the builder's popup returns to the builder**, customer
      and admin; other sign-ins land where they did. **Checked by the owner —
      passed.** An admin already signed in was still signed in after the rebuild
@@ -678,7 +680,10 @@ rewrite; the sales report fixes; the data wipe.
       DROP COLUMN payment_link_url;
   ```
 
-### Backlog — the build in progress saved to the account
+### Backlog — the build in progress saved to the account — DONE 2 Jan
+
+All five commits are pushed. What the owner has not checked is listed under
+commits 1, 4 and 5.
 
 - **Keep the build in progress against the account, like a shopping cart**
   (Shopee), so it survives logout, closing the browser and moving to another
@@ -710,7 +715,7 @@ rewrite; the sales report fixes; the data wipe.
 - Both questions use the app's own popup, not a browser dialog (owner, 2 Jan).
   The sign-in one shows the two part lists side by side, with their totals.
 
-**Commits** (report to the owner before the second)
+**Commits**
 
 1. Ask before "Load in Picker" / "Continue Build" takes picks away — **built
    and pushed.** Checked by the owner in the running app, 2 Jan:
@@ -721,20 +726,44 @@ rewrite; the sales report fixes; the data wipe.
      on the owner's dashboard. It is hidden only while a paid order has an
      unfinished build (orders awaiting payment do not hide it). It opens the
      same address as "Load in Picker".
-2. Table and service, with tests — **built 2 Jan, committed locally and not
-   pushed.** Clear
+2. Table and service, with tests — **built and pushed 2 Jan.** Clear
    All is version-checked like a save, so an out-of-date page cannot wipe what
-   was picked elsewhere. Also run against an in-memory database in a test copy,
-   not against MariaDB. Table created locally, 12 columns, confirmed by the
+   was picked elsewhere. Table created locally, 12 columns, confirmed by the
    owner from the startup log (2 Jan).
-3. Save route (signed in only, JSON only) and Clear All's route — **built 2 Jan,
-   committed locally.** `BuildDraftRoutesTest` runs them behind the real
+3. Save route (signed in only, JSON only) and Clear All's route — **built and
+   pushed 2 Jan.** `BuildDraftRoutesTest` runs them behind the real
    `SecurityConfig`: a logged-out session cannot save, the save route refuses an
-   empty draft, and only Clear All's route can empty one.
+   empty draft, and only Clear All's route can empty one. **Checked by the owner
+   in the running app, 2 Jan — passed:** a signed-out save got 401; the draft
+   read back with the picked CPU; an empty save got 400 and the CPU survived.
 4. The builder loads and saves the draft, with both questions, Clear All in the
-   app's own popup, and the dashboard card — **built 2 Jan, committed locally,
-   not yet checked by the owner.** Clicked through in two separate browser
-   profiles against a mock server with no database, not in the running app.
+   app's own popup, and the dashboard card — **built and pushed 2 Jan.**
+   **Checked by the owner in the running app, 2 Jan:**
+   - Clear All's popup: "Keep my build" and "Clear all" both correct — **passed.**
+   - Picks survived closing Brave completely and reopening it — **passed.**
+   - Two devices: the clash popup appeared, would not close on Esc or an outside
+     click and asked again after F5. "Use the other one" and "Keep this screen's
+     build" both resolved correctly, and the losing side's part was gone after a
+     reload — **passed.**
+   - Sign-in question: both builds shown with totals, the account's draft
+     untouched while it was open, "Use my account's build" restored the four
+     saved parts — **passed.**
+   - Logout: the second tab emptied by itself and the draft was unchanged (same
+     version, nothing written); signing in again restored the parts with no
+     question — **passed.**
+   - The × on the last part did empty the account's draft, unlike logout —
+     **passed.**
+   - "Load in Picker" asked first and named only what would be lost —
+     **passed.**
+   - A deleted part was named in the Build Summary and the rest kept —
+     **passed.** The owner prefers that inline notice to a popup.
+   - The dashboard card saying "Continue your build" — **not checked**: the
+     account used has a paid order still being built (ORD-00011), which takes
+     that card.
+
+   Also not run by the owner, only on the mock server: "Keep what I just picked"
+   on the sign-in question, and Continue to Summary while a question is open.
+
    Choices made while building, for the owner to change if wanted:
    - A paid order with an unfinished build still shows on the dashboard card
      ahead of the draft.
@@ -744,15 +773,17 @@ rewrite; the sales report fixes; the data wipe.
      that raises the two-device question.
    - A device that is only looking does not update by itself; it catches up on
      reload or Back.
-   Manual step for the owner's test list: signed in, pick parts, open the
-   builder in two tabs, log out in one, sign in again — the picks are still
-   there.
-5. Clear the draft when a matching order is placed — **built 2 Jan, committed
-   locally, not yet checked by the owner.** "Matching" is exactly the same part
-   in every slot. A guest's order touches nothing: their picks stay in the tab,
-   and would go to the account if they then signed in to an empty draft.
-
-Commits 2-5 are local and not pushed.
+5. Clear the draft when a matching order is placed — **built and pushed 2 Jan.**
+   "Matching" is exactly the same part in every slot. A guest's order touches
+   nothing: their picks stay in the tab, and would go to the account if they then
+   signed in to an empty draft. **Checked by the owner in the running app,
+   2 Jan:**
+   - A matching order emptied the draft, and the other browser saw it empty —
+     **passed.**
+   - A non-matching order (two parts ordered, three in the draft) left the draft
+     alone — **passed.**
+   - The dashboard card no longer offering "Continue your build" after the
+     matching order — **not checked**, for the same reason as above.
 
 ### Backlog — non-repair IT work through General Consultation
 
