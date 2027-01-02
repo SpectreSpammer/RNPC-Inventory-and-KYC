@@ -1,6 +1,6 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 2 January 2027, 16:35 (Asia/Manila)
+**Last updated:** 2 January 2027, 16:53 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
@@ -350,7 +350,7 @@ The `.FAILED` files won't be auto-cleaned (the script's `forfiles` only matches
 
 ### Railway — parked by decision, not by accident
 
-**URL:** `https://rnpc-inventory-and-kyc-production.up.railway.app`
+**URL:** not recorded in this public file; see the Railway dashboard.
 **Project:** `splendid-gentleness` / production. Trial expired; MySQL and the
 app are both offline, last deploy marked REMOVED (3 months ago). The
 `mysql-volume` still shows 35% used, so the data looks intact, but that is not
@@ -360,6 +360,9 @@ and that window has passed.
 **The owner's plan, stated 19 Dec:** finish development locally first, then pay
 for a plan, then hand the link to friends and a VA for testing, then buy a
 domain. Do not spend time on Railway before that.
+
+**Restated 2 Jan 2027:** this Railway deploy is **SIT/UAT**. Production is a
+separate deploy on the owner's own domain; section 12 lists what it waits for.
 
 Railway refused a redeploy until a plan is selected, so **Free is not actually
 available on this account** despite the pricing page showing it. Cheapest real
@@ -374,24 +377,75 @@ minutes.
    or wipe.
 3. Once online, check the Database tab for `rnpc_` tables. If empty, skip
    step 4 — the app recreates tables and the PC parts catalogs itself.
-4. Run the ALTER below. Without it the appointment expiry job fails on its
-   first write.
+4. Run **both** ALTERs below. Without the first the appointment expiry job fails
+   on its first write; without the second, creating a support ticket fails.
 5. Deploy the app from the **latest commit**, not a redeploy of the old one.
 6. After it shows ACTIVE, run the cellphone-parts and contact-number SQL listed
    in CLAUDE.md.
 
 ```sql
 ALTER TABLE rnpc_appointments MODIFY COLUMN status VARCHAR(32) NOT NULL;
+ALTER TABLE rnpc_notifications MODIFY COLUMN entity_type VARCHAR(32) NULL;
 ```
 
 Railway's `rnpc_appointments.status` is still the old 3-value ENUM
 (`CANCELLED`, `CONFIRMED`, `PENDING`). `ddl-auto` will not change it.
+`rnpc_notifications.entity_type` was created before support tickets existed, so
+its ENUM should lack `SUPPORT_TICKET` (found 2 Jan by comparing the schema the
+old and current code generate; not yet seen on Railway).
 
 Console login, using the password Railway already holds:
 
 ```
 mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQLDATABASE"
 ```
+
+---
+
+## 12. Before the client domain
+
+**Railway is the SIT/UAT environment:** friends and co-developers test there.
+**Production is a separate, later deploy** on the owner's own domain, for real
+clients. This list is the gate for that second deploy, kept apart from the
+general backlog. **Each item is built, deployed to UAT and tested there before it
+goes to production, never straight to production** (owner, 2 Jan 2027). Security
+items for this gate are kept privately, outside the repo. Nothing here is done
+yet.
+
+**Before testers arrive on UAT:** it must not be payable. A placeholder replaces
+the payment QR there, and the payment screens carry a "test site" notice.
+Testers use made-up details.
+
+### Payments
+
+1. **Mark Paid checks the order's status**, so it cannot revive a cancelled one.
+2. **One order per payment:** "Paid" cannot be sent twice, and a reference number
+   already used is refused or flagged. Nothing checks this today, for orders or
+   bookings.
+3. **Stock:** placing an order neither checks nor reduces it.
+4. **Reservation payment:** the booking page asks for one without saying how
+   much, and no amount is stored.
+5. **Expired session at checkout** stops the order instead of placing it as a
+   guest's.
+6. **A written routine for staff:** match the reference and amount in the bank
+   app before Mark Paid, and how a refund is sent and recorded.
+7. **Confirm the QR's account** is the one meant to receive client money.
+
+### Data and operations
+
+8. **Uploads survive a redeploy** (receipts are payment evidence). Needs a code
+   change: Railway allows one volume per service, the app writes to two folders,
+   and a volume over `public/images` would likely hide the committed QR.
+9. **Backups** of the production database and uploads, with a restore tried.
+10. **Production is its own environment:** its own database with nothing copied
+    from UAT, its own Google client and secret, no test accounts, and the consent
+    screen published.
+11. **Privacy notice, terms, and refund and cancellation policy** on the site.
+    Check what the Data Privacy Act of 2012 and BIR invoicing rules require of
+    the shop; this list is not legal advice.
+12. **Finish the history cleanup** in section 10.
+
+Not a gate, but clients will notice: the landing and login pages on a phone.
 
 ---
 
@@ -451,12 +505,13 @@ same database, and phone usability.
 9. **Decide VA admin access.** Only the shop's Gmail is set up as an admin
    account. Decide whether the VA needs one before testing starts.
 10. **CSRF protection** — still absent.
-11. **Mark Paid can revive a cancelled order.**
+11. **Mark Paid can revive a cancelled order.** Now item 1 of section 12.
 
 **Keeping this file current:** it lives at the repo root as `RNPC-handoff.md`
 and is updated as part of each commit. It is repo-safe by design — the removal
-specifics live in `RNPC-private-removal-list.md`, which stays **outside** the
-repo and must never be committed. Before committing an update, check that no
+specifics live in `RNPC-private-removal-list.md`, and the security items in
+`RNPC-private-security.md`. Both stay **outside** the repo and must never be
+committed. Before committing an update, check that no
 filename, folder, branch, pull request or commit hash tied to a still-reachable
 item has crept back in, and that nothing beyond "Mugiwara" identifies the owner.
 
