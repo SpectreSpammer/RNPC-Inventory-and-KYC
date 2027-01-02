@@ -15,6 +15,7 @@ import com.rnpc.inventory.util.ImageUploadValidator;
 import com.rnpc.inventory.util.PhoneNumbers;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -48,8 +49,14 @@ public class ClientService {
     private final OrderRepository orderRepo;
     private final AppointmentRepository appointmentRepo;
 
-    // Where uploaded files live (see WebConfig). Not final so a test can point it at a temp folder.
+    // Where uploads are written and deleted. On a host whose disk is wiped on redeploy, point this at
+    // a volume (APP_UPLOADDIRECTORY). Not final so a test can point it at a temp folder.
     Path imageDirectory = Paths.get("public/images");
+
+    @Value("${app.upload-directory:public/images}")
+    void setUploadDirectory(String directory) {
+        this.imageDirectory = Paths.get(directory);
+    }
 
     @Autowired
     public ClientService(ClientRepository repo, RepairRecordRepository repairRepo,
@@ -576,8 +583,7 @@ public class ClientService {
         validatePhoto(file);
 
         try {
-            String uploadDir = "public/images/";
-            Path uploadPath = Paths.get(uploadDir);
+            Path uploadPath = imageDirectory;
 
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);
@@ -597,8 +603,7 @@ public class ClientService {
     private void deleteImageFile(String fileName) {
         if (fileName != null && !fileName.isEmpty()) {
             try {
-                String uploadDir = "public/images/";
-                Path filePath = Paths.get(uploadDir + fileName);
+                Path filePath = imageDirectory.resolve(fileName);
                 Files.deleteIfExists(filePath);
             } catch (Exception ex) {
                 System.out.println("Error deleting file: " + ex.getMessage());

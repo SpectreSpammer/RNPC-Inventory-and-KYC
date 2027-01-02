@@ -1,5 +1,6 @@
 package com.rnpc.inventory.files;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -18,8 +19,10 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 /**
- * Turns a stored file name into a response (batch S1). Reads the same public/images/ folder the
- * upload handlers write to; nothing is moved or renamed.
+ * Turns a stored file name into a response (batch S1). Reads the folder the upload handlers write to
+ * ({@code app.upload-directory}, public/images/ unless set), then the files committed in
+ * public/images/: the payment QR and catalogue photos. Without that second look, pointing uploads at
+ * an empty volume would hide them.
  *
  * The content type comes from the file's own first bytes. Receipts are screened on upload, but ones
  * stored before that were not, so only pictures are ever shown inline: anything else is sent as a
@@ -29,9 +32,16 @@ import java.nio.file.Paths;
 public class StoredFiles {
 
     private final Path directory;
+    private final Path bundled;
 
+    @Autowired
     public StoredFiles(@Value("${app.upload-directory:public/images}") String directory) {
+        this(directory, "public/images");
+    }
+
+    StoredFiles(String directory, String bundled) {
         this.directory = Paths.get(directory).toAbsolutePath().normalize();
+        this.bundled = Paths.get(bundled).toAbsolutePath().normalize();
     }
 
     /**
@@ -58,11 +68,17 @@ public class StoredFiles {
         return ResponseEntity.ok().headers(headers).body(new FileSystemResource(file));
     }
 
-    /** The file of that name directly inside the folder, or null. */
+    /** The uploaded file of that name, else the committed one, else null. */
     private Path resolve(String name) {
         if (name == null || name.isBlank()) {
             return null;
         }
+        Path uploaded = resolveIn(directory, name);
+        return uploaded != null ? uploaded : resolveIn(bundled, name);
+    }
+
+    /** The file of that name directly inside the folder, or null. */
+    private static Path resolveIn(Path directory, String name) {
         try {
             Path file = directory.resolve(name).normalize();
             return directory.equals(file.getParent()) && Files.isRegularFile(file) ? file : null;

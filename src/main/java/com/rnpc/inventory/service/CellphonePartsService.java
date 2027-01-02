@@ -4,6 +4,7 @@ import com.rnpc.inventory.dto.CellphonePartsDto;
 import com.rnpc.inventory.entity.CellphoneParts;
 import com.rnpc.inventory.entity.CellphoneParts.PartType;
 import com.rnpc.inventory.repository.CellphonePartsRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,11 @@ import java.util.List;
 
 @Service
 public class CellphonePartsService {
+
+    // Where uploads are written and deleted. On a host whose disk is wiped on redeploy, point this at
+    // a volume (APP_UPLOADDIRECTORY); StoredFiles still reads the files committed in public/images.
+    @Value("${app.upload-directory:public/images}")
+    private String uploadDirectory = "public/images";
     private final CellphonePartsRepository cellphonePartsRepository;
 
     @Autowired
@@ -55,8 +61,7 @@ public class CellphonePartsService {
         }
 
         try {
-            String uploadDir = "public/images/";
-            Path uploadPath = Paths.get(uploadDir);
+            Path uploadPath = Paths.get(uploadDirectory);
 
             if (!Files.exists((uploadPath))){
                 Files.createDirectories(uploadPath);
@@ -111,8 +116,7 @@ public class CellphonePartsService {
     private void deleteImageFile(String filename){
         if (filename != null && !filename.isEmpty()){
             try{
-                String uploadDir = "public/images/";
-                Path filePath = Paths.get(uploadDir + filename);
+                Path filePath = Paths.get(uploadDirectory, filename);
                 Files.deleteIfExists(filePath);
             }catch (Exception e){
                 System.out.println("Error deleting file: " + e.getMessage());

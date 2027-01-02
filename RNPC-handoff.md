@@ -1,11 +1,11 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 2 January 2027, 16:53 (Asia/Manila)
+**Last updated:** 2 January 2027, 17:22 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
 **The GitHub repo is PUBLIC** — `github.com/SpectreSpammer/RNPC-Inventory-and-KYC`,
-202 commits, one fork. See section 10 before committing anything with personal
+204 commits, one fork. See section 10 before committing anything with personal
 data in it.
 **Owner:** Mugiwara — RN PC Repair Shop
 
@@ -57,7 +57,7 @@ midnight, start the new day's file around 23:45.
 | Database | MariaDB 10.4.32 via XAMPP, localhost |
 | App port | 9090 |
 | Build | Maven |
-| Tests | 840 passing as of 2 Jan 2027 (`InventoryApplicationTests` excluded) |
+| Tests | 844 passing as of 2 Jan 2027 (`InventoryApplicationTests` excluded) |
 | Dev tooling | Spring DevTools active, LiveReload on 35729 |
 | Time zone | `TimeZone.setDefault(Asia/Manila)` pinned as the first line of `main()` |
 | Deploy | Railway — **paused**. Pushes deploy nothing right now. |
@@ -433,9 +433,14 @@ Testers use made-up details.
 
 ### Data and operations
 
-8. **Uploads survive a redeploy** (receipts are payment evidence). Needs a code
-   change: Railway allows one volume per service, the app writes to two folders,
-   and a volume over `public/images` would likely hide the committed QR.
+8. **Uploads survive a redeploy** (receipts are payment evidence). **Built 2 Jan and
+   passed by the owner locally** (part photo added, shown and deleted; checkout QR
+   still shows). Not yet tried on UAT. On Railway: one volume mounted at `/data`, then
+   `APP_UPLOADDIRECTORY=/data/images` and
+   `APP_PROFILEPHOTODIRECTORY=/data/profile-photos`. Check on UAT: upload a part
+   photo and a receipt, redeploy, and both still open. If uploads fail with a
+   permission error, set `RAILWAY_RUN_UID=0`. Files uploaded before the volume
+   existed are gone.
 9. **Backups** of the production database and uploads, with a restore tried.
 10. **Production is its own environment:** its own database with nothing copied
     from UAT, its own Google client and secret, no test accounts, and the consent

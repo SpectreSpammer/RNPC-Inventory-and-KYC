@@ -6,6 +6,7 @@ import com.rnpc.inventory.entity.Appointment;
 import com.rnpc.inventory.entity.Client;
 import com.rnpc.inventory.entity.TypedContact;
 import com.rnpc.inventory.repository.AppointmentRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,11 @@ import java.util.stream.Collectors;
 
 @Service
 public class AppointmentService {
+
+    // Where uploads are written and deleted. On a host whose disk is wiped on redeploy, point this at
+    // a volume (APP_UPLOADDIRECTORY); StoredFiles still reads the files committed in public/images.
+    @Value("${app.upload-directory:public/images}")
+    private String uploadDirectory = "public/images";
 
     private final AppointmentRepository repo;
     private final RepairRecordService repairs;
@@ -97,7 +103,7 @@ public class AppointmentService {
     private void deleteImageFile(String fileName) {
         if (fileName != null && !fileName.isEmpty()) {
             try {
-                Files.deleteIfExists(Paths.get("public/images/" + fileName));
+                Files.deleteIfExists(Paths.get(uploadDirectory, fileName));
             } catch (Exception ex) {
                 System.out.println("Error deleting file: " + ex.getMessage());
             }
@@ -110,8 +116,7 @@ public class AppointmentService {
         }
 
         try {
-            String uploadDir = "public/images/";
-            Path uploadPath = Paths.get(uploadDir);
+            Path uploadPath = Paths.get(uploadDirectory);
 
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);

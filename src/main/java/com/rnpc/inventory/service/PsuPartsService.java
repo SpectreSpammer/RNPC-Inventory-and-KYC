@@ -4,6 +4,7 @@ import com.rnpc.inventory.dto.BuildPartView;
 import com.rnpc.inventory.dto.PsuPartsDto;
 import com.rnpc.inventory.entity.PsuParts;
 import com.rnpc.inventory.repository.PsuPartsRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.domain.Sort;
@@ -24,6 +25,11 @@ import java.util.Objects;
 
 @Service
 public class PsuPartsService {
+
+    // Where uploads are written and deleted. On a host whose disk is wiped on redeploy, point this at
+    // a volume (APP_UPLOADDIRECTORY); StoredFiles still reads the files committed in public/images.
+    @Value("${app.upload-directory:public/images}")
+    private String uploadDirectory = "public/images";
     private final PsuPartsRepository repo;
 
     @Autowired
@@ -113,8 +119,7 @@ public class PsuPartsService {
         }
 
         try {
-            String uploadDir = "public/images/";
-            Path uploadPath = Paths.get(uploadDir);
+            Path uploadPath = Paths.get(uploadDirectory);
 
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);
@@ -134,8 +139,7 @@ public class PsuPartsService {
     private void deleteImageFile(String fileName) {
         if (fileName != null && !fileName.isEmpty()) {
             try {
-                String uploadDir = "public/images/";
-                Path filePath = Paths.get(uploadDir + fileName);
+                Path filePath = Paths.get(uploadDirectory, fileName);
                 Files.deleteIfExists(filePath);
             } catch (Exception ex) {
                 System.out.println("Error deleting file: " + ex.getMessage());

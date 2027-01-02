@@ -8,6 +8,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.Date;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.multipart.MultipartFile;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +22,11 @@ import com.rnpc.inventory.repository.LaptopPartsRepository;
 
 @Service
 public class LaptopPartsService {
+
+    // Where uploads are written and deleted. On a host whose disk is wiped on redeploy, point this at
+    // a volume (APP_UPLOADDIRECTORY); StoredFiles still reads the files committed in public/images.
+    @Value("${app.upload-directory:public/images}")
+    private String uploadDirectory = "public/images";
 
     private final LaptopPartsRepository repo;
 
@@ -93,8 +99,7 @@ public class LaptopPartsService {
         }
 
         try {
-            String uploadDir = "public/images/";
-            Path uploadPath = Paths.get(uploadDir);
+            Path uploadPath = Paths.get(uploadDirectory);
 
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);
@@ -114,8 +119,7 @@ public class LaptopPartsService {
     private void deleteImageFile(String fileName) {
         if (fileName != null && !fileName.isEmpty()) {
             try {
-                String uploadDir = "public/images/";
-                Path filePath = Paths.get(uploadDir + fileName);
+                Path filePath = Paths.get(uploadDirectory, fileName);
                 Files.deleteIfExists(filePath);
             } catch (Exception ex) {
                 System.out.println("Error deleting file: " + ex.getMessage());

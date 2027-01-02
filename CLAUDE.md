@@ -1915,9 +1915,17 @@ status 413 and "Nothing was saved" (see Upload size limits). Test: `ErrorPageRen
 ## Uploads and static resources
 
 Product, repair, order and appointment images are written by the services directly (no storage
-abstraction) to `public/images/`, resolved **relative to the process working directory** - i.e. the
-project root, not `src/main/resources/static`. Filenames are timestamp-prefixed
-(`System.currentTimeMillis() + "_" + originalFilename`).
+abstraction) to `app.upload-directory`, by default `public/images/`, resolved **relative to the
+process working directory** - i.e. the project root, not `src/main/resources/static`. Filenames are
+timestamp-prefixed (`System.currentTimeMillis() + "_" + originalFilename`).
+
+**A host that wipes its disk on redeploy** (Railway) needs one volume holding both kinds of upload:
+mount it, say at `/data`, and set `APP_UPLOADDIRECTORY=/data/images` and
+`APP_PROFILEPHOTODIRECTORY=/data/profile-photos`. Never mount it over `public/images/`, which holds
+committed files. `StoredFiles` reads the upload folder first and then `public/images/`, so the payment
+QR and committed part photos still show. A new service that writes an upload takes the same
+`uploadDirectory` field and goes in `UploadDirectoryTest.SERVICES`; never write the folder name into
+it.
 
 Two deliberate exceptions: support-ticket attachments live in the database (above), and profile
 photos, below.
