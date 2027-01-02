@@ -1,11 +1,11 @@
 # RNPC-Inventory-and-KYC — Handoff / State of Play
 
-**Last updated:** 2 January 2027, 17:46 (Asia/Manila)
+**Last updated:** 2 January 2027, 17:48 (Asia/Manila)
 **Repo:** `RNPC-Inventory-and-KYC` · branch `master`
 *(No HEAD hash here on purpose — it goes stale on every commit, and citing
 hashes has twice turned into a problem. Run `git log -1` for the real state.)*
 **The GitHub repo is PUBLIC** — `github.com/SpectreSpammer/RNPC-Inventory-and-KYC`,
-205 commits, one fork. See section 10 before committing anything with personal
+206 commits, one fork. See section 10 before committing anything with personal
 data in it.
 **Owner:** Mugiwara — RN PC Repair Shop
 
@@ -413,12 +413,19 @@ items for this gate are kept privately, outside the repo. Nothing here is done
 yet.
 
 **Before testers arrive on UAT:** it must not be payable. **Built 2 Jan and
-passed by the owner locally** (five checks; the notices on the booking review
-step and its popup were added afterwards and are covered by tests only). Unless `APP_PAYMENTS_LIVE=true`, the payment QR is a
+passed by the owner locally** (five checks, then the notices on the booking
+review step and its popup). Unless `APP_PAYMENTS_LIVE=true`, the payment QR is a
 "do not pay" placeholder and the payment and receipt screens carry a "test site"
 notice. **Leave that variable unset on UAT and set it only on production.** The
 local app shows the placeholder too, unless `app.payments.live=true` is in the
 local secrets file. Testers use made-up details.
+
+**Decided 2 Jan, do not revisit: the notice goes only where someone could
+actually pay** (checkout, booking, their confirm popups, and Upload Receipt). The
+order and appointment pages also show the payment method and reference number
+after submission, and deliberately carry no notice. A notice on every screen that
+mentions a payment becomes wallpaper, and people stop reading it where it matters.
+Upload Receipt covers the one place they might act from those pages.
 
 ### Payments
 
